@@ -90,11 +90,11 @@ def main():
                 c = h["c"]; m = int(t["m"]); k = min(m - 1, len(c) - 1); cs = (max(m, 0) // 20) * 20
                 now = c[k] if k >= 0 else h["o"]
                 if m - cs < 3 and cs >= 20:   # barely into a new candle: use the candle before it (fully known)
-                    ps = cs - 20; d = c[cs - 1] - (c[ps - 1] if ps > 0 else h["o"])
+                    ps = cs - 20; dv = c[cs - 1] - (c[ps - 1] if ps > 0 else h["o"])
                 else:
-                    d = now - (c[cs - 1] if cs > 0 else h["o"])
-                if d * sg > 0: tg.append("with_candle")
-                elif d * sg < 0: tg.append("against_candle")
+                    dv = now - (c[cs - 1] if cs > 0 else h["o"])
+                if dv * sg > 0: tg.append("with_candle")
+                elif dv * sg < 0: tg.append("against_candle")
                 if k >= 15:
                     box = c[k - 15:k]
                     if max(box) - min(box) <= 0.5 * big and min(box) <= now <= max(box): tg.append("in_box")

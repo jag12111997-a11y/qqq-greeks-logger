@@ -11,7 +11,7 @@ E1 CHURN (decision = lots of the same day / side / strike bought within 5 min of
    (a) entry under 3 min after your previous entry  (b) the 2nd entry inside the same 20-min candle (candles from 6:30 PT; 3rd+ did not lose more in the test)
    (c) flipped calls <-> puts within 5 min of the previous entry  (d) added a lot ABOVE your fill while still holding
    that strike (lot level). Dollars = what those trades made or lost (for (d) only the added lot).
-   Test: /home/claude/mine/behavior/findings.txt (Nov 29) - churn mix skipped saved ~$450 Sep-Oct / ~$570 Nov,
+   Test: /home/claude/mine/behavior/findings.txt (Nov 29) - churn mix skipped saved ~$450 Sep-Oct / ~$557 Nov,
    ranges touch $0 -> testing.
 E2 CHASE / FAILED-BREAK FADE (quant pass, features.py): uses only completed 1-min closes BEFORE the entry minute.
    Lost in both periods: 7 wins of 45 lots. Testing.
@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 MD = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(MD)
 ET = ZoneInfo("America/New_York")
 NOTES = {
-    "churn": "Sep–Oct / Nov test (under 3 min, flip, 2nd entry in a candle): skipping them saved ~$450 / ~$570; ranges touch $0 — testing",
+    "churn": "Sep–Oct / Nov test (under 3 min, flip, 2nd entry in a candle): skipping them saved ~$450 / ~$557; ranges touch $0 — testing",
     "chase": "Chase and failed-break fades lost in both Sep–Oct and Nov (7 wins of 45) — testing",
     "size": "At 2+ contracts a $500 drawdown over 200 trades is close to certain (Nov 28 math)",
     "soft": "Soft pings — never a block and not in your score. Built nightly from your saved fills.",
