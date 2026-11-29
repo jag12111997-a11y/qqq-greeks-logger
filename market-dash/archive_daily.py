@@ -28,6 +28,8 @@ FILES = [
     "options_latest.json",   # 0DTE contracts after the close
     "vprofile.json",         # volume profile levels / composite (overwritten weekly)
     "levels_log.json",       # level touch rows (overwritten weekly)
+    "journal_fills.json",    # Nov 29 (journal agent): Webull fills with stops + cancels. Written by hand each logged day (whole file
+                             # rewritten, days so far only ever added); a dated copy so a bad rewrite can't lose past days
 ]
 DATE_KEYS = ("session_date", "generated_utc", "updated_utc", "updated", "generated", "as_of", "date")
 

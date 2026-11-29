@@ -256,8 +256,33 @@ renderPastEntries();
       +'<span style="font-size:12px;color:'+(e.pnl>=0?'#A8D8B4':'#FF5A2E')+'">'+pnl+'</span>'
       +'<span style="font-size:11px;color:var(--dim);min-width:86px;text-align:right">'+e.trades+' trades · '+e.wins+'W '+e.losses+'L</span></summary>'
       +txt+(function(){if(!window.JEXIT||e.date<window.JEXIT.since)return '';var sb=spreadBefore(e.date,false),L=sb&&lightOf(sb.v);return L?'<div style="font-size:11px;margin:0 0 6px"><span style="color:'+L[5]+'">'+L[2]+' LIGHT '+L[3]+'</span> <span style="color:var(--dim)">evening before '+(sb.v>0?'+':'')+sb.v.toFixed(1)+'</span></div>':'';})()+(window.JEXIT&&e.date>=window.JEXIT.since?'<div style="font-size:11px;margin:0 0 8px"><span style="color:#F4C95D">EXIT RULE</span> '+E(window.JEXIT.text)+'</div>':'')+(e.sized&&e.sized.n?'<div style="font-size:11px;margin:0 0 8px"><span style="color:#F4C95D">SIZED UP</span> '+E(e.sized.list.join(' · '))+' <span style="color:var(--dim)">= </span><b style="color:'+(e.sized.pnl>=0?'#A8D8B4':'#FF5A2E')+'">'+(e.sized.pnl<0?'−$':'+$')+Math.abs(Math.round(e.sized.pnl))+'</b></div>':'')
+      +youAgent(e.date)
       +'<div style="border-top:1px solid var(--line);padding-top:6px">'+checks+'</div>'
       +'<div style="font-size:10px;color:var(--dim);margin-top:4px">'+e.kept+' of '+e.of+' rules kept'+(e.first?' · '+e.first+'–'+e.last+' PT':'')+'</div></details>';
+  }
+  // ===== Nov 29: YOU AGENT — nightly soft pings on how you traded (you_agent.json, built by you_agent.py). Never scored. =====
+  var WHY={fast:'under 3 min after your last entry',candle:'2nd+ entry in this 20-min candle',flip:'flipped calls ↔ puts within 5 min',add_above:'added above your fill while holding'};
+  function youAgent(d){
+    var Y=window.YA&&window.YA.days&&window.YA.days[d],N=(window.YA&&window.YA.notes)||{};if(!Y)return '';
+    var m=function(v){v=Math.round(v);return (v<0?'−$':'+$')+Math.abs(v);},pc2=function(v){return v>0.5?'#A8D8B4':v<-0.5?'#FF5A2E':'#D9C48A';};
+    var dim=function(t){return '<span style="color:var(--dim)">'+t+'</span>';},C=Y.churn,K=Y.chase,W=Y.drawdown,A=Y.account,h='';
+    var parts=[['fast','under 3 min'],['candle','2nd+ in a candle'],['flip','flip'],['add_above','add above fill']].filter(function(p){return C.by[p[0]]&&C.by[p[0]].n;})
+      .map(function(p){return C.by[p[0]].n+' '+p[1]+(C.by[p[0]].n>1&&p[0]==='flip'?'s':'');});
+    h+='<div><b>Churn:</b> '+(C.pings?C.pings+' ping'+(C.pings===1?'':'s')+' · those trades <b style="color:'+pc2(C.pnl)+'">'+m(C.pnl)+'</b> '+dim('('+E(parts.join(' · '))+')'):dim('none'))+'</div>';
+    if(C.pings)h+='<div style="font-size:10px;color:var(--dim);margin:0 0 3px">'+E(N.churn||'')+'</div>';
+    h+='<div><b>Chase / failed-break fade:</b> '+(!K.ok?dim('no QQQ candles for this day'):K.n?K.n+' entr'+(K.n===1?'y':'ies')+' · <b style="color:'+pc2(K.pnl)+'">'+m(K.pnl)+'</b> '+dim('('+K.wins+' of '+K.n+' won)'):dim('none'))+'</div>';
+    if(K.n)h+='<div style="font-size:10px;color:var(--dim);margin:0 0 3px">'+E(N.chase||'')+'</div>';
+    h+='<div><b>Drawdown:</b> worst $'+Math.round(W.dd)+(W.high>0?' down from the day high '+dim('(high '+m(W.high)+(W.high_t?' at '+W.high_t:'')+')'):' down from the start '+dim('(never green)'))
+      +' · most held at once <b style="color:'+(W.max_ct>=2?'#F4C95D':'var(--txt)')+'">'+W.max_ct+' contract'+(W.max_ct===1?'':'s')+'</b>'+(W.max_ct_t?' '+dim('at '+W.max_ct_t):'')+'</div>';
+    if(W.max_ct>=2)h+='<div style="font-size:10px;color:var(--dim);margin:0 0 3px">'+E(N.size||'')+'</div>';
+    if(A)h+='<div><b>Account:</b> '+(A.dd>0.5?'$'+Math.round(A.dd)+' below its peak '+dim('(peak '+m(A.peak)+(A.peak_date?' on '+day(A.peak_date):'')+' · now '+m(A.cum)+')'):'<span style="color:#A8D8B4">at its peak</span> '+dim('('+m(A.cum)+')'))+'</div>';
+    var L=C.items.map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.why.map(function(w){return WHY[w]||w;}).join(' · ')+(it.paid?' ('+it.paid.toFixed(2)+' over '+it.over.toFixed(2)+')':'')];})
+      .concat(K.items.map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.cls==='chase'?'chase (QQQ already ran your way 15 min)':'failed-break fade (bought back into the box)'];}))
+      .sort(function(a,b){var f=function(t){var p=t.split(':'),hh=+p[0];return (hh<6?hh+12:hh)*60+(+p[1]);};return f(a[0])-f(b[0]);});
+    if(L.length)h+='<details style="margin-top:3px"><summary style="cursor:pointer;font-size:10px;color:var(--dim)">Which trades ('+L.length+')</summary>'
+      +L.map(function(r){return '<div style="display:flex;gap:8px;font-size:10.5px;padding:1px 0"><span style="color:var(--dim);width:36px">'+E(r[0])+'</span><span style="width:70px">'+E(r[1])+'</span><span style="width:46px;text-align:right;color:'+pc2(r[2])+'">'+m(r[2])+'</span><span style="flex:1;color:var(--dim)">'+E(r[3])+'</span></div>';}).join('')+'</details>';
+    return '<div style="border:1px dashed var(--line);border-radius:6px;padding:6px 9px;margin:0 0 8px;font-size:11px;line-height:1.55">'
+      +'<div style="font-size:10px;letter-spacing:.08em;margin-bottom:2px"><span style="color:#FF8A3D">YOU AGENT</span> '+dim('· soft pings, not in your score · testing')+'</div>'+h+'</div>';
   }
   function strip(es){
     var a=es.slice().reverse(),W=600,H=70,n=a.length,st=W/n;
@@ -335,6 +360,7 @@ renderPastEntries();
     return '<div id="jweek" style="margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)">'+h+'</div>';
   }
   new Promise(function(res){if(window.MARKET_DASH_HISTORY&&window.MARKET_DASH_HISTORY.length)return res();var sc=document.createElement('script');sc.src='history.js?t='+Math.floor(Date.now()/600000);sc.onload=sc.onerror=function(){res();};document.head.appendChild(sc);})
+  .then(function(){return fetch('you_agent.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(y){window.YA=y;}).catch(function(){});})   // Nov 29: YOU AGENT
   .then(function(){return fetch('journal_log.json?t='+Date.now());}).then(function(r){return r.ok?r.json():null;}).then(function(j){
     var el=document.getElementById('jlog'); if(!el||!j||!j.entries||!j.entries.length) return;
     window.JEXIT=j.exit_rule||null;   // Nov 25: ladder + 2.00 exit rule

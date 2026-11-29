@@ -687,6 +687,27 @@ function _habits(){
   h+='</div><div style="font-size:8.5px;color:'+SC.mute+';margin-top:5px">A trade can carry several habits. Day habits count the whole day. Updates every time a day is logged · through '+(HAB.updated||'')+'.</div>';
   return _sBox('HABITS · '+f, h);
 }
+// ===== Nov 29: YOU AGENT — one line per week: churn pings, chase / failed-break fades, worst day drawdown, size (you_agent.json, built nightly by you_agent.py) =====
+var YAG=null;
+fetch('you_agent.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.weeks){YAG=j;if(PVIEW==='stats')document.getElementById('root').innerHTML=renderCombinedWidget();}}).catch(function(){});
+function _youAgentWeek(){
+  if(!YAG||!YAG.weeks||!YAG.weeks.length) return '';
+  var money=function(v){return (v<0?'−$':'+$')+Math.abs(Math.round(v)).toLocaleString();},col=function(v){return v>0.5?SC.up:v<-0.5?SC.dn:SC.mute;};
+  var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var lab=function(w){var a=new Date(w+'T12:00:00'),b=new Date(a);b.setDate(a.getDate()+4);return M[a.getMonth()]+' '+a.getDate()+'–'+(b.getMonth()!==a.getMonth()?M[b.getMonth()]+' ':'')+b.getDate();};
+  var line=function(w,first){var A=w.account;
+    return '<div style="display:flex;flex-wrap:wrap;gap:4px 12px;padding:3px 0;border-bottom:1px solid rgba(110,103,68,0.16);font-size:'+(first?'10':'9')+'px;color:'+(first?SC.txt:SC.mute)+'">'
+      +'<span style="min-width:74px;color:'+SC.mute+'">'+lab(w.week)+(w.days<5?' ('+w.days+'d)':'')+'</span>'
+      +'<span>Churn '+w.churn.pings+' pings · <b style="color:'+col(w.churn.pnl)+'">'+money(w.churn.pnl)+'</b></span>'
+      +'<span>Chase / failed break '+w.chase.n+' · <b style="color:'+col(w.chase.pnl)+'">'+money(w.chase.pnl)+'</b></span>'
+      +'<span>Worst day drawdown $'+Math.round(w.worst_dd)+'</span>'
+      +'<span>Max held <b style="color:'+(w.max_ct>=2?'#F4C95D':SC.txt)+'">'+w.max_ct+'</b></span>'
+      +(A?'<span>Account '+(A.dd>0.5?'$'+Math.round(A.dd)+' below peak':'at its peak')+'</span>':'')+'</div>';};
+  var W=YAG.weeks.slice(0,4),N=YAG.notes||{};
+  var h=W.map(function(w,i){return line(w,i===0);}).join('')
+    +'<div style="font-size:8.5px;color:'+SC.mute+';margin-top:5px;line-height:1.5">'+(N.churn||'')+'. '+(N.chase||'')+'. '+(N.size||'')+'. '+(N.soft||'')+' Per-day detail on each Journal card · through '+(YAG.updated||'')+'.</div>';
+  return _sBox('YOU AGENT · WEEK BY WEEK · testing', h);
+}
 function renderCombinedWidget(){
   if (PVIEW === 'trades' || PVIEW === 'journal') return '';
   var D=_getPerfData('perf-combined');
@@ -712,6 +733,7 @@ function renderCombinedWidget(){
   } else {
     // Nov 16: visual stats + new angles; the old list views stay in a fold at the bottom
     html+='<div style="grid-column:1/-1;padding:2px">'+_habits()+'</div>';   // Nov 27: what my habits made / cost
+    html+='<div style="grid-column:1/-1;padding:2px">'+_youAgentWeek()+'</div>';   // Nov 29: YOU AGENT weekly line
     html+='<div style="grid-column:1/-1;padding:2px">'+_statsDeep(D)+'</div>';
     html+='<div style="grid-column:1/-1;padding:2px">'+perfLabel('R DISTRIBUTION')+_compactRDist(D)+'</div>';
     html+='<div style="grid-column:1/-1">'+_pnlConcentration(D)+'</div>';

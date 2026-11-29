@@ -83,6 +83,7 @@ jobs:
           node market-dash/levels_paper_log.js >> /tmp/v92_written.txt || true   # your levels (paper only): weekly volume-profile lines scored vs site levels + random -> levels_log.json
           python market-dash/regime_tracker.py >> /tmp/v92_written.txt || true   # morning types (Nov 25): label each saved 6:30-10:00 morning + rolling 20 vs normal -> regime_tracker.json (morning-types.html)
           python market-dash/habits_build.py >> /tmp/v92_written.txt || true   # habits (Nov 27): tag my trades with good / bad habits -> habits.json (Stats tab)
+          python market-dash/you_agent.py >> /tmp/v92_written.txt || true   # YOU AGENT (Nov 29): nightly soft pings per day (churn, chase / failed-break fades, drawdown + size) -> you_agent.json (Journal cards + Stats)
           python market-dash/archive_daily.py >> /tmp/v92_written.txt || true   # archive agent (Nov 29): dated copy of files that get overwritten daily -> market-dash/archive/<day>/
           python market-dash/size_gauge.py >> /tmp/v92_written.txt || true   # size agent (Nov 29): big-yesterday odds + next-30-min pace multiple -> size_gauge.json (header size chip)
           python option_bars_backfill.py --auto > /tmp/bars_written.txt || true   # real trade prices for contracts whose logger quotes froze
