@@ -1925,6 +1925,24 @@ def write_dated_json(entry):
     return path
 
 
+# Nov 29 (audit): US market holidays (NYSE full closes). A closed day used to be logged as a session
+# with stale / copied numbers (Thanksgiving Nov 26), which then counted as a trading day everywhere.
+MARKET_HOLIDAYS = {
+    "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03",
+    "2026-09-07", "2026-11-26", "2026-12-25",
+    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05",
+    "2027-09-06", "2027-11-25", "2027-12-24",
+}
+
+
+def _closed_day(day):
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return False
+    return d.weekday() >= 5 or day in MARKET_HOLIDAYS
+
+
 def append_history(entry):
     """
     Appends ONE line to history.js. Never rewrites what's already there.
@@ -1935,6 +1953,9 @@ def append_history(entry):
     and not .json.
     """
     path = os.path.join(BASE_DIR, "history.js")
+    if _closed_day(entry.get("entry_date")):
+        log(f"Market closed on {entry.get('entry_date')} (weekend / holiday): not added to history.js")
+        return None
     key = entry.get("entry_key", entry["entry_date"])
     clean = _sanitize_nan(entry)
     line = ("window.MARKET_DASH_HISTORY.push("
