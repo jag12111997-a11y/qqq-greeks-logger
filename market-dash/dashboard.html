@@ -888,7 +888,24 @@
     }
     return g;
   };
-  (window.MARKET_DASH_HISTORY || []).forEach(function (e) { if (e) window._noFakeFlip(e.gex); });
+  // Nov 29 (audit): on screen, the call wall sits at/above price and the put wall at/below. The stored
+  // call_wall / put_wall (read by the bots) pick over every strike and crossed sides ~1 in 3 minutes.
+  // Uses call_wall_up / put_wall_dn when the producer wrote them, else recomputes from the strike map.
+  window._sideWalls = function (g) {
+    if (!g || !g.levels) return g;
+    var L = g.levels, sp = Number(g.spot), S = Array.isArray(g.strikes) ? g.strikes : [];
+    var cu = L.call_wall_up, pd = L.put_wall_dn;
+    if ((cu == null || pd == null) && S.length && isFinite(sp) && sp > 0) {
+      var bc = null, bp = null;
+      S.forEach(function (s) { var k = Number(s.strike), c = Number(s.call_gex), v = Number(s.net_gex);
+        if (cu == null || L.call_wall_up == null) { if (k >= sp && isFinite(c) && (bc === null || c > bc)) { bc = c; cu = k; } }
+        if (pd == null || L.put_wall_dn == null) { if (k <= sp && isFinite(v) && (bp === null || v < bp)) { bp = v; pd = k; } } });
+    }
+    if (cu != null) { L.call_wall_all = L.call_wall; L.call_wall = cu; }
+    if (pd != null) { L.put_wall_all = L.put_wall; L.put_wall = pd; }
+    return g;
+  };
+  (window.MARKET_DASH_HISTORY || []).forEach(function (e) { if (e) { window._noFakeFlip(e.gex); window._sideWalls(e.gex); } });
   var H = (window.MARKET_DASH_HISTORY || []).slice();
   var app = document.getElementById("app");
 
@@ -3776,7 +3793,7 @@
       .then(function (j) {
         if (j && !j.error) {
           var changed = !LIVE_GEX || LIVE_GEX.generated_utc !== j.generated_utc;
-          LIVE_GEX = window._noFakeFlip ? window._noFakeFlip(j) : j;
+          LIVE_GEX = window._noFakeFlip ? window._sideWalls(window._noFakeFlip(j)) : j;
           if (changed && !quiet && idx === FULL.length - 1) {
             renderAllWidgets();
           }
@@ -4782,7 +4799,7 @@
       : (M.latest && LIVE_GEX_INTRADAY && Array.isArray(LIVE_GEX_INTRADAY.points) ? LIVE_GEX_INTRADAY.points : null);
     var pts = ptSrc
       ? ptSrc.filter(function (r) { return qqqSessionDay(Number(r.time)) === day; }).map(function (r) {
-          return { t: Number(r.time) - T0, flip: r.gamma_flip, cw: r.call_wall, pw: r.put_wall, mag: r.oi_magnet,
+          return { t: Number(r.time) - T0, flip: r.gamma_flip, cw: r.call_wall_up != null ? r.call_wall_up : r.call_wall, pw: r.put_wall_dn != null ? r.put_wall_dn : r.put_wall, mag: r.oi_magnet,
                    van: r.vanna_strike, chm: r.charm_strike, tht: r.theta_strike, b: !!r.b };
         }).sort(function (a, b) { return a.t - b.t; }) : [];
     var ptsNow = pts.filter(function (p) { return p.t <= tNow; }), lastP = ptsNow.length ? ptsNow[ptsNow.length - 1] : null;

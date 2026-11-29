@@ -640,18 +640,19 @@ def compute_gex_live(call_rows, put_rows, spot):
             "major_neg_vol": min(all_strikes, key=lambda s: s["net_gex_vol"])["strike"],
         }
 
-    # Nov 29: call wall is looked for AT OR ABOVE price, put wall AT OR BELOW price.
-    # Picking over every strike put the "call wall" under price and the "put wall"
-    # over it on about 1 in 3 minutes (audit), which broke the header's room number.
-    above = [s for s in strikes if s["strike"] >= spot] or strikes
-    below = [s for s in strikes if s["strike"] <= spot] or strikes
-    call_wall = max(above, key=lambda s: s["call_gex"])["strike"]
+    call_wall = max(strikes, key=lambda s: s["call_gex"])["strike"]
     # Put wall = strike with the most negative NET dealer gamma (max short gamma
     # = the real support level). Using raw put_gex snapped it to the ATM strike,
     # whose put gamma is huge just from being at-the-money, so the wall kept
     # printing on top of spot. Net gamma puts it at the true downside level.
-    put_wall = min(below, key=lambda s: s["net_gex"])["strike"]
+    put_wall = min(strikes, key=lambda s: s["net_gex"])["strike"]
     top_oi = max(strikes, key=lambda s: s["call_oi"] + s["put_oi"])["strike"]
+    # Nov 29 (audit): display-only walls on the correct side of price. call_wall / put_wall above are
+    # unchanged because the bots read them; the dashboard shows these two instead.
+    _up = [s for s in strikes if s["strike"] >= spot]
+    _dn = [s for s in strikes if s["strike"] <= spot]
+    call_wall_up = max(_up, key=lambda s: s["call_gex"])["strike"] if _up else None
+    put_wall_dn = min(_dn, key=lambda s: s["net_gex"])["strike"] if _dn else None
 
     now_utc = datetime.datetime.now(datetime.timezone.utc)
     return {
@@ -665,6 +666,7 @@ def compute_gex_live(call_rows, put_rows, spot):
                    else "NEGATIVE GAMMA"),
         "distance_to_flip_pct": round((spot - flip) / spot * 100, 2) if flip else None,
         "levels": {"call_wall": call_wall, "put_wall": put_wall, "highest_oi_strike": top_oi,
+                   "call_wall_up": call_wall_up, "put_wall_dn": put_wall_dn,
                    **vol_levels},
         "net_gex_vol": net_vol if has_vol else None,
         "gamma_flip_vol": flip_vol if has_vol else None,
@@ -715,7 +717,6 @@ def stabilize_walls(gx):
     """Hold call/put walls through near-ties. Raw picks stay in levels.*_raw."""
     if not gx or gx.get("error"):
         return gx
-    spot = gx.get("spot") or 0
     levels = gx.setdefault("levels", {})
     strikes = gx.get("strikes") or []
     try:
@@ -730,10 +731,9 @@ def stabilize_walls(gx):
                        "call_try": tuple(seed.get("call_try") or (None, 0)),
                        "put_try": tuple(seed.get("put_try") or (None, 0))})
     sides = (
-        # Nov 29: only strikes on the right side of price count, so a held wall that price crossed is dropped.
-        ("call", "call_wall", {s["strike"]: s["call_gex"] for s in strikes if not spot or s["strike"] >= spot},
+        ("call", "call_wall", {s["strike"]: s["call_gex"] for s in strikes},
          lambda new, cur: new > 0 and new >= WALL_SWITCH_EDGE * cur),
-        ("put", "put_wall", {s["strike"]: s["net_gex"] for s in strikes if not spot or s["strike"] <= spot},
+        ("put", "put_wall", {s["strike"]: s["net_gex"] for s in strikes},
          lambda new, cur: new < 0 and new <= WALL_SWITCH_EDGE * cur),
     )
     for side, key, vals, beats in sides:
@@ -812,6 +812,8 @@ def gex_intraday_point(gx):
         "gamma_flip": gx.get("gamma_flip") if gx.get("gamma_flip_method") == "zero crossing" else None,
         "call_wall": levels.get("call_wall"),
         "put_wall": levels.get("put_wall"),
+        "call_wall_up": levels.get("call_wall_up"),
+        "put_wall_dn": levels.get("put_wall_dn"),
         "oi_magnet": levels.get("highest_oi_strike"),
         "max_pos_gamma": extreme(lambda n: n > 0, lambda n, old: n > old),
         "max_neg_gamma": extreme(lambda n: n < 0, lambda n, old: n < old),
