@@ -117,7 +117,8 @@ HEADERS = {
 }
 
 FIELDNAMES = ["run_time", "spot", "expiration", "strike", "bid", "ask", "last",
-              "volume", "open_interest", "iv", "delta", "gamma", "theta", "vega"]
+              "volume", "open_interest", "iv", "delta", "gamma", "theta", "vega",
+              "theta_min"]   # Nov 29: decay over the NEXT MINUTE ($ per share). 'theta' stays the broker 1-day number.
 
 
 # ---------- Black-Scholes helpers ----------
@@ -206,6 +207,18 @@ def _put_greeks(S, K, T, r, q, sigma):
     T_next = max(T - 1.0 / 365.0, 0.0)
     theta = _bs_put_price(S, K, T_next, r, q, sigma) - _bs_put_price(S, K, T, r, q, sigma)
     return delta, gamma, theta, vega
+
+
+def _theta_min(is_call, S, K, T, r, q, sigma):
+    """Nov 29: price change over the next minute (same expiry clock as every other greek).
+    The 'theta' column is the broker's 1-calendar-day number, which for 0DTE is the whole
+    remaining time value — not a decay rate."""
+    try:
+        price = _bs_call_price if is_call else _bs_put_price
+        T_next = max(T - 1.0 / (365.0 * 24.0 * 60.0), 0.0)
+        return price(S, K, T_next, r, q, sigma) - price(S, K, T, r, q, sigma)
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return None
 
 
 def _vanna_charm(S, K, T, r, q, sigma):
@@ -374,7 +387,7 @@ def build_snapshot_rows(opt_type="call", spot=None, expiry=None):
         else:
             price = last
 
-        iv = delta = gamma = theta = vega = None
+        iv = delta = gamma = theta = vega = theta_min = None
         try:
             if opt_type == "call":
                 sigma = _implied_vol_call(price, spot, strike, T, r, q)
@@ -386,6 +399,7 @@ def build_snapshot_rows(opt_type="call", spot=None, expiry=None):
                     delta, gamma, theta, vega = _call_greeks(spot, strike, T, r, q, sigma)
                 else:
                     delta, gamma, theta, vega = _put_greeks(spot, strike, T, r, q, sigma)
+                theta_min = _theta_min(opt_type == "call", spot, strike, T, r, q, sigma)
         except (ValueError, ZeroDivisionError):
             pass
 
@@ -405,6 +419,7 @@ def build_snapshot_rows(opt_type="call", spot=None, expiry=None):
             "gamma": _round_or_blank(gamma, 5),
             "theta": _round_or_blank(theta, 4),
             "vega": _round_or_blank(vega, 4),
+            "theta_min": _round_or_blank(theta_min, 5),
         })
 
     rows.sort(key=lambda x: x["strike"])
@@ -477,7 +492,8 @@ def fill_missing_greeks(call_rows, put_rows, spot):
             delta, gamma, theta, vega = greeks(spot, k, T, RISK_FREE_RATE, DIVIDEND_YIELD, sigma)
             r.update({"iv": _round_or_blank(sigma, 4), "delta": _round_or_blank(delta, 4),
                       "gamma": _round_or_blank(gamma, 5), "theta": _round_or_blank(theta, 4),
-                      "vega": _round_or_blank(vega, 4)})
+                      "vega": _round_or_blank(vega, 4),
+                      "theta_min": _round_or_blank(_theta_min(is_call, spot, k, T, RISK_FREE_RATE, DIVIDEND_YIELD, sigma), 5)})
             filled += 1
     return filled
 
