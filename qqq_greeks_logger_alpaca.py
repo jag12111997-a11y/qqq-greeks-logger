@@ -640,12 +640,17 @@ def compute_gex_live(call_rows, put_rows, spot):
             "major_neg_vol": min(all_strikes, key=lambda s: s["net_gex_vol"])["strike"],
         }
 
-    call_wall = max(strikes, key=lambda s: s["call_gex"])["strike"]
+    # Nov 29: call wall is looked for AT OR ABOVE price, put wall AT OR BELOW price.
+    # Picking over every strike put the "call wall" under price and the "put wall"
+    # over it on about 1 in 3 minutes (audit), which broke the header's room number.
+    above = [s for s in strikes if s["strike"] >= spot] or strikes
+    below = [s for s in strikes if s["strike"] <= spot] or strikes
+    call_wall = max(above, key=lambda s: s["call_gex"])["strike"]
     # Put wall = strike with the most negative NET dealer gamma (max short gamma
     # = the real support level). Using raw put_gex snapped it to the ATM strike,
     # whose put gamma is huge just from being at-the-money, so the wall kept
     # printing on top of spot. Net gamma puts it at the true downside level.
-    put_wall = min(strikes, key=lambda s: s["net_gex"])["strike"]
+    put_wall = min(below, key=lambda s: s["net_gex"])["strike"]
     top_oi = max(strikes, key=lambda s: s["call_oi"] + s["put_oi"])["strike"]
 
     now_utc = datetime.datetime.now(datetime.timezone.utc)
@@ -710,6 +715,7 @@ def stabilize_walls(gx):
     """Hold call/put walls through near-ties. Raw picks stay in levels.*_raw."""
     if not gx or gx.get("error"):
         return gx
+    spot = gx.get("spot") or 0
     levels = gx.setdefault("levels", {})
     strikes = gx.get("strikes") or []
     try:
@@ -724,9 +730,10 @@ def stabilize_walls(gx):
                        "call_try": tuple(seed.get("call_try") or (None, 0)),
                        "put_try": tuple(seed.get("put_try") or (None, 0))})
     sides = (
-        ("call", "call_wall", {s["strike"]: s["call_gex"] for s in strikes},
+        # Nov 29: only strikes on the right side of price count, so a held wall that price crossed is dropped.
+        ("call", "call_wall", {s["strike"]: s["call_gex"] for s in strikes if not spot or s["strike"] >= spot},
          lambda new, cur: new > 0 and new >= WALL_SWITCH_EDGE * cur),
-        ("put", "put_wall", {s["strike"]: s["net_gex"] for s in strikes},
+        ("put", "put_wall", {s["strike"]: s["net_gex"] for s in strikes if not spot or s["strike"] <= spot},
          lambda new, cur: new < 0 and new <= WALL_SWITCH_EDGE * cur),
     )
     for side, key, vals, beats in sides:

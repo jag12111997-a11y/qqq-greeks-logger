@@ -1517,11 +1517,14 @@ def compute_gex(rows, spot):
         flip = round(k, 2)
         method = "nearest-to-zero (no crossing in window)"
 
-    call_wall = max(strikes, key=lambda s: s["call_gex"])["strike"] if strikes else None
+    # Nov 29: call wall at/above price, put wall at/below price (audit: all-strike picks crossed sides).
+    above = [s for s in strikes if s["strike"] >= spot] or strikes
+    below = [s for s in strikes if s["strike"] <= spot] or strikes
+    call_wall = max(above, key=lambda s: s["call_gex"])["strike"] if strikes else None
     # Put wall = strike with the most negative NET dealer gamma (max short gamma =
     # real support), matching the theory and the 0DTE logger. min(put_gex) snapped
     # it toward the ATM strike, whose put gamma is large just from being ATM.
-    put_wall = min(strikes, key=lambda s: s["net_gex"])["strike"] if strikes else None
+    put_wall = min(below, key=lambda s: s["net_gex"])["strike"] if strikes else None
     max_pos = max(strikes, key=lambda s: s["net_gex"])["strike"] if strikes else None
     max_neg = min(strikes, key=lambda s: s["net_gex"])["strike"] if strikes else None
     top_oi = max(strikes, key=lambda s: s["call_oi"] + s["put_oi"])["strike"] if strikes else None

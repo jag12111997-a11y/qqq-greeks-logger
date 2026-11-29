@@ -880,6 +880,15 @@
 (function () {
   "use strict";
 
+  // Nov 29 (audit): when GEX has no real zero crossing, the fetcher stores the window-edge strike as the "flip"
+  // (≈ +10% from price on most nights). Hide it everywhere on screen; the stored value moves to gamma_flip_est.
+  window._noFakeFlip = function (g) {
+    if (g && g.gamma_flip_method && g.gamma_flip_method !== "zero crossing" && g.gamma_flip != null) {
+      g.gamma_flip_est = g.gamma_flip; g.gamma_flip = null; g.distance_to_flip_pct = null;
+    }
+    return g;
+  };
+  (window.MARKET_DASH_HISTORY || []).forEach(function (e) { if (e) window._noFakeFlip(e.gex); });
   var H = (window.MARKET_DASH_HISTORY || []).slice();
   var app = document.getElementById("app");
 
@@ -3767,7 +3776,7 @@
       .then(function (j) {
         if (j && !j.error) {
           var changed = !LIVE_GEX || LIVE_GEX.generated_utc !== j.generated_utc;
-          LIVE_GEX = j;
+          LIVE_GEX = window._noFakeFlip ? window._noFakeFlip(j) : j;
           if (changed && !quiet && idx === FULL.length - 1) {
             renderAllWidgets();
           }
@@ -5110,7 +5119,7 @@
     }
     function f2(v) { v = v == null ? null : Number(v); return v === null || !isFinite(v) ? "—" : v.toFixed(2); }
     // Nov 17: no zero crossing inside the captured strikes → say which way dealers lean instead of a bare dash
-    function zgT(z, net) { if (z != null && isFinite(Number(z))) return Number(z).toFixed(2); var est = g && g.gamma_flip != null && isFinite(Number(g.gamma_flip)) ? " · est. " + Number(g.gamma_flip).toFixed(0) : "";
+    function zgT(z, net) { if (z != null && isFinite(Number(z))) return Number(z).toFixed(2); var gfe = g && (g.gamma_flip != null ? g.gamma_flip : g.gamma_flip_est); var est = gfe != null && isFinite(Number(gfe)) ? " · est. " + Number(gfe).toFixed(0) : "";
       return net == null ? "none in range" + est : "none · dealers " + (net < 0 ? "short" : "long") + " gamma" + est; }
     function seg(items) {
       return '<div style="display:flex;flex-direction:column;border:1px solid #333;border-radius:6px;overflow:hidden">' + items.map(function (it, i) {
@@ -7579,7 +7588,7 @@
       +'<div style="max-height:300px;overflow-y:auto" data-gs-logscroll="1">';
     shown.forEach(function(r){r=_gsLiveFill(r,_gsLastG);
       var on=r.date===sel,mv=r.mv,col=mv>0?UP:mv<0?DN:'var(--dim)',pct=_sdNum(mv)&&r.o?mv/r.o*100:NaN;
-      var chip='<span style="color:var(--dim)">—</span>';
+      var chip=r.flipFb?'<span style="color:var(--dim)" title="no zero crossing inside the ±10% strike window (Nov 29 fix)">no flip ±10%</span>':'<span style="color:var(--dim)">—</span>';
       if(_sdNum(r.flip)&&_sdNum(r.c)){var ab=r.c>=r.flip,cc=ab?UP:FL;chip='<span style="padding:2px 7px;border-radius:9px;font-size:11px;background:'+cc+'1f;color:'+cc+'">'+(ab?'above':'below')+' '+(r.flipFb?'≈':'')+r.flip.toFixed(0)+'</span>';}
       var iv=_sdNum(r.hv)&&_sdNum(r.iv)?'<span style="color:'+(r.hv>r.iv?'#ff9f0a':'#29b6f6')+'">moved '+(r.hv>r.iv?'more':'less')+'</span> <span style="color:var(--dim)">'+r.hv.toFixed(1)+' / '+r.iv.toFixed(1)+'</span>':'<span style="color:var(--dim)">—</span>';
       var p=function(v){return r.h>r.l?(v-r.l)/(r.h-r.l)*100:50;};
@@ -8232,7 +8241,7 @@
         '<span style="font-size:12px;text-align:right"><b style="color:' + col + '">' + m[2](v) + '</b> <span style="color:var(--dim)">· ' + word + '</span></span></div>';
     });
     if (!rows) return '<div style="color:var(--dim);font-size:12px">Not enough history yet.</div>';
-    return '<div style="font-size:14px;margin:2px 0 8px">' + (odd ? '<b style="color:#ffd600">' + odd + " of " + total + "</b> readings are outside their normal range" : "Every reading is inside its normal range") + ' (' + (e.entry_date || "") + ', logger snapshot).</div>' + rows +
+    return '<div style="font-size:14px;margin:2px 0 8px">' + (odd ? '<b style="color:#ffd600">' + odd + " of " + total + "</b> readings are outside their normal range" : "Every reading is inside its normal range") + ' (' + (e.entry_date || "") + ', nightly pull).</div>' + rows +
       '<div style="font-size:11px;color:var(--dim);margin-top:6px">Each row: grey dots = every past session, shaded band = the middle 80% (normal), tick = median, big dot = this session. Dot colour: red = hostile for fades, green = friendly (√det, VR and GEX use the cockpit lines), yellow = extreme for its history.</div>';
   }
   function _orLabels(labs, x, gap) {   // right-edge labels pushed apart so they never sit on top of each other
@@ -8344,7 +8353,7 @@
     return '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px">' + mb + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px">' + chips + '</div>' +
       '<div class="orw' + S.map(function (x) { return O[x[0]] ? "" : " off-" + x[0]; }).join("") + '">' + body + '<svg viewBox="0 0 ' + W + ' 22" style="width:100%;height:auto;display:block">' + hov + '</svg></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">' + pill("Negative gamma on " + neg + " of " + n + " sessions", neg > n / 2 ? "#ff453a" : "#00e676") + (fl ? pill("Above the flip on " + abv + " of " + fl, abv >= fl / 2 ? "#00e676" : "#ff453a") : "") + pill(n + " sessions · " + days[0].entry_date + " → " + days[n - 1].entry_date, "#5eead4") + '</div>' +
-      '<div style="font-size:11px;color:var(--dim);margin-top:6px">One logger snapshot per session. Hover the dates row for that day\'s numbers. Tap a chip to hide a lane.</div>';
+      '<div style="font-size:11px;color:var(--dim);margin-top:6px">One nightly pull per session. Hover the dates row for that day\'s numbers. Tap a chip to hide a lane.</div>';
   }
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest("[data-orv],[data-or-month],[data-or-ovl],[data-or-mm]"); if (!b) return;
