@@ -52,7 +52,7 @@ for (const day of Object.keys(byDay).sort()) {
       i = j + 1; }
     if (!Object.keys(OQ[k]).length) delete OQ[k]; });
   (csv(path.join(MD, "option_bars", `${day}.csv`)) || []).forEach(r => { const k = (r.side === "call" ? "C" : "P") + "|" + Number(r.strike);
-    if (OQ[k] && !QSRC[k]) return; const m = Math.floor((Date.parse(r.t_utc) / 1000 - t0) / 60), c = num(r.close); if (m < -5 || m > N || !(c > 0)) return;
+    /* Nov 29: no longer skip strikes that have SOME logger quotes — fill their missing minutes from bars too */ const m = Math.floor((Date.parse(r.t_utc) / 1000 - t0) / 60), c = num(r.close); if (m < -5 || m > N || !(c > 0)) return;
     if (OQ[k] && OQ[k][m]) return;   // keep good logger quotes, fill only the frozen / missing minutes
     (OQ[k] = OQ[k] || {})[m] = { t: Date.parse(r.t_utc) / 1000, side: k[0], strike: Number(r.strike), bid: c, ask: c, iv: null, bar: true }; if (QSRC[k] === "frozen" || !QSRC[k]) QSRC[k] = "bars"; });
   function series(side, K, a, z) { const o = OQ[side + "|" + Number(K)] || {}, s = [], e = { 11: null, 18: null }; let last = null;
