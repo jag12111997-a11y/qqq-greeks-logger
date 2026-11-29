@@ -9091,6 +9091,21 @@
           var amt = function (q, sign) { var r = Math.abs(q[0] - px); return ' <b style="color:' + (r < 8 ? "#ff9f0a" : "#F4C95D") + '">' + sign + "$" + r.toFixed(2) + "</b>"; };
           if (up) row2.push(chip("▲ " + up[0].toFixed(2) + " " + esc(up[1]) + amt(up, "+"), GRN[0], GRN[1], GRN[2], tip));
           if (dn) row2.push(chip("▼ " + dn[0].toFixed(2) + " " + esc(dn[1]) + amt(dn, "−"), RED[0], RED[1], RED[2], tip)); })();
+        // Nov 29 size agent: how BIG, never which way (the only two size facts that held in Sep–Oct and Nov)
+        (function () { var G = window.__sizeG; if (!G) return; var BLU = ["#8fd3ff", "#0b1d2a", "#1f4d6e"], bits = [], tips = [];
+          var mg = G.morning || {}, nx = G.next30 || {}, mm = window.__ccLastM, pt = {};
+          new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: false }).formatToParts(new Date()).forEach(function (x) { pt[x.type] = x.value; });
+          var nowM = (Number(pt.hour) % 24) * 60 + Number(pt.minute) - 390;   // minutes after 6:30 PT
+          if (window.__ccPace && nx.mult_median && mm != null && nowM >= 10 && nowM < 150 && nowM - mm <= 5) {
+            var e = window.__ccPace * nx.mult_median;
+            bits.push("next 30m ≈ <b style=\"color:var(--txt)\">$" + e.toFixed(2) + "</b>");
+            tips.push("Next 30 minutes' range ≈ " + nx.mult_median + "× the average 1-min bar range since 6:30 (middle half " + nx.mult_low + "–" + nx.mult_high + "×, " + nx.decisions + " past checks): $" + (window.__ccPace * nx.mult_low).toFixed(2) + "–$" + (window.__ccPace * nx.mult_high).toFixed(2) + ".");
+          } else if (mg.last_was_big != null && mg.next_median20) {
+            var A = mg.last_was_big ? mg.big_after_big : mg.big_after_small, n10 = A && A[1] ? Math.round(A[0] / A[1] * 10) : null;
+            bits.push((mg.last_was_big ? "big yesterday" : "small yesterday") + (n10 != null ? " → big morning ~" + n10 + " in 10" : ""));
+            tips.push("Yesterday 6:30–9:00 moved $" + mg.last_range + " vs a 20-morning median of $" + mg.last_median20 + ". After a " + (mg.last_was_big ? "big" : "small") + " morning the next one was big " + (A ? A[0] + " of " + A[1] : "?") + " times. A big morning today = over $" + mg.next_median20 + ".");
+          }
+          if (bits.length) row2.push(chip("size " + bits.join(" · "), BLU[0], BLU[1], BLU[2], tips.join(" ") + " Size only, never direction — weak day to day.", true)); })();
         if (_st) row2.push(chip(_st, PNK[0], PNK[1], PNK[2], "The bot's read right now", false, "v92st"));   // Nov 18: the bot's line (v92Tick refreshes #v92st)
         var rowCss = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
         return '<div style="' + rowCss + '">' + row1.join("") + '</div><div style="' + rowCss + '">' + row2.join("") + "</div>";
@@ -9129,16 +9144,22 @@
       (function tick() { var el = document.getElementById("cclock"); if (el) el.innerHTML = window.__cclockTxt(); requestAnimationFrame(tick); })();
       // move streak: today's 1-min QQQ bars (relay, ~15 s old) → 20-min candles from 6:30 PT → how many in a row the same colour
       var _ccPT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: false, year: "numeric", month: "2-digit", day: "2-digit" });
+      // Nov 29 size agent: nightly size numbers (size_gauge.py) for the header's size chip
+      fetch("size_gauge.json?t=" + Math.floor(Date.now() / 600e3), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) window.__sizeG = j; }).catch(function () {});
       var ccPull = function () {
         fetch("https://gex-relay.jag12111997.workers.dev/live/bars", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
           if (!j || !Array.isArray(j.candles) || !j.candles.length) return;
-          var today = null, K = {};
+          var today = null, K = {}, HL = {};
           j.candles.slice().sort(function (a, b) { return a.time - b.time; }).forEach(function (c) {
             var p = {}; _ccPT.formatToParts(new Date(c.time * 1000)).forEach(function (x) { p[x.type] = x.value; });
             var d = p.year + p.month + p.day, m = (Number(p.hour) % 24) * 60 + Number(p.minute) - 390; if (m < 0 || m >= 150) return;
-            if (d !== today) { if (today && d < today) return; today = d; K = {}; }
+            if (d !== today) { if (today && d < today) return; today = d; K = {}; HL = {}; }
+            HL[m] = c.high - c.low;   // Nov 29 size agent: each bar's range for the pace
             var k = Math.floor(m / 20); window.__ccLastM = m; window.__ccLast = c.close;
             if (!K[k]) K[k] = { o: c.open, c: c.close, h: c.high, l: c.low }; else { K[k].c = c.close; K[k].h = Math.max(K[k].h, c.high); K[k].l = Math.min(K[k].l, c.low); } });
+          // Nov 29 size agent: average range of the COMPLETED 1-min bars since 6:30 (the newest bar may still be forming)
+          var hm = Object.keys(HL).map(Number).filter(function (q) { return q < (window.__ccLastM || 0); });
+          window.__ccPace = hm.length >= 10 ? hm.reduce(function (t, q) { return t + HL[q]; }, 0) / hm.length : null;
           var ks = Object.keys(K).map(Number).sort(function (a, b) { return a - b; }); if (!ks.length) { window.__ccStreak = ""; return; }
           var col = function (q) { return q.c > q.o ? 1 : q.c < q.o ? -1 : 0; }, last = col(K[ks[ks.length - 1]]), n = 0;
           for (var i = ks.length - 1; i >= 0 && col(K[ks[i]]) === last && last !== 0; i--) n++;
