@@ -41,7 +41,7 @@ MD = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(MD)
 F = os.path.join(MD, "trading_performance_data.js")
 PRE = "window.PERF = "
 NOTE = "Nov 29: stale blocks rebuilt nightly by perf_rebuild.py from my_trades_list.json"
-UNIT = "contract"            # alpha lots: "contract" (old alpha definition) or "entry" (1 per entry, like the rest of the page)
+UNIT = "entry"               # alpha lots: "contract" (old alpha definition) or "entry" (1 per entry, like the rest of the page)
 WINDOW_MIN, RIGHT_MIN, ADV_MIN, DEC_SEC = 15, 60, 10, 300
 DEAD = ("$0.50-1 out", "$1-2 out")
 ZONES = ["In the money", "$0-0.50 out", "$0.50-1 out", "$1-2 out", "$2-3 out", "Over $3 out"]
