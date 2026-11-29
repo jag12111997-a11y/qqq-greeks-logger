@@ -36,7 +36,7 @@ EQUITIES = ["QQQ", "SPY", "IWM", "TLT", "GLD", "SLV", "USO", "UUP", "EWY"]
 CRYPTO = ["BTC/USD", "ETH/USD"]
 RELAY = os.environ.get("RELAY_URL", "https://gex-relay.jag12111997.workers.dev").rstrip("/")
 DATA = "https://data.alpaca.markets"
-EARLY_CLOSE = {"2026-11-27", "2026-12-24", "2027-11-26", "2027-12-23"}   # 1:00 PM ET closes
+EARLY_CLOSE = mdf.MARKET_EARLY_CLOSE                                     # 1:00 PM ET closes
 WINDOW = (5 * 60 + 40, 6 * 60 + 40)                                      # minutes after midnight PT
 TIMEOUT = 20
 

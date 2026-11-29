@@ -1462,8 +1462,10 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
     # endpoint (same source qqq_greeks_logger_alpaca.py uses) and merge by symbol.
     oi_map = fetch_open_interest(symbol, days_out, spot=spot)
 
-    from datetime import datetime as _dt
-    now = _dt.now()
+    # Nov 29: time to expiry runs to the 4:00 PM New York close of the expiry date (1:00 PM on early-close days),
+    # via _expiry_T. It used midnight of the runner's UTC clock, so at night (after 5 PM PT) and in the morning
+    # the nearest expiry got T = 1e-6 and its self-computed gamma / IV were wrong. Expired contracts get no greeks.
+    now_utc = datetime.now(timezone.utc)
 
     rows = []
     for occ, snap in snapshots.items():
@@ -1494,11 +1496,10 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
             elif snap.get("latestTrade", {}).get("p"):
                 mid = float(snap["latestTrade"]["p"])
 
-            T = max((_dt.strptime(exp, "%Y-%m-%d") - now).total_seconds()
-                    / (365.0 * 24 * 3600), 1e-6)
+            T = _expiry_T(exp, now_utc)
             iv = snap.get("impliedVolatility")
             iv_src = "vendor" if iv is not None else "solved"
-            if mid and _CHAIN_SPOT[0]:
+            if mid and _CHAIN_SPOT[0] and T:
                 if iv is None:
                     iv = _implied_vol(mid, _CHAIN_SPOT[0], strike, T, cp)
                 if iv:
@@ -1519,7 +1520,9 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
                 bid, ask = quote.get("bp"), quote.get("ap")
                 mid = (float(bid) + float(ask)) / 2.0 if bid and ask and ask > 0 else (
                     float(snap["latestTrade"]["p"]) if (snap.get("latestTrade") or {}).get("p") else None)
-                T = max((_dt.strptime(exp, "%Y-%m-%d") - now).total_seconds() / (365.0 * 24 * 3600), 1e-6)
+                T = _expiry_T(exp, now_utc)
+                if not T:
+                    raise ValueError("expired")
                 iv = snap.get("impliedVolatility")
                 _src = "vendor" if iv is not None else "solved"
                 if iv is None and mid:
@@ -1569,9 +1572,8 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
 #   gamma_flip_sweep   spot where TOTAL dealer gamma changes sign when spot is moved across +-10% ($1 steps),
 #                      each contract repriced with its own IV (null if it never changes sign)
 #   oi_date / oi_dates which day the OCC open interest is as of (contracts endpoint), for same-day checks
-# The sweep and the *_fixed_t numbers time each expiry to 4:00 PM New York. The older per-row greeks use
-# midnight of the runner's UTC clock, so the nearest expiry gets T ~ 0 at night and in the morning; for rows whose
-# IV we solved ourselves the IV is re-solved from the mid with the fixed T. Vendor IVs are used as given.
+# The sweep and the *_fixed_t numbers time each expiry to the New York close (same _expiry_T the per-row greeks
+# now use, so *_fixed_t ~= the row numbers); rows whose IV we solved are re-solved from the mid, vendor IVs as given.
 # ------------------------------------------------------------
 GEX_OI_EXPIRY_WINDOW = 0.05
 GEX_SWEEP_WINDOW = 0.10
@@ -1600,11 +1602,12 @@ def _is_monthly(d):
 
 
 def _expiry_T(exp, now_utc):
-    """Years from now to 4:00 PM New York on the expiry date (None if already expired)."""
+    """Years from now to the New York close on the expiry date: 4:00 PM, 1:00 PM on early-close days
+    (None if already expired)."""
     from zoneinfo import ZoneInfo
     try:
         y, m, d = (int(x) for x in exp.split("-"))
-        close = datetime(y, m, d, 16, 0, tzinfo=ZoneInfo("America/New_York"))
+        close = datetime(y, m, d, 13 if exp in MARKET_EARLY_CLOSE else 16, 0, tzinfo=ZoneInfo("America/New_York"))
     except Exception:
         return None
     sec = (close - now_utc).total_seconds()
@@ -2173,6 +2176,50 @@ def build_entry():
     return entry
 
 
+GEX_DETAIL_FILE = "gex_oi_by_expiry.json"
+
+
+def split_gex_detail(entry):
+    """Nov 29 (lead): keep history.js lean - the dashboard loads the whole file on every page view. The bulky new
+    per-expiry fields leave the entry (history.js AND data/<day>/) and go to market-dash/gex_oi_by_expiry.json +
+    archive/<day>/gex_oi_by_expiry.json. The entry keeps gamma_by_bucket, gamma_flip_sweep (+ crossings),
+    oi_date / oi_is_fresh. Returns the detail dict, or None when there is nothing to split."""
+    gx = entry.get("gex")
+    if not isinstance(gx, dict) or "oi_by_expiry" not in gx:
+        return None
+    info = gx.get("gamma_flip_sweep_info") or {}
+    detail = {
+        "generated_utc": entry.get("fetched_utc"),
+        "entry_date": entry.get("entry_date"),
+        "session": entry.get("session"),
+        "spot": gx.get("spot"),
+        "oi_date": gx.get("oi_date"),
+        "oi_is_fresh": gx.get("oi_is_fresh"),
+        "note": "QQQ open interest per expiry {expiry: {strike: [call_oi, put_oi]}}, strikes within +-5% of spot; "
+                "gamma_by_expiry = net dealer gamma $ per 1% move per expiry; sweep_profile_5 = total dealer gamma at "
+                "hypothetical spots every $5 (testing). Summary fields live in history.js gex.",
+        "oi_by_expiry": gx.pop("oi_by_expiry", None),
+        "gamma_by_expiry": gx.pop("gamma_by_expiry", None),
+        "sweep_profile_5": info.pop("profile_5", None) if isinstance(info, dict) else None,
+    }
+    gx["detail_file"] = GEX_DETAIL_FILE
+    return detail
+
+
+def write_gex_detail(detail, day):
+    """Latest copy + dated archive copy. Skipped on closed days (like history.js)."""
+    if not detail or _closed_day(day):
+        return []
+    text = json.dumps(_sanitize_nan(detail), separators=(",", ":"), allow_nan=False) + "\n"
+    out = []
+    for path in (os.path.join(BASE_DIR, GEX_DETAIL_FILE), os.path.join(BASE_DIR, "archive", day, GEX_DETAIL_FILE)):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(text)
+        out.append(path)
+    return out
+
+
 def _sanitize_nan(obj):
     """Recursively replace float('nan') and float('inf') with None.
     
@@ -2211,6 +2258,10 @@ MARKET_HOLIDAYS = {
     "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05",
     "2027-09-06", "2027-11-25", "2027-12-24",
 }
+
+
+# Nov 29: 1:00 PM ET early closes (day after Thanksgiving, Christmas Eve).
+MARKET_EARLY_CLOSE = {"2026-11-27", "2026-12-24", "2027-11-26", "2027-12-23"}
 
 
 def _closed_day(day):
@@ -2352,8 +2403,11 @@ def main():
     log("")
 
     entry = build_entry()
+    detail = split_gex_detail(entry)          # Nov 29: bulky per-expiry fields -> their own file
 
     json_path = write_dated_json(entry)
+    for p in write_gex_detail(detail, entry["entry_date"]):
+        log(f"Wrote:    {p}")
     hist_path = append_history(entry)
     json_path2 = rebuild_history_data_json()
 

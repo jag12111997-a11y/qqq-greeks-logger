@@ -72,6 +72,8 @@ jobs:
           git config user.name "market-dash-bot"
           git config user.email "actions@github.com"
           git add market-dash/data market-dash/history.js yama-dashboard/dist/history_data.json market-dash/macro_history.json market-dash/lev_history.json
+          # Nov 29: per-expiry OI detail (latest + dated copy); may be missing if the GEX fetch failed
+          git add market-dash/gex_oi_by_expiry.json market-dash/archive 2>/dev/null || true
           git commit -m "Market dash $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "No changes to commit"
           # Abort any stuck rebase left over from a previous attempt
           git rebase --abort 2>/dev/null || true
