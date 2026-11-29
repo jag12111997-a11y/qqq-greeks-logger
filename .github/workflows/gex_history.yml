@@ -86,6 +86,7 @@ jobs:
           python market-dash/you_agent.py >> /tmp/v92_written.txt || true   # YOU AGENT (Nov 29): nightly soft pings per day (churn, chase / failed-break fades, drawdown + size) -> you_agent.json (Journal cards + Stats)
           python market-dash/archive_daily.py >> /tmp/v92_written.txt || true   # archive agent (Nov 29): dated copy of files that get overwritten daily -> market-dash/archive/<day>/
           python market-dash/size_gauge.py >> /tmp/v92_written.txt || true   # size agent (Nov 29): big-yesterday odds + next-30-min pace multiple -> size_gauge.json (header size chip)
+          python market-dash/claims_check.py >> /tmp/v92_written.txt || true   # checker (Nov 29): re-test the site's own non-bot claims walk-forward, early vs last 20 sessions -> claims_check.json
           python option_bars_backfill.py --auto > /tmp/bars_written.txt || true   # real trade prices for contracts whose logger quotes froze
           if [ -s /tmp/bars_written.txt ]; then cat /tmp/bars_written.txt >> /tmp/v92_written.txt; node market-dash/my_replay_build.js >/dev/null && echo market-dash/my_replay.js >> /tmp/v92_written.txt; fi
           cat /tmp/night_written.txt >> /tmp/v92_written.txt
