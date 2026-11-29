@@ -8,7 +8,7 @@ Inputs (market-dash/): my_trades_list.json (every filled lot; tin/tout in ET, m 
 Output: you_agent.json  {days: {date: {...}}, weeks: [...], notes: {...}}. Prints the written path (repo-relative).
 
 E1 CHURN (decision = lots of the same day / side / strike bought within 5 min of each other, same rule as the site):
-   (a) entry under 3 min after your previous entry  (b) 2nd+ entry inside the same 20-min candle (candles from 6:30 PT)
+   (a) entry under 3 min after your previous entry  (b) the 2nd entry inside the same 20-min candle (candles from 6:30 PT; 3rd+ did not lose more in the test)
    (c) flipped calls <-> puts within 5 min of the previous entry  (d) added a lot ABOVE your fill while still holding
    that strike (lot level). Dollars = what those trades made or lost (for (d) only the added lot).
    Test: /home/claude/mine/behavior/findings.txt (Nov 29) - churn mix skipped saved ~$450 Sep-Oct / ~$570 Nov,
@@ -168,7 +168,7 @@ def main():
             pe = D[i - 1] if i else None
             if pe and (g["t0"] - pe["t0"]) < 180:
                 why.append("fast")
-            if sum(1 for p in D[:i] if int(p["m"] // 20) == int(g["m"] // 20)) >= 1:
+            if sum(1 for p in D[:i] if int(p["m"] // 20) == int(g["m"] // 20)) == 1:   # Nov 29 (lead): the 2nd entry only, the version that was tested
                 why.append("candle")
             if pe and pe["side"] != g["side"] and (g["t0"] - pe["t0"]) <= 300:
                 why.append("flip")

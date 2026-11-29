@@ -261,12 +261,12 @@ renderPastEntries();
       +'<div style="font-size:10px;color:var(--dim);margin-top:4px">'+e.kept+' of '+e.of+' rules kept'+(e.first?' · '+e.first+'–'+e.last+' PT':'')+'</div></details>';
   }
   // ===== Nov 29: YOU AGENT — nightly soft pings on how you traded (you_agent.json, built by you_agent.py). Never scored. =====
-  var WHY={fast:'under 3 min after your last entry',candle:'2nd+ entry in this 20-min candle',flip:'flipped calls ↔ puts within 5 min',add_above:'added above your fill while holding'};
+  var WHY={fast:'under 3 min after your last entry',candle:'2nd entry in this 20-min candle',flip:'flipped calls ↔ puts within 5 min',add_above:'added above your fill while holding'};
   function youAgent(d){
     var Y=window.YA&&window.YA.days&&window.YA.days[d],N=(window.YA&&window.YA.notes)||{};if(!Y)return '';
     var m=function(v){v=Math.round(v);return (v<0?'−$':'+$')+Math.abs(v);},pc2=function(v){return v>0.5?'#A8D8B4':v<-0.5?'#FF5A2E':'#D9C48A';};
     var dim=function(t){return '<span style="color:var(--dim)">'+t+'</span>';},C=Y.churn,K=Y.chase,W=Y.drawdown,A=Y.account,h='';
-    var parts=[['fast','under 3 min'],['candle','2nd+ in a candle'],['flip','flip'],['add_above','add above fill']].filter(function(p){return C.by[p[0]]&&C.by[p[0]].n;})
+    var parts=[['fast','under 3 min'],['candle','2nd in a candle'],['flip','flip'],['add_above','add above fill']].filter(function(p){return C.by[p[0]]&&C.by[p[0]].n;})
       .map(function(p){return C.by[p[0]].n+' '+p[1]+(C.by[p[0]].n>1&&p[0]==='flip'?'s':'');});
     h+='<div><b>Churn:</b> '+(C.pings?C.pings+' ping'+(C.pings===1?'':'s')+' · those trades <b style="color:'+pc2(C.pnl)+'">'+m(C.pnl)+'</b> '+dim('('+E(parts.join(' · '))+')'):dim('none'))+'</div>';
     if(C.pings)h+='<div style="font-size:10px;color:var(--dim);margin:0 0 3px">'+E(N.churn||'')+'</div>';
