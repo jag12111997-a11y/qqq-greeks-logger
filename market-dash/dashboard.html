@@ -875,6 +875,7 @@
 <script src="hiv_layer.js?v=20261110a"></script>
 <script src="bigfish_layer.js?v=20261110d"></script>
 <script src="v92_card.js?v=20261118a"></script>
+<script src="straddle_gauge.js?v=20261129a"></script>
 
 <script>
 (function () {
@@ -9056,11 +9057,15 @@
         // light (Nov 25/27): latest logged realized − implied spread
         (function () {
           var lt = null;
-          for (var i = H.length - 1; i >= 0 && !lt; i--) { var x = H[i]; if (!x || x.partial) continue; var raw = get(x, "quant.realized_vs_implied.spread_pct", null), v = Number(raw); if (raw != null && isFinite(v)) lt = { v: v, d: x.entry_date, s: x.session }; }
+          for (var i = H.length - 1; i >= 0 && !lt; i--) { var x = H[i]; if (!x || x.partial) continue; var raw = get(x, "quant.realized_vs_implied.spread_pct", null), v = Number(raw); if (raw != null && isFinite(v)) lt = { v: v, d: x.entry_date, s: x.session, x: x }; }
           if (!lt) return;
+          // Nov 29 ui agent (B10): same realized figure minus VXN (Nasdaq-100 vol) from the same night; nights without VXN show nothing extra
+          var vxn = null, rvR = Number(get(lt.x, "quant.realized_vs_implied.realized_vol_pct", null)), vxW = (lt.x.watchlist || []).filter(function (w) { return w && w.symbol === "VXN"; })[0];
+          if (vxW && vxW.last != null && Number(vxW.last) > 0 && get(lt.x, "quant.realized_vs_implied.realized_vol_pct", null) != null && isFinite(rvR)) vxn = { v: rvR - Number(vxW.last), r: rvR, i: Number(vxW.last) };
           var L = lt.v < -5 ? ["OFF", "#cfd8d0", "#1c201d", "#8E9C8F"] : lt.v < 3.5 ? ["SMALL", "#F4C95D", "#2a2410", "#8a7330"] : lt.v < 15 ? ["GO", "#A8D8B4", "#12241a", "#4f8a62"] : ["CAREFUL", "#FF8A3D", "#3a1d12", "#FF8A3D"];
-          row1.push(chip('◉ <b>' + L[0] + "</b> " + (lt.v > 0 ? "+" : "") + lt.v.toFixed(1) + ' <span style="opacity:.65">· testing</span>', L[1], L[2], L[3],
-            "TESTING, not proven (every green evening so far was in November). Light = realized − implied vol spread (" + lt.d + " " + (lt.s || "") + " pull). Under −5 off · −5 to 3.5 small · 3.5 to 15 go · 15+ careful.  " + extra.join(" · "), true));
+          row1.push(chip('◉ <b>' + L[0] + "</b> " + (lt.v > 0 ? "+" : "") + lt.v.toFixed(1) + (vxn ? " · VXN " + (vxn.v > 0 ? "+" : "") + vxn.v.toFixed(1) : "") + ' <span style="opacity:.65">· testing</span>', L[1], L[2], L[3],
+            "TESTING, not proven (every green evening so far was in November). Light = realized − implied vol spread (" + lt.d + " " + (lt.s || "") + " pull). Under −5 off · −5 to 3.5 small · 3.5 to 15 go · 15+ careful." +
+            (vxn ? "  VXN number = QQQ realized " + vxn.r.toFixed(1) + " − VXN " + vxn.i.toFixed(1) + ". VIX is S&P 500 vol; VXN is Nasdaq-100 vol, the right yardstick for QQQ. The light's colours were set on the VIX number and are unproven." : "") + "  " + extra.join(" · "), true));
         })();
         var g = Q.gex; if (g && g.regime) { var neg = /NEG/i.test(g.regime); row1.push(chip("GEX " + (neg ? "neg · runs" : "pos · stalls"), neg ? RED[0] : GRN[0], neg ? RED[1] : GRN[1], neg ? RED[2] : GRN[2], neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.", true)); }
         // Nov 17: our own Fear & Greed — VIX and equity put/call, each ranked against every logged session since Jul 14
@@ -9092,7 +9097,7 @@
           if (up) row2.push(chip("▲ " + up[0].toFixed(2) + " " + esc(up[1]) + amt(up, "+"), GRN[0], GRN[1], GRN[2], tip));
           if (dn) row2.push(chip("▼ " + dn[0].toFixed(2) + " " + esc(dn[1]) + amt(dn, "−"), RED[0], RED[1], RED[2], tip)); })();
         // Nov 29 size agent: how BIG, never which way (the only two size facts that held in Sep–Oct and Nov)
-        (function () { var G = window.__sizeG; if (!G) return; var BLU = ["#8fd3ff", "#0b1d2a", "#1f4d6e"], bits = [], tips = [];
+        (function () { var G = window.__sizeG, SG = window.__stradG, SGM = window.STRADDLE_GAUGE; if (!G && !SG) return; G = G || {}; var BLU = ["#8fd3ff", "#0b1d2a", "#1f4d6e"], bits = [], tips = [];
           var mg = G.morning || {}, nx = G.next30 || {}, mm = window.__ccLastM, pt = {};
           new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: false }).formatToParts(new Date()).forEach(function (x) { pt[x.type] = x.value; });
           var nowM = (Number(pt.hour) % 24) * 60 + Number(pt.minute) - 390;   // minutes after 6:30 PT
@@ -9104,6 +9109,12 @@
             var A = mg.last_was_big ? mg.big_after_big : mg.big_after_small, n10 = A && A[1] ? Math.round(A[0] / A[1] * 10) : null;
             bits.push((mg.last_was_big ? "big yesterday" : "small yesterday") + (n10 != null ? " → big morning ~" + n10 + " in 10" : ""));
             tips.push("Yesterday 6:30–9:00 moved $" + mg.last_range + " vs a 20-morning median of $" + mg.last_median20 + ". After a " + (mg.last_was_big ? "big" : "small") + " morning the next one was big " + (A ? A[0] + " of " + A[1] : "?") + " times. A big morning today = over $" + mg.next_median20 + ".");
+          }
+          // Nov 29 ui agent (D3): expected 6:45–9:00 range from today's 6:31 ATM 0DTE straddle (shown 6:31–9:00 PT, today's logger snapshot only)
+          if (SG && SGM && SG.day === new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }) && nowM >= 1 && nowM < 150) {
+            bits.push("6:45–9:00 ≈ <b style=\"color:var(--txt)\">$" + (SG.straddle * SGM.MULT).toFixed(1) + "</b> (straddle ×" + SGM.MULT + ", rough)");
+            tips.push("Expected 6:45–9:00 range ≈ " + SGM.MULT + "× the " + SG.at + " ATM 0DTE straddle (" + SG.strike + " call " + SG.call.toFixed(2) + " + put " + SG.put.toFixed(2) + " = " + SG.straddle.toFixed(2) +
+              "). Middle half of past mornings ran " + SGM.LOW + "–" + SGM.HIGH + "× the straddle (" + SGM.N + " mornings, " + SGM.SPAN + "): $" + (SG.straddle * SGM.LOW).toFixed(1) + "–$" + (SG.straddle * SGM.HIGH).toFixed(1) + ". Never uses the 6:25–6:30 pre-open quotes (they run ~1.49× too high).");
           }
           if (bits.length) row2.push(chip("size " + bits.join(" · "), BLU[0], BLU[1], BLU[2], tips.join(" ") + " Size only, never direction — weak day to day.", true)); })();
         if (_st) row2.push(chip(_st, PNK[0], PNK[1], PNK[2], "The bot's read right now", false, "v92st"));   // Nov 18: the bot's line (v92Tick refreshes #v92st)
@@ -9147,6 +9158,17 @@
       var _ccPT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: false, year: "numeric", month: "2-digit", day: "2-digit" });
       // Nov 29 size agent: nightly size numbers (size_gauge.py) for the header's size chip
       fetch("size_gauge.json?t=" + Math.floor(Date.now() / 600e3), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) window.__sizeG = j; }).catch(function () {});
+      // Nov 29 ui agent (D3): today's first 6:31–6:40 PT logger snapshot → ATM straddle (straddle_gauge.js); tries each minute 6:31–9:00 PT until found
+      var stradPull = function () {
+        var SGM = window.STRADDLE_GAUGE; if (!SGM || document.hidden) return;
+        var p = {}; _ccPT.formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+        var day = p.year + "-" + p.month + "-" + p.day, m = (Number(p.hour) % 24) * 60 + Number(p.minute) - 390, wd = new Date(day + "T12:00:00Z").getUTCDay();
+        if (wd === 0 || wd === 6 || m < 1 || m >= 150 || (window.__stradG && window.__stradG.day === day) || window.__stradBusy) return;
+        window.__stradBusy = true;
+        SGM.load(LIVE_DATA_BASE, day).then(function (r) { window.__stradBusy = false; if (!r) return; r.day = day; window.__stradG = r; var el = document.getElementById("hdrq"); if (el && window.__hdrqHtml) el.innerHTML = window.__hdrqHtml(); })
+          .catch(function () { window.__stradBusy = false; });
+      };
+      stradPull(); setInterval(stradPull, 60000);
       var ccPull = function () {
         fetch("https://gex-relay.jag12111997.workers.dev/live/bars", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
           if (!j || !Array.isArray(j.candles) || !j.candles.length) return;
