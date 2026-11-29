@@ -680,11 +680,12 @@ function _claimsCard(){
   if(nr) head.push(nr+' not a rule');
   var ord={'holds':0,'weak':1,'fails':2,'too few':3,'by definition':4,'after the fact':5};
   var L=CLM.claims.slice().sort(function(a,b){return (ord[a.status]==null?9:ord[a.status])-(ord[b.status]==null?9:ord[b.status]);});
-  var h='<div style="font-size:9.5px;color:'+SC.txt+';margin-bottom:4px">'+head.join(' · ')+' <span style="color:'+SC.mute+'">('+CLM.claims.length+' claims)</span></div>'+
+  // Nov 29: closed by default; the summary is the count line
+  var h='<details><summary style="cursor:pointer;font-size:9.5px;color:'+SC.txt+'">'+head.join(' · ')+' <span style="color:'+SC.mute+'">('+CLM.claims.length+' claims)</span></summary><div style="margin-top:4px">'+
     L.map(function(c){var nd=c.recent_new_days==null?null:c.recent_new_days,tip=(c.measure?'Measured: '+c.measure+'. ':'')+(c.note||'');
       return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(110,103,68,0.16);font-size:9.5px" title="'+_clmEsc(tip)+'"><span style="color:'+SC.txt+';min-width:0">'+_clmEsc(c.claim||c.id)+
         ' <span style="color:'+SC.mute+';font-size:8.5px">· '+_clmEsc(c.where||'')+'</span></span><span style="white-space:nowrap;text-align:right">'+_clmPill(c.status,null,c.status)+
-        (nd!=null?' <span style="color:'+SC.mute+';font-size:8.5px">'+nd+' of '+N+' recent days are new</span>':'')+'</span></div>';}).join('');
+        (nd!=null?' <span style="color:'+SC.mute+';font-size:8.5px">'+nd+' of '+N+' recent days are new</span>':'')+'</span></div>';}).join('')+'</div></details>';
   return _sBox('CLAIMS CHECK · NIGHTLY',h,'Every claim the site makes is re-tested each night: early period ('+((CLM.periods||{}).early||[]).join(' to ')+') vs the last '+N+' sessions, each decision using only earlier data. '+
     '"New" days are sessions after the claims were found ('+(CLM.found_through||'')+'), the real test. Not a rule = by definition (the habit is defined by its own result) or after the fact (only known once the trade or day is over). Through '+(CLM.updated||'')+'. Hover a row for what was measured.');
 }
