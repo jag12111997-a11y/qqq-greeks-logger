@@ -1,0 +1,361 @@
+{
+ "updated": "2026-11-29",
+ "note": "QQQ research program. Statuses: queued | running | holds | weak | fails | too few | built. Rows are updated with quant_lab_update.py.",
+ "footer": "Every result must beat a matched random baseline in both periods; nothing here calls direction unless it says holds.",
+ "groups": [
+  {
+   "id": "A",
+   "title": "Option prices' shape",
+   "line": "How the shape of option prices (skew, term, smile) moves, and whether it moves before QQQ does."
+  },
+  {
+   "id": "B",
+   "title": "Flow",
+   "line": "Who is buying and selling, in the options and in QQQ itself, and whether it shows up before the move."
+  },
+  {
+   "id": "C",
+   "title": "Size forecasting",
+   "line": "How big the move will be, never which way."
+  },
+  {
+   "id": "D",
+   "title": "Regimes and boxes",
+   "line": "What kind of day it is, and how long a range (box) holds before it breaks."
+  },
+  {
+   "id": "E",
+   "title": "Execution",
+   "line": "When to get out, where to put limit orders, and what fills really cost."
+  },
+  {
+   "id": "F",
+   "title": "Honesty checks",
+   "line": "Tools that stop us fooling ourselves with lucky backtests and oversized bets."
+  },
+  {
+   "id": "G",
+   "title": "Outside events",
+   "line": "Data releases, overnight markets and futures, and what they say about the morning."
+  },
+  {
+   "id": "H",
+   "title": "Master tier",
+   "line": "Advanced math. Fancier math doesn't create edge; new information does. Same honesty rules."
+  }
+ ],
+ "projects": [
+  {
+   "id": "A1",
+   "group": "A",
+   "title": "Skew: how put vs call prices tilt, and how the tilt moves",
+   "status": "running",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "A2",
+   "group": "A",
+   "title": "Spot vs vol: do option prices stick to the strike or to the delta when QQQ moves",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "A3",
+   "group": "A",
+   "title": "Term structure: today's options vs next days' (0DTE vs 1DTE and beyond)",
+   "status": "running",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "A4",
+   "group": "A",
+   "title": "Risk-neutral density: the move sizes the option chain is pricing in",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "A5",
+   "group": "A",
+   "title": "Smile fit: which strikes look rich or cheap against a smooth curve",
+   "status": "running",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "A6",
+   "group": "A",
+   "title": "Vol of vol and local vol: how jumpy implied vol itself is",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "B1",
+   "group": "B",
+   "title": "Signed option premium flow: dollars paid at the ask vs sold at the bid",
+   "status": "running",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "B2",
+   "group": "B",
+   "title": "QQQ order-flow imbalance (VPIN, Kyle's lambda): one-sided buying or selling in the shares",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "B3",
+   "group": "B",
+   "title": "Option spread timing: when 0DTE bid-ask spreads are tight or wide",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "B4",
+   "group": "B",
+   "title": "Bursts (Hawkes): do trades come in clusters that run on",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "C1",
+   "group": "C",
+   "title": "HAR-RV: forecast the day's size from yesterday, last week and last month",
+   "status": "running",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "C2",
+   "group": "C",
+   "title": "Jump vs smooth days: split each day's move into jumps and normal drift",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "C3",
+   "group": "C",
+   "title": "Change-point detection: spot the minute the day's pace changes",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "D1",
+   "group": "D",
+   "title": "Hidden Markov regimes: let the data pick the day types",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "D2",
+   "group": "D",
+   "title": "Box as a rubber band (Ornstein-Uhlenbeck): how hard price snaps back inside a range",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "D3",
+   "group": "D",
+   "title": "Box survival: odds a range lasts another 10, 20, 30 minutes",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "E1",
+   "group": "E",
+   "title": "Best exit: when to sell a 0DTE winner or loser (dynamic program on logged option paths)",
+   "status": "running",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "E2",
+   "group": "E",
+   "title": "Limit placement: where inside the spread to bid so it fills",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "E3",
+   "group": "E",
+   "title": "Fill cost: what the spread and slippage really cost per trade",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "F1",
+   "group": "F",
+   "title": "Deflated Sharpe and PBO: how likely a backtest's edge is luck",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "F2",
+   "group": "F",
+   "title": "Purged walk-forward: testing with no peeking at nearby days",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "F3",
+   "group": "F",
+   "title": "Bayesian Kelly: honest bet size given how unsure the edge is",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "G1",
+   "group": "G",
+   "title": "Release surprises: CPI, jobs, PCE vs forecast, and the first hour after",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "G2",
+   "group": "G",
+   "title": "Overnight lead-lag: do Asia, Europe and overnight futures lead the open",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "G3",
+   "group": "G",
+   "title": "Futures: NQ / ES vs QQQ before and at the open",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H1",
+   "group": "H",
+   "title": "Conformal bands: size bands with guaranteed coverage, e.g. 80 of 100 mornings land inside",
+   "status": "running",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H2",
+   "group": "H",
+   "title": "Rough volatility: how rough vol is (Hurst) and a rough-vol size forecast vs HAR-RV",
+   "status": "running",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H3",
+   "group": "H",
+   "title": "Jump and stochastic-vol fits (Merton/Kou, Heston/SABR) to the 0DTE chain: mispriced strikes and a live pop-risk gauge",
+   "status": "running",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H4",
+   "group": "H",
+   "title": "Extreme value theory: true odds of $10+ and $20+ mornings and of big drawdowns",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H5",
+   "group": "H",
+   "title": "Kalman / particle filter: QQQ's hidden fair value and trend vs noise",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H6",
+   "group": "H",
+   "title": "Stochastic control (Avellaneda-Stoikov / Almgren-Chriss): where to place limit entries and exits on wide spreads",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H7",
+   "group": "H",
+   "title": "Information theory: non-linear lead-lag between skew, flow, breadth, VIX and QQQ",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H8",
+   "group": "H",
+   "title": "Path signatures of the first 15-30 minutes as morning type / size features (with overfit checks)",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H9",
+   "group": "H",
+   "title": "Copulas: do QQQ, VIX, yields and the dollar crash together more than correlation says",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H10",
+   "group": "H",
+   "title": "Causal inference: release-day and expiry effects with double ML / synthetic control",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H11",
+   "group": "H",
+   "title": "Bayesian hierarchical model: shrink each edge estimate toward its regime's average",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H12",
+   "group": "H",
+   "title": "False discovery control across all ~1,000 tests so far: which findings survive",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H13",
+   "group": "H",
+   "title": "Martingale optimal transport: model-free price bounds as arbitrage sanity checks",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  },
+  {
+   "id": "H14",
+   "group": "H",
+   "title": "Offline reinforcement learning for exits on logged option paths (strict hold-out; vs E1)",
+   "status": "queued",
+   "one_line": "",
+   "updated": "2026-11-29"
+  }
+ ]
+}
