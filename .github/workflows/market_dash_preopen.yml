@@ -1,0 +1,59 @@
+# ============================================================
+# Market Dash — PRE-OPEN snapshot (Nov 29, 2026; queue C7 + C8)
+# ============================================================
+# ~6:15 AM PT, before the 6:30 open:
+#   market-dash/overnight_snapshot.json  what moved since the 1 PM PT close (ETFs pre-market, BTC/ETH, VIX)
+#   market-dash/preopen_oi.json          morning re-pull of QQQ open interest + per-expiry gamma / flip sweep
+#   + dated copies in market-dash/archive/<day>/
+# New files only; history.js and the nightly files are not touched.
+#
+# GitHub cron is UTC, ignores daylight saving and can start late, so it fires at 6:00 and 6:15 in BOTH
+# PDT (13:xx UTC) and PST (14:xx UTC). preopen_snapshot.py only writes inside 5:40-6:40 AM PT on a trading
+# day (the other two firings exit with "outside the pre-open window"); the later in-window run wins.
+# A manual run (workflow_dispatch) skips the window check.
+# ============================================================
+name: Market Dash - Pre-open snapshot
+
+on:
+  schedule:
+    - cron: '0 13 * * 1-5'    # 6:00 AM PDT (5:00 AM PST -> skipped by the guard)
+    - cron: '15 13 * * 1-5'   # 6:15 AM PDT
+    - cron: '0 14 * * 1-5'    # 6:00 AM PST
+    - cron: '15 14 * * 1-5'   # 6:15 AM PST (7:15 PDT -> skipped by the guard)
+  workflow_dispatch: {}
+
+concurrency:
+  group: market-dash-preopen
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  preopen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Pre-open snapshot (guarded to 5:40-6:40 AM PT)
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: python market-dash/preopen_snapshot.py > /tmp/preopen_written.txt || true
+
+      - name: Publish
+        run: |
+          cat /tmp/preopen_written.txt
+          python -c "from pathlib import Path; from publish_history import publish; p=[l.strip() for l in open('/tmp/preopen_written.txt') if l.strip()]; print('published' if p and publish(Path('.').resolve(), p) else 'nothing new')"
