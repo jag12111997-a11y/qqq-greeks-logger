@@ -232,15 +232,43 @@ def fetch_calendar():
 # SOURCE 2 — CBOE DAILY OPTIONS STATS
 # ============================================================
 
-def fetch_cboe():
-    r = requests.get(CBOE_URL, headers=HEADERS, timeout=HTTP_TIMEOUT)
-    r.raise_for_status()
+def _cboe_parse(raw):
+    """Nov 29: parse the Cboe daily-stats page. Pulled out of fetch_cboe so it can be tested offline.
 
-    raw = r.text
+    The page is now a Next.js app (res.cboe.com redirects to www.cboe.com/markets/us/options/market-statistics/daily).
+    Why 0 of 93 nights had a session date / volume / OI, and SPX+SPXW stopped Nov 9:
+      - the date is no longer printed as m/d/yyyy; it only lives in the embedded data as "selectedDate":"YYYY-MM-DD"
+      - the totals are a table (Name | Call | Put | Total), so "SUM OF ALL PRODUCTS" is followed by the header
+        row, not by the word VOLUME -> the old regex never matched
+      - the row was renamed "SPX + SPXW + SPXO PUT/CALL RATIO" (was "SPX + SPXW ...")
+    Order: the embedded JSON first (exact numbers), the stripped-text table second. Every field is optional."""
+    ratios = {}
+    # --- 1. embedded page data (escaped JSON inside a <script>) ---
+    js = raw.replace('\\"', '"')
+    dec = json.JSONDecoder()
 
-    # Strip HTML tags down to plain text lines.
+    def _section(name):
+        i = js.find('"' + name + '":[')
+        if i < 0:
+            return None
+        try:
+            arr, _ = dec.raw_decode(js, i + len(name) + 3)
+        except ValueError:
+            return None
+        out = {}
+        for row in arr if isinstance(arr, list) else []:
+            if isinstance(row, dict) and row.get("name"):
+                out[str(row["name"]).upper()] = row
+        return out
+
+    ratio_rows = {}
+    for m in re.finditer(r'"name":"([^"]{2,80}?PUT/CALL RATIO)","value":"?(-?\d+(?:\.\d+)?)', js, re.IGNORECASE):
+        ratio_rows.setdefault(m.group(1).upper(), float(m.group(2)))
+    sd = re.search(r'"selectedDate":"(\d{4}-\d{2}-\d{2})"', js)
+
+    # --- 2. stripped text (fallback when the embedded data moves) ---
     text = re.sub(r"<[^>]+>", "\n", raw)
-    text = re.sub(r"&nbsp;?", " ", text)
+    text = re.sub(r"&nbsp;?", " ", text).replace("&amp;", "&")
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     flat = "\n".join(lines)
 
@@ -254,31 +282,71 @@ def fetch_cboe():
         # The closing paren sits between VIX and PUT, so a plain "VIX PUT"
         # pattern misses it. Verified against the real page 2026-07-27.
         "vix_pc": r"VIX\)?\s+PUT/CALL\s+RATIO",
-        "spx_spxw_pc": r"SPX\s*\+\s*SPXW\s+PUT/CALL\s+RATIO",
+        # Nov 29: renamed on the page to "SPX + SPXW + SPXO PUT/CALL RATIO" (SPXO optional, either name works).
+        "spx_spxw_pc": r"SPX\s*\+\s*SPXW(?:\s*\+\s*SPXO)?\s+PUT/CALL\s+RATIO",
     }
-
-    ratios = {}
     for key, pattern in wanted.items():
-        m = re.search(pattern + r"[^\d\-]{0,40}(\d+\.\d+)", flat, re.IGNORECASE)
+        val = None
+        # embedded rows: whole-label match (the VIX label has a prefix, so it is searched)
+        for name, v in ratio_rows.items():
+            hit = re.search(pattern, name, re.IGNORECASE) if key == "vix_pc" else re.fullmatch(pattern, name, re.IGNORECASE)
+            if hit:
+                val = v
+                break
+        if val is None:
+            m = re.search(pattern + r"[^\d\-]{0,40}(\d+\.\d+)", flat, re.IGNORECASE)
+            if m:
+                val = float(m.group(1))
+        ratios[key] = val
+
+    # Volume and open interest totals (call / put / total).
+    def _num(x):
+        try:
+            return int(str(x).replace(",", ""))
+        except (TypeError, ValueError):
+            return None
+
+    tot = _section("SUM OF ALL PRODUCTS") or {}
+    vol_row, oi_row = tot.get("VOLUME") or {}, tot.get("OPEN INTEREST") or {}
+    vol = [_num(vol_row.get(k)) for k in ("call", "put", "total")] if vol_row else [None] * 3
+    oi = [_num(oi_row.get(k)) for k in ("call", "put", "total")] if oi_row else [None] * 3
+    if vol[2] is None or oi[2] is None:
+        m = re.search(r"SUM\s+OF\s+ALL\s+PRODUCTS?\b(.{0,400})", flat, re.IGNORECASE | re.DOTALL)
+        blk = m.group(1) if m else ""
+        mv = re.search(r"\bVOLUME\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)", blk)
+        mo = re.search(r"\bOPEN\s+INTEREST\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)", blk)
+        if vol[2] is None and mv:
+            vol = [_num(g) for g in mv.groups()]
+        if oi[2] is None and mo:
+            oi = [_num(g) for g in mo.groups()]
+    ratios["total_volume"] = vol[2]
+    ratios["total_open_interest"] = oi[2]
+    # Nov 29: new fields (additive)
+    ratios["call_volume"], ratios["put_volume"] = vol[0], vol[1]
+    ratios["call_open_interest"], ratios["put_open_interest"] = oi[0], oi[1]
+    spx = _section("SPX + SPXW + SPXO") or _section("SPX + SPXW") or {}
+    sv = spx.get("VOLUME") or {}
+    ratios["spx_spxw_volume"] = _num(sv.get("total")) if sv else None
+
+    # The session date the page is for (YYYY-MM-DD). Use it, not today's date:
+    # on some nights the page has not rolled yet and still shows the previous session.
+    dm = None
+    if sd:
+        dm = sd.group(1)
+    else:
+        m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", flat)
         if m:
-            ratios[key] = float(m.group(1))
-        else:
-            ratios[key] = None
+            dm = "%s-%02d-%02d" % (m.group(3), int(m.group(1)), int(m.group(2)))
+    ratios["session_date"] = dm
+    return ratios
 
-    # Volume and open interest totals.
-    vol = re.search(
-        r"SUM\s+OF\s+ALL\s+PRODUCTS?\s+VOLUME[^\d]{0,40}([\d,]+)",
-        flat, re.IGNORECASE)
-    oi = re.search(
-        r"SUM\s+OF\s+ALL\s+PRODUCTS?\s+OPEN\s+INTEREST[^\d]{0,40}([\d,]+)",
-        flat, re.IGNORECASE)
 
-    ratios["total_volume"] = int(vol.group(1).replace(",", "")) if vol else None
-    ratios["total_open_interest"] = int(oi.group(1).replace(",", "")) if oi else None
+def fetch_cboe():
+    r = requests.get(CBOE_URL, headers=HEADERS, timeout=HTTP_TIMEOUT)
+    r.raise_for_status()
 
-    # The session date printed on the page. Use it, not today's date.
-    dm = re.search(r"(\d{1,2}/\d{1,2}/\d{4})", flat)
-    ratios["session_date"] = dm.group(1) if dm else None
+    raw = r.text
+    ratios = _cboe_parse(raw)
 
     got = sum(1 for k, v in ratios.items() if v is not None)
 
@@ -1311,6 +1379,9 @@ def _parse_occ(sym):
     return exp, ("call" if cp == "C" else "put"), int(strike) / 1000.0
 
 
+_OI_DATES = {}               # Nov 29: occ symbol -> open_interest_date from the contracts endpoint
+
+
 def fetch_open_interest(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
     """Open interest per contract, keyed by OCC symbol.
 
@@ -1349,6 +1420,9 @@ def fetch_open_interest(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
             val = c.get("open_interest")
             if val not in (None, ""):
                 oi[c.get("symbol")] = int(val)
+                # Nov 29: which day the OCC open interest is as of (C7: is the morning OI same-day?)
+                if c.get("open_interest_date"):
+                    _OI_DATES[c.get("symbol")] = str(c.get("open_interest_date"))[:10]
         page = j.get("next_page_token")
         if not page:
             break
@@ -1409,6 +1483,7 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
         gamma, delta, vega, theta = (g.get("gamma"), g.get("delta"),
                                      g.get("vega"), g.get("theta"))
         vanna = charm = None
+        iv_used = iv_src = None   # Nov 29: the IV behind this contract's greeks (and where it came from), for the flip sweep
 
         if gamma is None:
             quote = snap.get("latestQuote") or {}
@@ -1422,10 +1497,12 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
             T = max((_dt.strptime(exp, "%Y-%m-%d") - now).total_seconds()
                     / (365.0 * 24 * 3600), 1e-6)
             iv = snap.get("impliedVolatility")
+            iv_src = "vendor" if iv is not None else "solved"
             if mid and _CHAIN_SPOT[0]:
                 if iv is None:
                     iv = _implied_vol(mid, _CHAIN_SPOT[0], strike, T, cp)
                 if iv:
+                    iv_used = float(iv)
                     gk = _bs_greeks(_CHAIN_SPOT[0], strike, T, float(iv), cp)
                     gamma, delta = gk["gamma"], gk["delta"]
                     vega, theta = gk["vega"], gk["theta"]
@@ -1444,13 +1521,29 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
                     float(snap["latestTrade"]["p"]) if (snap.get("latestTrade") or {}).get("p") else None)
                 T = max((_dt.strptime(exp, "%Y-%m-%d") - now).total_seconds() / (365.0 * 24 * 3600), 1e-6)
                 iv = snap.get("impliedVolatility")
+                _src = "vendor" if iv is not None else "solved"
                 if iv is None and mid:
                     iv = _implied_vol(mid, _CHAIN_SPOT[0], strike, T, cp)
                 if iv:
+                    if iv_used is None:
+                        iv_used, iv_src = float(iv), _src
                     gk = _bs_greeks(_CHAIN_SPOT[0], strike, T, float(iv), cp)
                     vanna, charm = gk["vanna"], gk["charm"]
             except Exception:
                 pass
+        if iv_used is None:
+            iv_src = None
+        if iv_used is None and snap.get("impliedVolatility"):
+            try:
+                iv_used, iv_src = float(snap.get("impliedVolatility")), "vendor"
+            except (TypeError, ValueError):
+                pass
+        try:
+            _q = snap.get("latestQuote") or {}
+            mid_px = ((float(_q["bp"]) + float(_q["ap"])) / 2.0 if _q.get("bp") and _q.get("ap") and float(_q["ap"]) > 0
+                      else (float(snap["latestTrade"]["p"]) if (snap.get("latestTrade") or {}).get("p") else None))
+        except (TypeError, ValueError, KeyError):
+            mid_px = None
 
         rows.append({
             "expiration": exp, "type": cp, "strike": strike,
@@ -1461,8 +1554,190 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
             "vanna": float(vanna) if vanna is not None else None,
             "charm": float(charm) if charm is not None else None,
             "open_interest": int(oi),
+            "iv": iv_used,                     # Nov 29: new, read only by the new gex fields
+            "iv_src": iv_src, "mid": mid_px,
+            "oi_date": _OI_DATES.get(occ),
         })
     return rows
+
+
+# ------------------------------------------------------------
+# Nov 29 (C6/C7): NEW gex fields only. Nothing above changes; gamma_flip etc. stay as they were.
+#   oi_by_expiry       {expiry: {strike: [call_oi, put_oi]}}, strikes within +-5% of spot (gex.strikes sums expiries)
+#   gamma_by_expiry    {expiry: net dealer gamma $ per 1% move}, same rows and sign as net_gex
+#   gamma_by_bucket    0-1DTE / this_week / monthly / later: net, call, put gamma $ and OI, expiries in it
+#   gamma_flip_sweep   spot where TOTAL dealer gamma changes sign when spot is moved across +-10% ($1 steps),
+#                      each contract repriced with its own IV (null if it never changes sign)
+#   oi_date / oi_dates which day the OCC open interest is as of (contracts endpoint), for same-day checks
+# The sweep and the *_fixed_t numbers time each expiry to 4:00 PM New York. The older per-row greeks use
+# midnight of the runner's UTC clock, so the nearest expiry gets T ~ 0 at night and in the morning; for rows whose
+# IV we solved ourselves the IV is re-solved from the mid with the fixed T. Vendor IVs are used as given.
+# ------------------------------------------------------------
+GEX_OI_EXPIRY_WINDOW = 0.05
+GEX_SWEEP_WINDOW = 0.10
+GEX_SWEEP_STEP = 1.0
+
+
+def _next_trading_day(d, include_self=True):
+    from datetime import timedelta
+    if not include_self:
+        d = d + timedelta(days=1)
+    for _ in range(10):
+        if not _closed_day(d.isoformat()):
+            return d
+        d = d + timedelta(days=1)
+    return d
+
+
+def _is_monthly(d):
+    """Standard monthly expiry: 3rd Friday, or the trading day before it when that Friday is a holiday."""
+    from datetime import timedelta
+    first = d.replace(day=1)
+    third_fri = first + timedelta(days=(4 - first.weekday()) % 7 + 14)
+    if d == third_fri:
+        return True
+    return _closed_day(third_fri.isoformat()) and d == third_fri - timedelta(days=1)
+
+
+def _expiry_T(exp, now_utc):
+    """Years from now to 4:00 PM New York on the expiry date (None if already expired)."""
+    from zoneinfo import ZoneInfo
+    try:
+        y, m, d = (int(x) for x in exp.split("-"))
+        close = datetime(y, m, d, 16, 0, tzinfo=ZoneInfo("America/New_York"))
+    except Exception:
+        return None
+    sec = (close - now_utc).total_seconds()
+    if sec <= 0:
+        return None
+    return max(sec, 60.0) / (365.0 * 24 * 3600)
+
+
+def gex_extras(rows, spot, now_utc=None, start_day=None):
+    """The new per-expiry fields (see the note above). Never raises: returns {'extras_error': ...} instead."""
+    try:
+        from datetime import date as _date, timedelta
+        now_utc = now_utc or datetime.now(timezone.utc)
+        d0 = _next_trading_day(start_day or _chain_start_date())
+        d1 = _next_trading_day(d0, include_self=False)
+        week_end = d0 + timedelta(days=(4 - d0.weekday()) % 7)
+        lo, hi = spot * (1 - GEX_STRIKE_WINDOW), spot * (1 + GEX_STRIKE_WINDOW)
+        olo, ohi = spot * (1 - GEX_OI_EXPIRY_WINDOW), spot * (1 + GEX_OI_EXPIRY_WINDOW)
+        unit = CONTRACT_MULTIPLIER * (spot ** 2) * 0.01
+
+        def bucket_of(exp):
+            try:
+                e = _date.fromisoformat(exp)
+            except ValueError:
+                return "later"
+            if e <= d1:
+                return "0-1DTE"
+            if e <= week_end:
+                return "this_week"
+            if _is_monthly(e):
+                return "monthly"
+            return "later"
+
+        oi_by_exp, g_by_exp, buckets = {}, {}, {}
+        sweep_rows, oi_dates = [], {}
+        for r in rows:
+            k, exp, oi = r["strike"], r["expiration"], r["open_interest"]
+            if k < lo or k > hi or not oi:
+                continue
+            sign = 1.0 if r["type"] == "call" else -1.0
+            if r.get("oi_date"):
+                oi_dates[r["oi_date"]] = oi_dates.get(r["oi_date"], 0) + 1
+            if olo <= k <= ohi:
+                cell = oi_by_exp.setdefault(exp, {}).setdefault("%g" % k, [0, 0])
+                cell[0 if sign > 0 else 1] += int(oi)
+            dollars = sign * r["gamma"] * oi * unit * GEX_DEALER_SIGN
+            g_by_exp[exp] = g_by_exp.get(exp, 0.0) + dollars
+            b = buckets.setdefault(bucket_of(exp), {"net_gex": 0.0, "call_gex": 0.0, "put_gex": 0.0,
+                                                     "net_gex_fixed_t": 0.0, "call_oi": 0, "put_oi": 0,
+                                                     "expiries": []})
+            b["net_gex"] += dollars
+            b["call_gex" if sign > 0 else "put_gex"] += dollars
+            b["call_oi" if sign > 0 else "put_oi"] += int(oi)
+            if exp not in b["expiries"]:
+                b["expiries"].append(exp)
+            # sweep inputs: own IV, fixed T
+            T = _expiry_T(exp, now_utc)
+            if T is None:
+                continue
+            iv = r.get("iv") if r.get("iv_src") == "vendor" else None
+            if iv is None and r.get("mid"):
+                iv = _implied_vol(r["mid"], spot, k, T, r["type"])
+                if iv is not None and iv >= 4.99:       # bisection hit the ceiling: no usable IV
+                    iv = None
+            if iv is None or iv <= 0:
+                continue
+            sweep_rows.append((k, T, float(iv), sign * oi, bucket_of(exp)))
+
+        def total_gamma(S, only=None):
+            u = CONTRACT_MULTIPLIER * S * S * 0.01
+            tot = 0.0
+            for k, T, iv, soi, bk in sweep_rows:
+                if only and bk != only:
+                    continue
+                st = iv * math.sqrt(T)
+                d1_ = (math.log(S / k) + 0.5 * iv * iv * T) / st
+                tot += soi * math.exp(-0.5 * d1_ * d1_) / (2.5066282746310002 * S * st)
+            return tot * u * GEX_DEALER_SIGN
+
+        for name in buckets:
+            buckets[name]["net_gex_fixed_t"] = round(total_gamma(spot, only=name), 2) if sweep_rows else None
+            for key in ("net_gex", "call_gex", "put_gex"):
+                buckets[name][key] = round(buckets[name][key], 2)
+            buckets[name]["expiries"].sort()
+
+        flip, crossings, profile = None, [], []
+        if sweep_rows:
+            n = int(round(spot * GEX_SWEEP_WINDOW / GEX_SWEEP_STEP))
+            base = round(spot)
+            grid = [base + i * GEX_SWEEP_STEP for i in range(-n, n + 1)]
+            vals = [total_gamma(S) for S in grid]
+            for i in range(1, len(grid)):
+                a, b = vals[i - 1], vals[i]
+                if (a < 0 <= b) or (a > 0 >= b):
+                    x = grid[i - 1] + (grid[i] - grid[i - 1]) * (abs(a) / (abs(a) + abs(b)) if (a or b) else 0.5)
+                    crossings.append(round(x, 2))
+            if crossings:
+                flip = min(crossings, key=lambda x: abs(x - spot))
+            profile = [[g, int(round(v))] for g, v in zip(grid, vals) if int(g - base) % 5 == 0]
+
+        top_date = max(oi_dates, key=oi_dates.get) if oi_dates else None
+        # OCC open interest is as of a session's close and is published overnight, so at any hour (pre-open,
+        # 6:45 AM run, nightly run) the freshest possible OI is the trading day BEFORE today's Pacific date.
+        from zoneinfo import ZoneInfo
+        _d = now_utc.astimezone(ZoneInfo("America/Los_Angeles")).date() - timedelta(days=1)
+        for _ in range(10):
+            if not _closed_day(_d.isoformat()):
+                break
+            _d -= timedelta(days=1)
+        expected = _d.isoformat()
+        return {
+            "oi_by_expiry": {e: oi_by_exp[e] for e in sorted(oi_by_exp)},
+            "gamma_by_expiry": {e: round(v, 2) for e, v in sorted(g_by_exp.items())},
+            "gamma_by_bucket": buckets,
+            "gamma_bucket_days": {"first_session": d0.isoformat(), "next_session": d1.isoformat(),
+                                  "week_end": week_end.isoformat()},
+            "gamma_flip_sweep": flip,
+            "gamma_flip_sweep_info": {
+                "crossings": crossings, "step": GEX_SWEEP_STEP, "window_pct": GEX_SWEEP_WINDOW * 100,
+                "contracts_used": len(sweep_rows),
+                "gex_at_spot_fixed_t": round(total_gamma(spot), 2) if sweep_rows else None,
+                "profile_5": profile,
+                "note": "testing: total dealer gamma ($ per 1% move) recomputed at each hypothetical spot, own IV, "
+                        "expiry at 4:00 PM New York. Nearest crossing to spot; null = no sign change in +-10%.",
+            },
+            "oi_date": top_date,
+            "oi_dates": oi_dates,
+            "oi_expected_date": expected,
+            "oi_is_fresh": (top_date >= expected) if top_date else None,
+            "oi_fetched_utc": now_utc.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+    except Exception as e:                       # new fields are best-effort; never break the GEX entry
+        return {"extras_error": str(e)[:300]}
 
 
 def compute_gex(rows, spot):
@@ -1562,7 +1837,7 @@ def compute_gex(rows, spot):
     call_wall_up = max(_up, key=lambda s: s["call_gex"])["strike"] if _up else None
     put_wall_dn = min(_dn, key=lambda s: s["net_gex"])["strike"] if _dn else None
 
-    return {
+    out = {
         "symbol": GEX_SYMBOL,
         "spot": round(spot, 2),
         "net_gex": round(net, 2),
@@ -1596,6 +1871,8 @@ def compute_gex(rows, spot):
         "dealer_convention": "dealers long call gamma, short put gamma"
                              if GEX_DEALER_SIGN == 1 else "inverted",
     }
+    out.update(gex_extras(rows, spot))           # Nov 29: new fields only (C6/C7)
+    return out
 
 
 def fetch_gex():
@@ -1882,13 +2159,14 @@ def build_entry():
         "venue_concentration": safe("cboe venue share", fetch_venue_concentration),
     }
 
-    # Stamp with Cboe's session date when we got one; it's more honest
-    # than the fetch date.
+    # Nov 29: Cboe's own session date now parses (options.session_date, YYYY-MM-DD). It is NOT copied to a
+    # top-level entry.session_date any more: the page keys rows by session_date || entry_date (3x gauge), and on
+    # nights the Cboe page has not rolled yet it would file tonight's row under yesterday. options.session_date
+    # != entry_date marks the P/C as a day old.
     try:
-        sd = entry["options"].get("session_date")
+        sd = (entry.get("options") or {}).get("session_date")
         if sd:
-            m, d, y = sd.split("/")
-            entry["session_date"] = f"{y}-{int(m):02d}-{int(d):02d}"
+            entry["options"]["stale_vs_entry_date"] = (sd != entry["entry_date"])
     except Exception:
         pass
 
