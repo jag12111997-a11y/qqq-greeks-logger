@@ -9062,10 +9062,15 @@
           // Nov 29 ui agent (B10): same realized figure minus VXN (Nasdaq-100 vol) from the same night; nights without VXN show nothing extra
           var vxn = null, rvR = Number(get(lt.x, "quant.realized_vs_implied.realized_vol_pct", null)), vxW = (lt.x.watchlist || []).filter(function (w) { return w && w.symbol === "VXN"; })[0];
           if (vxW && vxW.last != null && Number(vxW.last) > 0 && get(lt.x, "quant.realized_vs_implied.realized_vol_pct", null) != null && isFinite(rvR)) vxn = { v: rvR - Number(vxW.last), r: rvR, i: Number(vxW.last) };
+          // Nov 29 ui agent: the light's nightly check status; "testing" stays until it holds
+          var CL = window.__claims && (window.__claims.claims || []).filter(function (c) { return c.id === "header_light"; })[0], held = CL && CL.status === "holds", clTip = "";
+          if (CL) { var RB = (CL.recent || {}).buckets || {}, nS = window.__claims.periods && window.__claims.periods.recent_sessions || 20,
+              bk = [["go", "GO"], ["small", "SMALL"], ["off", "OFF"], ["careful", "CAREFUL"]].filter(function (q) { return RB[q[0]] && RB[q[0]].days; }).map(function (q) { return q[1] + " " + RB[q[0]].green + " of " + RB[q[0]].days + " green"; });
+            clTip = "  Checked nightly: " + CL.status + (bk.length ? " · " + bk.join(", ") + ", last " + nS + " sessions" : "") + " (" + (CL.recent_new_days || 0) + " of " + nS + " are new days)."; }
           var L = lt.v < -5 ? ["OFF", "#cfd8d0", "#1c201d", "#8E9C8F"] : lt.v < 3.5 ? ["SMALL", "#F4C95D", "#2a2410", "#8a7330"] : lt.v < 15 ? ["GO", "#A8D8B4", "#12241a", "#4f8a62"] : ["CAREFUL", "#FF8A3D", "#3a1d12", "#FF8A3D"];
-          row1.push(chip('◉ <b>' + L[0] + "</b> " + (lt.v > 0 ? "+" : "") + lt.v.toFixed(1) + (vxn ? " · VXN " + (vxn.v > 0 ? "+" : "") + vxn.v.toFixed(1) : "") + ' <span style="opacity:.65">· testing</span>', L[1], L[2], L[3],
-            "TESTING, not proven (every green evening so far was in November). Light = realized − implied vol spread (" + lt.d + " " + (lt.s || "") + " pull). Under −5 off · −5 to 3.5 small · 3.5 to 15 go · 15+ careful." +
-            (vxn ? "  VXN number = QQQ realized " + vxn.r.toFixed(1) + " − VXN " + vxn.i.toFixed(1) + ". VIX is S&P 500 vol; VXN is Nasdaq-100 vol, the right yardstick for QQQ. The light's colours were set on the VIX number and are unproven." : "") + "  " + extra.join(" · "), true));
+          row1.push(chip('◉ <b>' + L[0] + "</b> " + (lt.v > 0 ? "+" : "") + lt.v.toFixed(1) + (vxn ? " · VXN " + (vxn.v > 0 ? "+" : "") + vxn.v.toFixed(1) : "") + (held ? "" : ' <span style="opacity:.65">· testing</span>'), L[1], L[2], L[3],
+            (held ? "" : "TESTING, not proven (every green evening so far was in November). ") + "Light = realized − implied vol spread (" + lt.d + " " + (lt.s || "") + " pull). Under −5 off · −5 to 3.5 small · 3.5 to 15 go · 15+ careful." +
+            (vxn ? "  VXN number = QQQ realized " + vxn.r.toFixed(1) + " − VXN " + vxn.i.toFixed(1) + ". VIX is S&P 500 vol; VXN is Nasdaq-100 vol, the right yardstick for QQQ. The light's colours were set on the VIX number and are unproven." : "") + clTip + "  " + extra.join(" · "), true));
         })();
         var g = Q.gex; if (g && g.regime) { var neg = /NEG/i.test(g.regime); row1.push(chip("GEX " + (neg ? "neg · runs" : "pos · stalls"), neg ? RED[0] : GRN[0], neg ? RED[1] : GRN[1], neg ? RED[2] : GRN[2], neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.", true)); }
         // Nov 17: our own Fear & Greed — VIX and equity put/call, each ranked against every logged session since Jul 14
@@ -9116,7 +9121,12 @@
             tips.push("Expected 6:45–9:00 range ≈ " + SGM.MULT + "× the " + SG.at + " ATM 0DTE straddle (" + SG.strike + " call " + SG.call.toFixed(2) + " + put " + SG.put.toFixed(2) + " = " + SG.straddle.toFixed(2) +
               "). Middle half of past mornings ran " + SGM.LOW + "–" + SGM.HIGH + "× the straddle (" + SGM.N + " mornings, " + SGM.SPAN + "): $" + (SG.straddle * SGM.LOW).toFixed(1) + "–$" + (SG.straddle * SGM.HIGH).toFixed(1) + ". Never uses the 6:25–6:30 pre-open quotes (they run ~1.49× too high).");
           }
-          if (bits.length) row2.push(chip("size " + bits.join(" · "), BLU[0], BLU[1], BLU[2], tips.join(" ") + " Size only, never direction — weak day to day.", true)); })();
+          // Nov 29 ui agent: one line per size claim from the nightly claims check
+          var CK = window.__claims, cl = [], nS = CK && CK.periods && CK.periods.recent_sessions || 20, ck = function (id) { return CK && (CK.claims || []).filter(function (c) { return c.id === id; })[0]; };
+          var c1 = ck("size_big_yesterday"), c2 = ck("size_next30_pace"), r1 = c1 && c1.recent || {}, r2 = c2 && c2.recent || {};
+          if (c1) cl.push("Big after big, checked nightly: " + c1.status + (r1.big_after_big && r1.big_after_small ? " · " + r1.big_after_big[0] + " of " + r1.big_after_big[1] + " vs " + r1.big_after_small[0] + " of " + r1.big_after_small[1] : "") + ", last " + nS + " sessions.");
+          if (c2) cl.push("Next-30m gauge, checked nightly: " + c2.status + (r2.gauge_miss != null && r2.naive_miss != null ? " · missed by $" + r2.gauge_miss.toFixed(2) + " vs $" + r2.naive_miss.toFixed(2) + " for a plain guess" : "") + ", last " + nS + " sessions.");
+          if (bits.length) row2.push(chip("size " + bits.join(" · "), BLU[0], BLU[1], BLU[2], tips.join(" ") + " Size only, never direction — weak day to day." + (cl.length ? "\n" + cl.join("\n") : ""), true)); })();
         if (_st) row2.push(chip(_st, PNK[0], PNK[1], PNK[2], "The bot's read right now", false, "v92st"));   // Nov 18: the bot's line (v92Tick refreshes #v92st)
         var rowCss = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
         return '<div style="' + rowCss + '">' + row1.join("") + '</div><div style="' + rowCss + '">' + row2.join("") + "</div>";
@@ -9158,6 +9168,9 @@
       var _ccPT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: false, year: "numeric", month: "2-digit", day: "2-digit" });
       // Nov 29 size agent: nightly size numbers (size_gauge.py) for the header's size chip
       fetch("size_gauge.json?t=" + Math.floor(Date.now() / 600e3), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) window.__sizeG = j; }).catch(function () {});
+      // Nov 29 ui agent: nightly claims check (claims_check.py) → status lines in the light / size chip hovers
+      fetch("claims_check.json?t=" + Math.floor(Date.now() / 600e3), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.claims) return; window.__claims = j; var el = document.getElementById("hdrq"); if (el && window.__hdrqHtml) el.innerHTML = window.__hdrqHtml(); }).catch(function () {});
       // Nov 29 ui agent (D3): today's first 6:31–6:40 PT logger snapshot → ATM straddle (straddle_gauge.js); tries each minute 6:31–9:00 PT until found
       var stradPull = function () {
         var SGM = window.STRADDLE_GAUGE; if (!SGM || document.hidden) return;

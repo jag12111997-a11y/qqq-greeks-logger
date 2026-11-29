@@ -660,6 +660,34 @@ var PVIEW = 'perf'; try { var _pv = localStorage.getItem('tp:view'); if (['perf'
 // ===== Nov 27: HABITS — what each good habit made and each bad habit cost (habits.json, built by habits_build.py) =====
 var HAB=null;
 fetch('habits.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.trades){HAB=j;if(PVIEW==='stats')document.getElementById('root').innerHTML=renderCombinedWidget();}}).catch(function(){});
+// ===== Nov 29 ui agent: nightly claims check (claims_check.json, built by claims_check.py) — status pills on the habits + a Claims check card =====
+var CLM=null;
+fetch('claims_check.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.claims){CLM=j;if(PVIEW==='stats')document.getElementById('root').innerHTML=renderCombinedWidget();}}).catch(function(){});
+function _clmEsc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function _clmGet(id){if(!CLM)return null;for(var i=0;i<CLM.claims.length;i++)if(CLM.claims[i].id===id)return CLM.claims[i];return null;}
+function _clmNotRule(st){return st==='by definition'||st==='after the fact';}
+function _clmPill(st,title,forceText){
+  var C={'holds':SC.up,'weak':SC.amb,'fails':SC.dn,'too few':SC.mute},c=_clmNotRule(st)?'#c8a0d0':(C[st]||SC.mute),t=forceText||(_clmNotRule(st)?'not a rule':st);
+  return '<span'+(title?' title="'+_clmEsc(title)+'"':'')+' style="display:inline-block;margin-left:5px;padding:0 5px;border:1px solid '+c+';border-radius:999px;color:'+c+';font-size:8px;line-height:13px;letter-spacing:.04em;vertical-align:1px;white-space:nowrap">'+_clmEsc(t)+'</span>';}
+function _clmHabitTip(c){var R=c.recent||{},per=/per day/.test(c.measure||'')?'day':'trade',v=R.with_minus_without,unit=/per day/.test(c.measure||'')?'days':'trades';
+  var why={'by definition':' This habit is defined by its own result, so it cannot be proven as a rule.','after the fact':' Only known after the trade or day, so it cannot be proven as a rule.'}[c.status]||'';
+  return 'Checked nightly (through '+(CLM.updated||'')+'): '+c.status+'. Last '+((CLM.periods||{}).recent_sessions||20)+' sessions: '+(R.with_n!=null?R.with_n+' '+unit+' with vs '+R.without_n+' without':'')+
+    (v!=null?', with minus without '+(v<0?'−$':'+$')+Math.abs(Math.round(v))+' per '+per:'')+'.'+why;}
+function _claimsCard(){
+  if(!CLM||!CLM.claims) return '';
+  var N=(CLM.periods||{}).recent_sessions||20,K=CLM.counts||{},nr=(K['by definition']||0)+(K['after the fact']||0);
+  var head=[['holds','holds'],['weak','weak'],['fails','fails'],['too few','too few']].filter(function(q){return K[q[0]];}).map(function(q){return K[q[0]]+' '+q[1];});
+  if(nr) head.push(nr+' not a rule');
+  var ord={'holds':0,'weak':1,'fails':2,'too few':3,'by definition':4,'after the fact':5};
+  var L=CLM.claims.slice().sort(function(a,b){return (ord[a.status]==null?9:ord[a.status])-(ord[b.status]==null?9:ord[b.status]);});
+  var h='<div style="font-size:9.5px;color:'+SC.txt+';margin-bottom:4px">'+head.join(' · ')+' <span style="color:'+SC.mute+'">('+CLM.claims.length+' claims)</span></div>'+
+    L.map(function(c){var nd=c.recent_new_days==null?null:c.recent_new_days,tip=(c.measure?'Measured: '+c.measure+'. ':'')+(c.note||'');
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(110,103,68,0.16);font-size:9.5px" title="'+_clmEsc(tip)+'"><span style="color:'+SC.txt+';min-width:0">'+_clmEsc(c.claim||c.id)+
+        ' <span style="color:'+SC.mute+';font-size:8.5px">· '+_clmEsc(c.where||'')+'</span></span><span style="white-space:nowrap;text-align:right">'+_clmPill(c.status,null,c.status)+
+        (nd!=null?' <span style="color:'+SC.mute+';font-size:8.5px">'+nd+' of '+N+' recent days are new</span>':'')+'</span></div>';}).join('');
+  return _sBox('CLAIMS CHECK · NIGHTLY',h,'Every claim the site makes is re-tested each night: early period ('+((CLM.periods||{}).early||[]).join(' to ')+') vs the last '+N+' sessions, each decision using only earlier data. '+
+    '"New" days are sessions after the claims were found ('+(CLM.found_through||'')+'), the real test. Not a rule = by definition (the habit is defined by its own result) or after the fact (only known once the trade or day is over). Through '+(CLM.updated||'')+'. Hover a row for what was measured.');
+}
 function _habits(){
   if(!HAB) return '';
   var f=PERF_FILTER['perf-combined']||'ALL',T=HAB.trades,Dy=HAB.days,cut='0000';
@@ -676,14 +704,15 @@ function _habits(){
       txt='<b style="color:'+col(A.a)+'">'+money(A.a)+' avg</b> <span style="color:'+SC.mute+'">vs '+money(rest.a)+' avg for '+df.vs+'</span>';}
     else if(day) txt='<b style="color:'+col(A.p)+'">'+money(A.p)+'</b> <span style="color:'+SC.mute+'">· '+money(A.a)+'/day</span>';
     else txt='<b style="color:'+col(A.p)+'">'+money(A.p)+'</b>';
-    rows[df.kind].push({lab:df.label,n:A.n,unit:day?'days':'trades',p:AVG[k]?A.a*1000:A.p,txt:txt});});
+    var cc=_clmGet('habit_'+k),bucket=cc&&(cc.status==='fails'||cc.status==='too few')?'unproven':df.kind;   // Nov 29: fails / too few in the nightly check -> not proven
+    rows[bucket].push({lab:df.label,n:A.n,unit:day?'days':'trades',p:AVG[k]?A.a*1000:A.p,txt:txt,cc:cc});});
   rows.good.sort(function(a,b){return b.p-a.p;});rows.bad.sort(function(a,b){return a.p-b.p;});
-  var li=function(r){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(110,103,68,0.16);font-size:9.5px"><span style="color:'+SC.txt+'">'+r.lab+' <span style="color:'+SC.mute+'">('+r.n+' '+r.unit+')</span></span><span style="white-space:nowrap;text-align:right">'+(r.n?r.txt:'<span style="color:'+SC.mute+'">—</span>')+'</span></div>';};
+  var li=function(r){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(110,103,68,0.16);font-size:9.5px"><span style="color:'+SC.txt+'">'+r.lab+' <span style="color:'+SC.mute+'">('+r.n+' '+r.unit+')</span>'+(r.cc?_clmPill(r.cc.status,_clmHabitTip(r.cc)):'')+'</span><span style="white-space:nowrap;text-align:right">'+(r.n?r.txt:'<span style="color:'+SC.mute+'">—</span>')+'</span></div>';};
   var h='<div style="display:flex;flex-wrap:wrap;gap:10px">';
   h+='<div style="flex:1;min-width:260px"><div style="color:'+SC.up+';font-size:9px;letter-spacing:.14em;margin-bottom:4px">GOOD HABITS · WHAT THEY MADE</div>'+rows.good.map(li).join('')+'</div>';
   h+='<div style="flex:1;min-width:260px"><div style="color:'+SC.dn+';font-size:9px;letter-spacing:.14em;margin-bottom:4px">BAD HABITS · WHAT THEY COST</div>'+rows.bad.map(li).join('')+
-     rows.alarm.map(function(r){return '<div style="margin-top:6px;padding:5px 7px;border:1px solid rgba(240,56,31,0.45);border-radius:6px;font-size:9.5px"><span style="color:'+SC.dn+'">⚠ '+r.lab+'</span> <span style="color:'+SC.mute+'">('+r.n+' trades)</span> '+r.txt+'</div>';}).join('')+'</div>';
-  if(rows.unproven.length) h+='</div><div style="margin-top:8px"><div style="color:'+SC.mute+';font-size:9px;letter-spacing:.14em;margin-bottom:4px">NOT PROVEN EITHER WAY · flipped between Sep–Oct and Nov (Nov 28 check)</div>'+rows.unproven.map(li).join('');
+     rows.alarm.map(function(r){return '<div style="margin-top:6px;padding:5px 7px;border:1px solid rgba(240,56,31,0.45);border-radius:6px;font-size:9.5px"><span style="color:'+SC.dn+'">⚠ '+r.lab+'</span> <span style="color:'+SC.mute+'">('+r.n+' trades)</span>'+(r.cc?_clmPill(r.cc.status,_clmHabitTip(r.cc)):'')+' '+r.txt+'</div>';}).join('')+'</div>';
+  if(rows.unproven.length) h+='</div><div style="margin-top:8px"><div style="color:'+SC.mute+';font-size:9px;letter-spacing:.14em;margin-bottom:4px">NOT PROVEN EITHER WAY · '+(CLM?'fails or too few to judge in the nightly check':'flipped between Sep–Oct and Nov (Nov 28 check)')+'</div>'+rows.unproven.map(li).join('');
   h+='</div><div style="font-size:8.5px;color:'+SC.mute+';margin-top:5px">A trade can carry several habits. Day habits count the whole day. Updates every time a day is logged · through '+(HAB.updated||'')+'.</div>';
   return _sBox('HABITS · '+f, h);
 }
@@ -734,6 +763,7 @@ function renderCombinedWidget(){
     // Nov 16: visual stats + new angles; the old list views stay in a fold at the bottom
     html+='<div style="grid-column:1/-1;padding:2px">'+_habits()+'</div>';   // Nov 27: what my habits made / cost
     html+='<div style="grid-column:1/-1;padding:2px">'+_youAgentWeek()+'</div>';   // Nov 29: YOU AGENT weekly line
+    html+='<div style="grid-column:1/-1;padding:2px">'+_claimsCard()+'</div>';   // Nov 29 ui agent: nightly claims check
     html+='<div style="grid-column:1/-1;padding:2px">'+_statsDeep(D)+'</div>';
     html+='<div style="grid-column:1/-1;padding:2px">'+perfLabel('R DISTRIBUTION')+_compactRDist(D)+'</div>';
     html+='<div style="grid-column:1/-1">'+_pnlConcentration(D)+'</div>';
