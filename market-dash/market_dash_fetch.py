@@ -125,6 +125,19 @@ HEADERS = {"User-Agent": "Mozilla/5.0"}
 # ============================================================
 
 
+
+def _chain_start_date():
+    """Nov 29 (audit): first expiry to include, from the NEW YORK clock, not the runner's UTC date.
+    date.today() on the runner flipped to tomorrow at 4-5 PM PT, so '0DTE' meant today's expired
+    contracts on some nights and tomorrow's on others. After 4:15 PM ET we start at tomorrow."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+    now = datetime.now(ZoneInfo("America/New_York"))
+    d = now.date()
+    if now.hour * 60 + now.minute >= 16 * 60 + 15:
+        d = d + timedelta(days=1)
+    return d
+
 def log(msg):
     print(msg, flush=True)
 
@@ -1310,7 +1323,7 @@ def fetch_open_interest(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
     if not headers:
         return {}
     from datetime import date, timedelta
-    today = date.today()
+    today = _chain_start_date()   # Nov 29: New York clock (was the runner's UTC date)
     params = {
         "underlying_symbols": symbol,
         "expiration_date_gte": today.isoformat(),
@@ -1350,7 +1363,7 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
         raise RuntimeError("ALPACA_API_KEY / ALPACA_SECRET_KEY not found")
 
     from datetime import date, timedelta
-    today = date.today()
+    today = _chain_start_date()   # Nov 29: New York clock (was the runner's UTC date)
     params = {
         "feed": "indicative",
         "limit": 1000,
@@ -1420,6 +1433,24 @@ def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
 
         if gamma is None:
             continue
+
+        # Nov 29 (audit): vendor greeks carry no vanna/charm, so the totals only summed the contracts
+        # that arrived WITHOUT vendor greeks (~42 of 100 strikes). Compute them for every contract.
+        if vanna is None and _CHAIN_SPOT[0]:
+            try:
+                quote = snap.get("latestQuote") or {}
+                bid, ask = quote.get("bp"), quote.get("ap")
+                mid = (float(bid) + float(ask)) / 2.0 if bid and ask and ask > 0 else (
+                    float(snap["latestTrade"]["p"]) if (snap.get("latestTrade") or {}).get("p") else None)
+                T = max((_dt.strptime(exp, "%Y-%m-%d") - now).total_seconds() / (365.0 * 24 * 3600), 1e-6)
+                iv = snap.get("impliedVolatility")
+                if iv is None and mid:
+                    iv = _implied_vol(mid, _CHAIN_SPOT[0], strike, T, cp)
+                if iv:
+                    gk = _bs_greeks(_CHAIN_SPOT[0], strike, T, float(iv), cp)
+                    vanna, charm = gk["vanna"], gk["charm"]
+            except Exception:
+                pass
 
         rows.append({
             "expiration": exp, "type": cp, "strike": strike,
@@ -1651,7 +1682,7 @@ def fetch_time_footprint():
     if spot is None:
         return {"error": "could not determine spot price"}
 
-    today = date.today()
+    today = _chain_start_date()   # Nov 29: New York clock (was the runner's UTC date)
     lo_k = round(spot * (1 - TF_STRIKE_WINDOW), 2)
     hi_k = round(spot * (1 + TF_STRIKE_WINDOW), 2)
     exp_lte = (today + timedelta(days=TF_DAYS_OUT)).isoformat()
