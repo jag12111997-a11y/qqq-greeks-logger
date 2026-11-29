@@ -129,8 +129,8 @@
    "id": "C1",
    "group": "C",
    "title": "HAR-RV: forecast the day's size from yesterday, last week and last month",
-   "status": "running",
-   "one_line": "",
+   "status": "holds",
+   "one_line": "Before the open, the average of the 5-yr daily HAR forecast (x0.84) and the big-yesterday gauge beats the 20-day median by about $0.40-$0.70 a morning; inside the morning the site's pace x 3.86 can't be beaten by HAR, GARCH, rough vol, the live straddle or a blend. Conformal bands are honest: 80% bands held 48 of 54 and 15 of 19 mornings, ~77-79 in 100 next-30 windows, and 773 of 980 daily ranges over 5 years.",
    "updated": "2026-11-29"
   },
   {
@@ -249,16 +249,16 @@
    "id": "H1",
    "group": "H",
    "title": "Conformal bands: size bands with guaranteed coverage, e.g. 80 of 100 mornings land inside",
-   "status": "running",
-   "one_line": "",
+   "status": "holds",
+   "one_line": "Conformal size bands are honest: 80% bands held 48 of 54 (Aug–Oct) and 15 of 19 (Nov) mornings, about 77–79 in 100 next-30-min windows, and 773 of 980 daily ranges over 5 years.",
    "updated": "2026-11-29"
   },
   {
    "id": "H2",
    "group": "H",
    "title": "Rough volatility: how rough vol is (Hurst) and a rough-vol size forecast vs HAR-RV",
-   "status": "running",
-   "one_line": "",
+   "status": "fails",
+   "one_line": "Volatility is rough (Hurst ≈ 0.07 daily, 0.04 on 1-min bars), but a rough-vol forecast only ties HAR and is worse for the next 30 minutes (+$0.06 miss early).",
    "updated": "2026-11-29"
   },
   {
