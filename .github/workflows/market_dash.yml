@@ -61,11 +61,17 @@ jobs:
         continue-on-error: true
         run: python macro_history.py
 
+      # Nov 29 (C9): append finished days to the 3x leverage gauge's history (from history.js; never edits old rows)
+      - name: 3x leverage history (lev_history.json)
+        working-directory: market-dash
+        continue-on-error: true
+        run: python lev_history_build.py || true
+
       - name: Commit new data back to repo
         run: |
           git config user.name "market-dash-bot"
           git config user.email "actions@github.com"
-          git add market-dash/data market-dash/history.js yama-dashboard/dist/history_data.json market-dash/macro_history.json
+          git add market-dash/data market-dash/history.js yama-dashboard/dist/history_data.json market-dash/macro_history.json market-dash/lev_history.json
           git commit -m "Market dash $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "No changes to commit"
           # Abort any stuck rebase left over from a previous attempt
           git rebase --abort 2>/dev/null || true
