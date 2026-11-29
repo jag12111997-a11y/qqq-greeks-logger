@@ -61,6 +61,10 @@ def main():
         d = stamp_date(obj)
         if d is not None and d not in (today, utc_today):
             continue                      # stale: the file is not from today
+        if d is None:                     # no date stamp (e.g. journal_fills.json): skip if unchanged since the last copy
+            prev = sorted(p for p in (MD / "archive").glob("20??-??-??/" + name) if p.parent.name < today)
+            if prev and prev[-1].read_bytes() == src.read_bytes():
+                continue
         out.mkdir(parents=True, exist_ok=True)
         dst = out / name
         shutil.copyfile(src, dst)
