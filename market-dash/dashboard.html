@@ -1736,7 +1736,7 @@
     }
 
     var vb = function (rows) { return _ofBars((rows || []).map(function (r) { return { l: r.venue, v: _orN(r.today), ref: _orN(r.avg5), col: "#29b6f6", t: num(r.today, 1, "%") + (has(r.avg5) ? ' <span style="color:var(--dim)">(' + signed(r.today - r.avg5, 1) + ')</span>' : "") }; })); };
-    var body = '<h2 style="margin:10px 0 6px">Volume share</h2>' + vb(v.volume_share) + '<h2 style="margin:10px 0 6px">Premium share</h2>' + vb(v.premium_share) +
+    var body = '<h2 style="margin:10px 0 6px">Volume share</h2>' + vb(v.volume_share) + '<h2 style="margin:10px 0 6px">Premium share</h2>' + (has(v.total_premium) && v.total_premium === v.total_volume ? '<div style="font-size:11px;color:#ff9f0a;margin-bottom:4px">This night\'s premium share is a copy of volume share (fetch bug, fixed Nov 29) — ignore it.</div>' : '') + vb(v.premium_share) +
       '<div style="font-size:11px;color:var(--dim)">White tick = 5-day average; number in brackets = today minus 5-day.</div>';
     body += '<details><summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:var(--dim)">TABLES</summary>' + tbl("Volume share", v.volume_share) + tbl("Premium share", v.premium_share) + "</details>";
     var VCOL = ["#29b6f6", "#ff2be0", "#ffd600", "#00e676", "#ff9f0a", "#b388ff", "#8b8ba6"];
@@ -1746,8 +1746,8 @@
         return { name: nm.replace(/\s*\(.*\)/, ""), col: VCOL[i % VCOL.length], w: i ? 1.4 : 2.2, pts: _qtPts(e, function (x) { var r = (x.venue_concentration[key] || []).filter(function (q) { return q.venue === nm; })[0]; return r ? r.today : null; }) }; }),
         { h: 190, fmt: function (q) { return q.toFixed(1) + "%"; }, note: "A venue dropping to 0% is usually a logger glitch, not real trading." });
     });
-    if (has(v.total_volume)) body += row("Total matched volume", commas(v.total_volume));
-    if (has(v.total_premium)) body += row("Total premium", "$" + commas(v.total_premium));
+    if (has(v.total_volume)) body += row("All US option contracts traded (every symbol)", commas(v.total_volume));
+    if (has(v.total_premium) && v.total_premium !== v.total_volume) body += row("Total premium", "$" + commas(v.total_premium));   // Nov 29: equal = old fetch bug (copy of volume)
     if (has(v.session_date)) body += row("Session", fmtDate(v.session_date));
 
     // Read: is Cboe's share drifting vs its own 5-day?
@@ -4162,11 +4162,11 @@
       }
       var last = R.length - 1;
       if (up) flag = up.k === last
-        ? "↑ Turning up off a bear low today · day one usually dips; the edge is the next 5 days (history: up 74% from the next close, 18 turns)"
-        : "↑ Turned up off a bear low " + md(up.d) + " · day " + (last - up.k + 1) + " of 5, no new low since (history: next 5 days up 74%; 5 of 18 failed in deep selloffs)";
+        ? "↑ Turning up off a bear low today · no proven edge (Nov 29 check: past turns were up 24 of 37 over the next 5 days vs 684 of 1,201 for any day)"
+        : "↑ Turned up off a bear low " + md(up.d) + " · day " + (last - up.k + 1) + " of 5, no new low since · no proven edge (past turns up 24 of 37 over 5 days vs 684 of 1,201 any day)";
       else if (dn) flag = "↓ Cooling off a bull high " + md(dn.d) + " · day " + (last - dn.k + 1) + " of 5 · not a sell signal (no reliable edge in 5 years)";
     }
-    var extreme = ready && az >= 2.5 ? "Extreme day · QQQ usually gives some back tomorrow (−$0.72 after big down days, −$1.21 after big up days)" : "";
+    var extreme = ready && az >= 2.5 ? "Extreme day · no proven next-day edge (Nov 29 check: after big down days the next morning was up only 4 of 14 — it kept falling more often than it bounced)" : "";
     var cap = Math.max(-3, Math.min(3, ready ? score : 0)), half = Math.abs(cap) / 3 * 50;
     var fillL = cap < 0 ? 50 - half : 50, mark = 50 + cap / 3 * 50;
     var pos = function (v) { return Math.max(0, Math.min(100, 50 + Math.max(-3, Math.min(3, v)) / 3 * 50)); };
@@ -9078,7 +9078,7 @@
         // VIX · DXY · QQQ volume back as their own chips (asked Nov 27)
         ["vix", "dxy"].forEach(function (k) { var j = Q[k], pp = j && typeof j.pct === "number" ? j.pct : null;
           row1.push(chip(k.toUpperCase() + " " + (j ? '<b style="color:var(--txt)">' + j.last.toFixed(2) + "</b>" + (pp == null ? "" : ' <span style="color:var(' + (pp > 0 ? "--up" : pp < 0 ? "--down" : "--flat") + ')">' + (pp > 0 ? "+" : "") + pp.toFixed(2) + "%</span>") : "—"), GRY[0], GRY[1], GRY[2], "", true)); });
-        if (p && p.qqq_vol) row1.push(chip('QQQ vol <b style="color:var(--txt)">' + (p.qqq_vol / 1e6).toFixed(1) + "M</b>", GRY[0], GRY[1], GRY[2], "", true));
+        if (p && p.qqq_vol) row1.push(chip('QQQ shares <b style="color:var(--txt)">' + (p.qqq_vol / 1e6).toFixed(1) + "M</b>", GRY[0], GRY[1], GRY[2], "QQQ shares traded today (not options)", true));
         row1.push(chip(window.__hdrNews().replace(/^news /, ""), GRY[0], GRY[1], GRY[2], "Today's US news (PT)", true));
         // Nov 23: room to the next level above / below (dealer walls, gamma flip, top OI strike + your weekly volume-profile lines).
         // Plan rule: under $8 of room = take the money, don't open the same direction again.

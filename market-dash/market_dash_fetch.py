@@ -349,7 +349,7 @@ def fetch_venue_concentration():
         iso = d.strftime("%Y-%m-%d")
         vol_rows, vol_total = _cboe_share_day("Volume", iso)
         if vol_total > 0 and vol_rows:
-            prem_rows, prem_total = _cboe_share_day("Premium", iso)
+            prem_rows, prem_total = _cboe_share_day("premium", iso)   # Nov 29: Cboe only accepts lowercase; "Premium" returned the volume table
             sessions.append((iso, vol_rows, prem_rows, vol_total, prem_total))
         d = d - timedelta(days=1)
 
