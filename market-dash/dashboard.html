@@ -8195,7 +8195,7 @@
   window.ORV = (function () { try { var v = localStorage.getItem("md:orv"); return /^(cockpit|pos|flow)$/.test(v) ? v : "cockpit"; } catch (x) { return "cockpit"; } })();
   window.__ORM = window.__ORM || "all";
   window.__OROV = (function () { var o = { px: 1, gex: 1, pc: 1, vc: 1 }; try { var j = JSON.parse(localStorage.getItem("md:orov") || "null"); if (j) for (var k in j) o[k] = j[k]; } catch (x) {} return o; })();
-  function _orN(v) { v = Number(v); return isFinite(v) ? v : null; }
+  function _orN(v) { if (v === null || v === undefined || v === "") return null; v = Number(v); return isFinite(v) ? v : null; }   // Nov 29: null used to become 0
   function _orDays() {   // one snapshot per date (the last one logged that day)
     var by = {}; H.forEach(function (x) { if (x && x.entry_date && !x.partial) by[x.entry_date] = x; });
     return Object.keys(by).sort().map(function (d) { return by[d]; });
@@ -9116,6 +9116,7 @@
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (j) {
               if (!j || j.error) return;
+              if (k[0] === "gex" && window._sideWalls) j = window._sideWalls(window._noFakeFlip(j));   // Nov 29: walls on the right side of price
               window.__hdrq[k[0]] = j;
               var el = document.getElementById("hdrq"); if (el) el.innerHTML = window.__hdrqHtml();
             }).catch(function () {});
