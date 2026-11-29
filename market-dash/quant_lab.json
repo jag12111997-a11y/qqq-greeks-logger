@@ -97,8 +97,8 @@
    "id": "B1",
    "group": "B",
    "title": "Signed option premium flow: dollars paid at the ask vs sold at the bid",
-   "status": "running",
-   "one_line": "",
+   "status": "fails",
+   "one_line": "The logger's volume runs 15 minutes late and 1-minute snapshots cannot tell buyers from sellers (two signers agree on 20,640 of 37,124 minutes; the quote signer runs opposite to price), so 'signed flow' is a stale, inverted price meter: no edge on next-15/30-min QQQ direction (Aug-Oct best +$0.05/share, range includes 0), no edge on range, and no split of the trader's trades once the plain QQQ move is known.",
    "updated": "2026-11-29"
   },
   {
