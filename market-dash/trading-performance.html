@@ -750,10 +750,10 @@ function _monthReport(){
   var col=function(v){return v>0?SC.up:v<0?SC.dn:SC.mute;};
   var b=function(v){return '<b style="color:'+col(v)+'">'+money(v)+'</b>';};
   // month picker (Nov 30 fix): default = latest month, or the last full month while the new one has under 5 days
-  var MS=MRP.months, pick=(function(){try{return localStorage.getItem('tp:mrMonth');}catch(e){return null;}})();
+  var MS=MRP.months, pick=(function(){try{var v=(localStorage.getItem('tp:mrMonth')||'').split('|');return v[1]===MS[0].month?v[0]:null;}catch(e){return null;}})();   // a pick only lasts until a new month starts
   var ci=MS.findIndex(function(m){return m.month===pick;}); if(ci<0) ci=(MS.length>1&&MS[0].days<5)?1:0;
   var cur=MS[ci], cols=MS.slice(ci,ci+3).reverse();
-  var picker='<div style="margin:0 0 7px">'+MS.slice(0,6).map(function(m,i){var on=i===ci;return '<button type="button" onclick="tpMr(\''+m.month+'\')" style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 9px;border-radius:6px;cursor:pointer;margin-right:4px;background:'+(on?'rgba(168,216,180,0.14)':'rgba(110,103,68,0.18)')+';color:'+(on?'#A8D8B4':'rgba(217,196,138,0.95)')+';border:1px solid '+(on?'rgba(168,216,180,0.65)':'rgba(110,103,68,0.55)')+'">'+mn(m.month)+' '+m.month.slice(2,4)+(i===0&&m.days<5?' ('+m.days+'d)':'')+'</button>';}).join('')+'</div>';
+  var picker='<div style="margin:0 0 7px">'+MS.slice(0,6).map(function(m,i){var on=i===ci;return '<button type="button" onclick="tpMr(\''+m.month+'\')" style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 9px;border-radius:6px;cursor:pointer;margin-right:4px;background:'+(on?'rgba(168,216,180,0.14)':'rgba(110,103,68,0.18)')+';color:'+(on?'#A8D8B4':'rgba(217,196,138,0.95)')+';border:1px solid '+(on?'rgba(168,216,180,0.65)':'rgba(110,103,68,0.55)')+'">'+mn(m.month)+' \''+m.month.slice(2,4)+(i===0&&m.days<5?' ('+m.days+'d)':'')+'</button>';}).join('')+'</div>';
   var td='padding:3px 6px;border-bottom:1px solid rgba(110,103,68,0.16);text-align:right;white-space:nowrap';
   var row=function(lab,f){return '<tr><td style="'+td+';text-align:left;color:'+SC.mute+'">'+lab+'</td>'+cols.map(function(m){return '<td style="'+td+(m===cur?';font-weight:700':'')+'">'+f(m)+'</td>';}).join('')+'</tr>';};
   var tbl='<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:10px;width:100%"><tr><td style="'+td+'"></td>'+cols.map(function(m){return '<td style="'+td+';color:#F4C95D">'+mn(m.month)+'</td>';}).join('')+'</tr>'
@@ -781,7 +781,7 @@ function _monthReport(){
     +picker+notes+tbl+wk+perfLabel('PATTERNS · '+mn(cur.month).toUpperCase())+pat+notes2
     +'<div style="font-size:8.5px;color:'+SC.mute+';margin-top:6px">Numbers rebuild nightly from your trades · notes written at month end · through '+(MRP.updated||'')+'.</div></div></details>';
 }
-function tpMr(k){try{localStorage.setItem('tp:mrMonth',k);}catch(e){} document.getElementById('root').innerHTML=renderCombinedWidget();}
+function tpMr(k){try{localStorage.setItem('tp:mrMonth',k+'|'+(MRP&&MRP.months[0]?MRP.months[0].month:''));}catch(e){} document.getElementById('root').innerHTML=renderCombinedWidget();}
 function renderCombinedWidget(){
   if (PVIEW === 'trades' || PVIEW === 'journal') return '';
   var D=_getPerfData('perf-combined');
