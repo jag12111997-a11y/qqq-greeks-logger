@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29",
+ "updated": "2026-11-30",
  "note": "QQQ research program. Statuses: queued | running | holds | weak | fails | too few | built. Rows are updated with quant_lab_update.py.",
  "footer": "Every result must beat a matched random baseline in both periods; nothing here calls direction unless it says holds.",
  "groups": [
@@ -177,9 +177,9 @@
    "id": "E1",
    "group": "E",
    "title": "Best exit: when to sell a 0DTE winner or loser (dynamic program on logged option paths)",
-   "status": "running",
-   "one_line": "",
-   "updated": "2026-11-29"
+   "status": "fails",
+   "one_line": "No exit policy beats his own exits in both periods at a 90-min horizon: the state-based LSM exit is -$2.83/ct (Sep-Oct) and -$3.63/ct (Nov) vs his real exits out of sample (+$0.09 / -$1.80 with a $0.15 stop); only 'hold for hours' is positive in both (+$47/+$48 per contract) and that is a 5-trend-day lottery with ranges crossing zero.",
+   "updated": "2026-11-30"
   },
   {
    "id": "E2",
