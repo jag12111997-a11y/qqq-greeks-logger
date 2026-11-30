@@ -746,37 +746,42 @@ function _monthReport(){
   var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var mn=function(k){return M[+k.slice(5,7)-1];};
   var dl=function(d){return M[+d.slice(5,7)-1]+' '+(+d.slice(8));};
-  var money=function(v){return (v<0?'−$':'+$')+Math.abs(Math.round(v)).toLocaleString();};
+  var money=function(v){v=Math.round(v);return (v<0?'−$':v>0?'+$':'$')+Math.abs(v).toLocaleString();};
   var col=function(v){return v>0?SC.up:v<0?SC.dn:SC.mute;};
   var b=function(v){return '<b style="color:'+col(v)+'">'+money(v)+'</b>';};
-  var cur=MRP.months[0], cols=MRP.months.slice(0,3).reverse();
+  // month picker (Nov 30 fix): default = latest month, or the last full month while the new one has under 5 days
+  var MS=MRP.months, pick=(function(){try{return localStorage.getItem('tp:mrMonth');}catch(e){return null;}})();
+  var ci=MS.findIndex(function(m){return m.month===pick;}); if(ci<0) ci=(MS.length>1&&MS[0].days<5)?1:0;
+  var cur=MS[ci], cols=MS.slice(ci,ci+3).reverse();
+  var picker='<div style="margin:0 0 7px">'+MS.slice(0,6).map(function(m,i){var on=i===ci;return '<button type="button" onclick="tpMr(\''+m.month+'\')" style="font:600 10px ui-monospace,Menlo,monospace;padding:3px 9px;border-radius:6px;cursor:pointer;margin-right:4px;background:'+(on?'rgba(168,216,180,0.14)':'rgba(110,103,68,0.18)')+';color:'+(on?'#A8D8B4':'rgba(217,196,138,0.95)')+';border:1px solid '+(on?'rgba(168,216,180,0.65)':'rgba(110,103,68,0.55)')+'">'+mn(m.month)+' '+m.month.slice(2,4)+(i===0&&m.days<5?' ('+m.days+'d)':'')+'</button>';}).join('')+'</div>';
   var td='padding:3px 6px;border-bottom:1px solid rgba(110,103,68,0.16);text-align:right;white-space:nowrap';
   var row=function(lab,f){return '<tr><td style="'+td+';text-align:left;color:'+SC.mute+'">'+lab+'</td>'+cols.map(function(m){return '<td style="'+td+(m===cur?';font-weight:700':'')+'">'+f(m)+'</td>';}).join('')+'</tr>';};
   var tbl='<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:10px;width:100%"><tr><td style="'+td+'"></td>'+cols.map(function(m){return '<td style="'+td+';color:#F4C95D">'+mn(m.month)+'</td>';}).join('')+'</tr>'
     +row('Net',function(m){return b(m.net);})
     +row('Green days',function(m){return m.green+' of '+m.days;})
     +row('Avg win',function(m){return '$'+m.avg_win;})
-    +row('Avg loss',function(m){return '−$'+Math.abs(m.avg_loss);})
+    +row('Avg loss',function(m){return money(m.avg_loss);})
     +row('Entries per day',function(m){return m.per_day;})
     +row('Calls',function(m){return b(m.calls);})
     +row('Puts',function(m){return b(m.puts);})
     +row('Best day',function(m){return dl(m.best.date)+' '+b(m.best.pnl);})
     +row('Worst day',function(m){return dl(m.worst.date)+' '+b(m.worst.pnl);})
     +'</table></div>';
-  var wk='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;margin:8px 0 2px">'+cur.weeks.map(function(w){return '<span><span style="color:'+SC.mute+'">'+dl(w.start)+(w.end!==w.start?'–'+(+w.end.slice(8)):'')+'</span> '+b(w.pnl)+'</span>';}).join('')+'</div>'
+  var wk='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;margin:8px 0 2px">'+cur.weeks.map(function(w){return '<span><span style="color:'+SC.mute+'">'+dl(w.start)+(w.end!==w.start?'–'+(+w.end.slice(8)):'')+(w.days<5?' ('+w.days+'d)':'')+'</span> '+b(w.pnl)+'</span>';}).join('')+'</div>'
     +'<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;margin-bottom:6px">'+Object.keys(cur.weekday).map(function(k){return '<span><span style="color:'+SC.mute+'">'+k+'</span> '+b(cur.weekday[k])+'</span>';}).join('')+'</div>';
   var P=cur.patterns;
   var prow=function(lab,arr,unit){return '<div style="display:flex;flex-wrap:wrap;gap:3px 12px;font-size:9.5px;padding:3px 0;border-bottom:1px solid rgba(110,103,68,0.16)"><span style="min-width:92px;color:'+SC.mute+'">'+lab+'</span>'+arr.map(function(x){return '<span>'+x.k+' '+b(x.pnl)+' <span style="color:'+SC.mute+'">('+x.n+' '+(x.unit||unit||'trades')+')</span></span>';}).join('')+'</div>';};
   var pat=prow('Time of day',P.time)+prow('Hold time',P.hold)+prow('Price paid',P.paid)+prow('Size',P.size)+prow('Busy days',P.busy)
-    +'<div style="display:flex;flex-wrap:wrap;gap:3px 12px;font-size:9.5px;padding:3px 0"><span style="min-width:92px;color:'+SC.mute+'">Other</span><span>Back in within 3 min of a loss '+b(P.reentry.pnl)+' <span style="color:'+SC.mute+'">('+P.reentry.n+' trades)</span></span><span>Top 5 trades '+b(P.top5)+'</span></div>';
+    +'<div style="display:flex;flex-wrap:wrap;gap:3px 12px;font-size:9.5px;padding:3px 0"><span style="min-width:92px;color:'+SC.mute+'">Other</span>'+(P.stacked?'<span>New trade while a loser was still open '+b(P.stacked.pnl)+' <span style="color:'+SC.mute+'">('+P.stacked.n+' trades)</span></span>':'')+'<span>Back in 0–3 min after a stop '+b(P.reentry.pnl)+' <span style="color:'+SC.mute+'">('+P.reentry.n+' trades)</span></span><span>Top 5 trades '+b(P.top5)+'</span></div>';
   var N=cur.notes, ul=function(t,a,c){return a&&a.length?'<div style="margin-top:7px;font-size:9px;letter-spacing:.12em;color:'+c+'">'+t+'</div><ul style="margin:3px 0 0 16px;padding:0;font-size:10px;line-height:1.5">'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>':'';};
   var notes=N?('<div style="font-size:10.5px;margin:2px 0 8px;color:'+SC.txt+'">'+N.headline+'</div>'):'';
   var notes2=N?(ul('WHAT CHANGED',N.changed,SC.up)+ul('WHAT\'S STILL HURTING',N.hurting,SC.dn)+ul('WHAT YOU MIGHT BE MISSING',N.missing,'#F4C95D')+(N.next?'<div style="margin-top:7px;font-size:10px;padding:6px 8px;border:1px solid rgba(244,201,93,0.45);border-radius:6px"><b style="color:#F4C95D">NEXT MONTH</b> · '+N.next+'</div>':'')):'';
   var _o=(function(){try{return localStorage.getItem('tp:mrOpen')!=='0';}catch(e){return true;}})();
   return '<details'+(_o?' open':'')+' ontoggle="try{localStorage.setItem(\'tp:mrOpen\',this.open?\'1\':\'0\')}catch(e){}" style="border:1px solid rgba(110,103,68,0.44);border-radius:8px;padding:8px 10px"><summary style="cursor:pointer;color:#F4C95D;font-size:10px;letter-spacing:0.15em">MONTH REPORT CARD · '+mn(cur.month).toUpperCase()+' '+cur.month.slice(0,4)+'</summary><div style="margin-top:7px">'
-    +notes+tbl+wk+perfLabel('PATTERNS · '+mn(cur.month).toUpperCase())+pat+notes2
+    +picker+notes+tbl+wk+perfLabel('PATTERNS · '+mn(cur.month).toUpperCase())+pat+notes2
     +'<div style="font-size:8.5px;color:'+SC.mute+';margin-top:6px">Numbers rebuild nightly from your trades · notes written at month end · through '+(MRP.updated||'')+'.</div></div></details>';
 }
+function tpMr(k){try{localStorage.setItem('tp:mrMonth',k);}catch(e){} document.getElementById('root').innerHTML=renderCombinedWidget();}
 function renderCombinedWidget(){
   if (PVIEW === 'trades' || PVIEW === 'journal') return '';
   var D=_getPerfData('perf-combined');

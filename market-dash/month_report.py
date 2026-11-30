@@ -31,7 +31,7 @@ def hold(t):
 def paid(t):
     p = t["paid"]
     return "under $0.75" if p < 0.75 else "$0.75–1.25" if p < 1.25 else "$1.25–2.00" if p < 2 else "$2.00+"
-def size(t): return "1 contract" if t.get("ct", 1) <= 1 else "2–4 contracts"
+def size(t): return "1 contract" if t.get("ct", 1) <= 1 else "2+ contracts"
 
 by = collections.defaultdict(list)
 for t in T: by[t["date"][:7]].append(t)
@@ -56,11 +56,14 @@ for mo in sorted(by):
     wd = collections.defaultdict(float)
     for d, v in dpnl.items(): wd[dt.date.fromisoformat(d).strftime("%a")] += v
     # re-entry within 3 min of a loss
-    re = [0.0, 0]
+    re = [0.0, 0]; st = [0.0, 0]   # re-entry = opened 0-3 min AFTER a losing exit; stacked = opened while that losing trade was still open
     for v in days.values():
         v = sorted(v, key=lambda x: x["m"])
         for a, c in zip(v, v[1:]):
-            if a["pnl"] < 0 and c["m"] - a["exit_m"] <= 3: re[0] += c["pnl"]; re[1] += 1
+            if a["pnl"] >= 0: continue
+            g = c["m"] - a["exit_m"]
+            if 0 <= g <= 3: re[0] += c["pnl"]; re[1] += 1
+            elif g < 0: st[0] += c["pnl"]; st[1] += 1
     busy = {"under 10": [0.0, 0], "10–14": [0.0, 0], "15+": [0.0, 0]}
     for d, v in days.items():
         k = "under 10" if len(v) < 10 else "10–14" if len(v) < 15 else "15+"
@@ -72,7 +75,7 @@ for mo in sorted(by):
         "days": len(days), "green": sum(1 for v in dpnl.values() if v > 0),
         "avg_win": r(sum(wins) / len(wins)) if wins else 0,
         "avg_loss": r(sum(loss) / len(loss)) if loss else 0,
-        "per_day": round(len(L) / len(days), 1),
+        "per_day": round(len(L) / len(days) + 1e-9, 1),
         "calls": r(side.get("call", 0)), "puts": r(side.get("put", 0)),
         "best": {"date": max(dpnl, key=dpnl.get), "pnl": r(max(dpnl.values()))},
         "worst": {"date": min(dpnl, key=dpnl.get), "pnl": r(min(dpnl.values()))},
@@ -82,9 +85,10 @@ for mo in sorted(by):
             "time": bucket_sum(L, tod, ["6:30–7:00", "7:00–8:00", "8:00–10:00", "10:00–12:00", "12:00–1:00"]),
             "hold": bucket_sum(L, hold, ["under 2 min", "2–10 min", "10–30 min", "30 min+"]),
             "paid": bucket_sum(L, paid, ["under $0.75", "$0.75–1.25", "$1.25–2.00", "$2.00+"]),
-            "size": bucket_sum(L, size, ["1 contract", "2–4 contracts"]),
+            "size": bucket_sum(L, size, ["1 contract", "2+ contracts"]),
             "busy": [{"k": k + " entries", "pnl": r(v[0]), "n": v[1], "unit": "days"} for k, v in busy.items() if v[1]],
             "reentry": {"pnl": r(re[0]), "n": re[1]},
+            "stacked": {"pnl": r(st[0]), "n": st[1]},
             "top5": r(sum(top5)),
         },
         "notes": NOTES.get(mo),
