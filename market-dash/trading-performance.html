@@ -738,6 +738,45 @@ function _youAgentWeek(){
     +'<div style="font-size:8.5px;color:'+SC.mute+';margin-top:5px;line-height:1.5">'+(N.churn||'')+'. '+(N.chase||'')+'. '+(N.size||'')+'. '+(N.soft||'')+' Per-day detail on each Journal card · through '+(YAG.updated||'')+'.</div>';
   return _sBox('YOU AGENT · WEEK BY WEEK · testing', h);
 }
+// ===== Nov 30: MONTH REPORT CARD — month vs prior months, weeks, patterns (month_report.json, built by month_report.py; notes from month_notes.json) =====
+var MRP=null;
+fetch('month_report.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.months){MRP=j;if(PVIEW==='perf')document.getElementById('root').innerHTML=renderCombinedWidget();}}).catch(function(){});
+function _monthReport(){
+  if(!MRP||!MRP.months||!MRP.months.length) return '';
+  var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var mn=function(k){return M[+k.slice(5,7)-1];};
+  var dl=function(d){return M[+d.slice(5,7)-1]+' '+(+d.slice(8));};
+  var money=function(v){return (v<0?'−$':'+$')+Math.abs(Math.round(v)).toLocaleString();};
+  var col=function(v){return v>0?SC.up:v<0?SC.dn:SC.mute;};
+  var b=function(v){return '<b style="color:'+col(v)+'">'+money(v)+'</b>';};
+  var cur=MRP.months[0], cols=MRP.months.slice(0,3).reverse();
+  var td='padding:3px 6px;border-bottom:1px solid rgba(110,103,68,0.16);text-align:right;white-space:nowrap';
+  var row=function(lab,f){return '<tr><td style="'+td+';text-align:left;color:'+SC.mute+'">'+lab+'</td>'+cols.map(function(m){return '<td style="'+td+(m===cur?';font-weight:700':'')+'">'+f(m)+'</td>';}).join('')+'</tr>';};
+  var tbl='<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:10px;width:100%"><tr><td style="'+td+'"></td>'+cols.map(function(m){return '<td style="'+td+';color:#F4C95D">'+mn(m.month)+'</td>';}).join('')+'</tr>'
+    +row('Net',function(m){return b(m.net);})
+    +row('Green days',function(m){return m.green+' of '+m.days;})
+    +row('Avg win',function(m){return '$'+m.avg_win;})
+    +row('Avg loss',function(m){return '−$'+Math.abs(m.avg_loss);})
+    +row('Entries per day',function(m){return m.per_day;})
+    +row('Calls',function(m){return b(m.calls);})
+    +row('Puts',function(m){return b(m.puts);})
+    +row('Best day',function(m){return dl(m.best.date)+' '+b(m.best.pnl);})
+    +row('Worst day',function(m){return dl(m.worst.date)+' '+b(m.worst.pnl);})
+    +'</table></div>';
+  var wk='<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;margin:8px 0 2px">'+cur.weeks.map(function(w){return '<span><span style="color:'+SC.mute+'">'+dl(w.start)+(w.end!==w.start?'–'+(+w.end.slice(8)):'')+'</span> '+b(w.pnl)+'</span>';}).join('')+'</div>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;margin-bottom:6px">'+Object.keys(cur.weekday).map(function(k){return '<span><span style="color:'+SC.mute+'">'+k+'</span> '+b(cur.weekday[k])+'</span>';}).join('')+'</div>';
+  var P=cur.patterns;
+  var prow=function(lab,arr,unit){return '<div style="display:flex;flex-wrap:wrap;gap:3px 12px;font-size:9.5px;padding:3px 0;border-bottom:1px solid rgba(110,103,68,0.16)"><span style="min-width:92px;color:'+SC.mute+'">'+lab+'</span>'+arr.map(function(x){return '<span>'+x.k+' '+b(x.pnl)+' <span style="color:'+SC.mute+'">('+x.n+' '+(x.unit||unit||'trades')+')</span></span>';}).join('')+'</div>';};
+  var pat=prow('Time of day',P.time)+prow('Hold time',P.hold)+prow('Price paid',P.paid)+prow('Size',P.size)+prow('Busy days',P.busy)
+    +'<div style="display:flex;flex-wrap:wrap;gap:3px 12px;font-size:9.5px;padding:3px 0"><span style="min-width:92px;color:'+SC.mute+'">Other</span><span>Back in within 3 min of a loss '+b(P.reentry.pnl)+' <span style="color:'+SC.mute+'">('+P.reentry.n+' trades)</span></span><span>Top 5 trades '+b(P.top5)+'</span></div>';
+  var N=cur.notes, ul=function(t,a,c){return a&&a.length?'<div style="margin-top:7px;font-size:9px;letter-spacing:.12em;color:'+c+'">'+t+'</div><ul style="margin:3px 0 0 16px;padding:0;font-size:10px;line-height:1.5">'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>':'';};
+  var notes=N?('<div style="font-size:10.5px;margin:2px 0 8px;color:'+SC.txt+'">'+N.headline+'</div>'):'';
+  var notes2=N?(ul('WHAT CHANGED',N.changed,SC.up)+ul('WHAT\'S STILL HURTING',N.hurting,SC.dn)+ul('WHAT YOU MIGHT BE MISSING',N.missing,'#F4C95D')+(N.next?'<div style="margin-top:7px;font-size:10px;padding:6px 8px;border:1px solid rgba(244,201,93,0.45);border-radius:6px"><b style="color:#F4C95D">NEXT MONTH</b> · '+N.next+'</div>':'')):'';
+  var _o=(function(){try{return localStorage.getItem('tp:mrOpen')!=='0';}catch(e){return true;}})();
+  return '<details'+(_o?' open':'')+' ontoggle="try{localStorage.setItem(\'tp:mrOpen\',this.open?\'1\':\'0\')}catch(e){}" style="border:1px solid rgba(110,103,68,0.44);border-radius:8px;padding:8px 10px"><summary style="cursor:pointer;color:#F4C95D;font-size:10px;letter-spacing:0.15em">MONTH REPORT CARD · '+mn(cur.month).toUpperCase()+' '+cur.month.slice(0,4)+'</summary><div style="margin-top:7px">'
+    +notes+tbl+wk+perfLabel('PATTERNS · '+mn(cur.month).toUpperCase())+pat+notes2
+    +'<div style="font-size:8.5px;color:'+SC.mute+';margin-top:6px">Numbers rebuild nightly from your trades · notes written at month end · through '+(MRP.updated||'')+'.</div></div></details>';
+}
 function renderCombinedWidget(){
   if (PVIEW === 'trades' || PVIEW === 'journal') return '';
   var D=_getPerfData('perf-combined');
@@ -760,6 +799,7 @@ function renderCombinedWidget(){
     html+='<div style="grid-column:1/-1;padding:2px">'+perfLabel('BUDGET · $150 PER 2 WEEKS')+_budget2w(D)+'</div>';
     html+='<div style="grid-column:1/-1;padding:2px">'+perfLabel('P&L CALENDAR')+_pnlCalendar(D)+'</div>';
     html+='<div style="grid-column:1/-1;padding:2px">'+perfLabel('MONTHLY')+_compactMonthly(D)+'</div>';
+    html+='<div style="grid-column:1/-1">'+_monthReport()+'</div>';   // Nov 30: month report card
   } else {
     // Nov 16: visual stats + new angles; the old list views stay in a fold at the bottom
     html+='<div style="grid-column:1/-1;padding:2px">'+_habits()+'</div>';   // Nov 27: what my habits made / cost
