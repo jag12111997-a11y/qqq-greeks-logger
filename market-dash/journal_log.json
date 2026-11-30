@@ -7,6 +7,91 @@
  },
  "entries": [
   {
+   "date": "2026-11-30",
+   "pnl": 54.0,
+   "trades": 18,
+   "wins": 7,
+   "losses": 11,
+   "first": "7:35",
+   "last": "12:35",
+   "best": "10:16 C 661 +74",
+   "score": 5.5,
+   "kept": 6,
+   "of": 11,
+   "checks": [
+    {
+     "rule": "8 trades or fewer",
+     "ok": false,
+     "why": "18 trades"
+    },
+    {
+     "rule": "No entry against the 20-min candle",
+     "ok": false,
+     "why": "2 against: 10:16 call, 12:14 call"
+    },
+    {
+     "rule": "Max 2 entries per 20-min candle",
+     "ok": false,
+     "why": "candle #4, #11, #18 had 5, 3, 8"
+    },
+    {
+     "rule": "Never add to a loser",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Stops $0.15\u20130.20",
+     "ok": true,
+     "why": "median stop $0.16 under entry"
+    },
+    {
+     "rule": "Done after 3 losses in a row or \u2212$75",
+     "ok": false,
+     "why": "kept trading at 7:41 after 3 losses in a row"
+    },
+    {
+     "rule": "No chasing ($0.10+ past entry)",
+     "ok": false,
+     "why": "3 chased fills"
+    },
+    {
+     "rule": "Waited for a setup (no open whiplash)",
+     "ok": true,
+     "why": "calm open"
+    },
+    {
+     "rule": "Held a winner (8+ min)",
+     "ok": true,
+     "why": "held 7:47 for 9 min, +28"
+    },
+    {
+     "rule": "Sat out on time (+$60 on a flipping tape)",
+     "ok": null,
+     "why": "never up $60 on a flipping tape"
+    },
+    {
+     "rule": "Size 2 contracts or less",
+     "ok": true,
+     "why": "1\u20132 contracts"
+    },
+    {
+     "rule": "Logged the day",
+     "ok": true,
+     "why": "ramble logged"
+    }
+   ],
+   "summary": "Monday. Light was \ud83d\udd25 CAREFUL (+24.1; VXN +14.5). QQQ opened 655.77 (up ~$4.80 from Friday), chopped 653.45\u2013656.70 until the 7:33 low, climbed back to 660.87 by 10:00, sat 658\u2013660 through midday, then pushed to the day high 661.74 at 12:52. In my words: \"I waited with paper trades at first like I said I would because it was a chop fest, and then I saw calls waking up \u2014 a climb back to the highs \u2014 and I took a couple trades. Then I'd come back every so often; I gave back some and won some, but it's the first Monday that I didn't lose money, which is a win!\"",
+   "right": "Waited out the open chop on paper \u2014 first real entry at 7:35, an hour in. Read the turn: calls from the 7:33 low, C659 at 1.07 at 7:47 held to 1.35 (+$28). Sat two hours, then the trade of the day: C661 at 0.84 at 10:16 on the push back to the highs, sold 1.58 at 10:19 (+$74). Last trade C658 1.45 \u2192 2.02 (+$57) on the late push. Every loser was a clean $0.14\u20130.17 stop. First green Monday: +$54 (Mondays were \u2212$875 before today).",
+   "fix": "1) 12:26\u201312:28: five C658 entries in three minutes, all stopped (\u2212$67) \u2014 that's the churn ping (re-entering under 3 min). 2) 7:35 P649 put right at the low, then flipped to calls two minutes later (\u2212$16). 3) Three C659 stops in a row 7:37\u20137:44 (\u2212$47) before the one that worked \u2014 the read was right, the entries were early. 4) 18 entries; the plan is 8. 5) Low point \u2212$63 at 7:44, high +$64 at 12:25 \u2014 the last hour churned $64 down to \u2212$3 before the final winner saved it.",
+   "ramble": true,
+   "sized": {
+    "n": 0,
+    "pnl": 0,
+    "wins": 0,
+    "list": []
+   }
+  },
+  {
    "date": "2026-11-27",
    "pnl": 127.0,
    "trades": 18,
@@ -1479,10 +1564,10 @@
   },
   {
    "date": "2026-11-03",
-   "pnl": -23.0,
-   "trades": 9,
+   "pnl": -38.0,
+   "trades": 10,
    "wins": 5,
-   "losses": 4,
+   "losses": 5,
    "first": "7:34",
    "last": "9:28",
    "best": "7:34 call 691.0 +15",
@@ -1493,7 +1578,7 @@
     {
      "rule": "8 trades or fewer",
      "ok": false,
-     "why": "9 trades"
+     "why": "10 trades"
     },
     {
      "rule": "No entry against the 20-min candle",
@@ -1503,7 +1588,7 @@
     {
      "rule": "Max 2 entries per 20-min candle",
      "ok": false,
-     "why": "candle #8 had 4"
+     "why": "candle #7, #8 had 3, 4"
     },
     {
      "rule": "Never add to a loser",
@@ -1513,7 +1598,7 @@
     {
      "rule": "Stops $0.15\u20130.20",
      "ok": true,
-     "why": "median loser \u2212$0.16 a contract"
+     "why": "median loser \u2212$0.15 a contract"
     },
     {
      "rule": "Done after 3 losses in a row or \u2212$75",
@@ -1649,6 +1734,87 @@
   }
  ],
  "weeks": [
+  {
+   "week": "2026-11-30",
+   "days": 1,
+   "green": 1,
+   "pnl": 54.0,
+   "trades": 18,
+   "wins": 7,
+   "score": 5.5,
+   "kept": 6,
+   "of": 11,
+   "best2": 131.0,
+   "rest": -77.0,
+   "first20": 0,
+   "after8": 81.0,
+   "days8": 0,
+   "worst_low": -63.0,
+   "daily": [
+    {
+     "date": "2026-11-30",
+     "pnl": 54.0,
+     "score": 5.5,
+     "trades": 18
+    }
+   ],
+   "rules": {
+    "8 trades or fewer": [
+     0,
+     1
+    ],
+    "No entry against the 20-min candle": [
+     0,
+     1
+    ],
+    "Max 2 entries per 20-min candle": [
+     0,
+     1
+    ],
+    "Never add to a loser": [
+     1,
+     1
+    ],
+    "Stops $0.15\u20130.20": [
+     1,
+     1
+    ],
+    "Done after 3 losses in a row or \u2212$75": [
+     0,
+     1
+    ],
+    "No chasing ($0.10+ past entry)": [
+     0,
+     1
+    ],
+    "Waited for a setup (no open whiplash)": [
+     1,
+     1
+    ],
+    "Held a winner (8+ min)": [
+     1,
+     1
+    ],
+    "Size 2 contracts or less": [
+     1,
+     1
+    ],
+    "Logged the day": [
+     1,
+     1
+    ]
+   },
+   "sized": {
+    "n": 0,
+    "pnl": 0,
+    "wins": 0
+   },
+   "single": {
+    "n": 18,
+    "pnl": 54.0,
+    "wins": 7
+   }
+  },
   {
    "week": "2026-11-23",
    "days": 4,
@@ -1966,18 +2132,18 @@
    "week": "2026-11-02",
    "days": 5,
    "green": 4,
-   "pnl": 133.0,
-   "trades": 48,
+   "pnl": 118.0,
+   "trades": 49,
    "wins": 18,
    "score": 5.4,
    "kept": 25,
    "of": 46,
    "best2": 147.0,
-   "rest": -14.0,
+   "rest": -29.0,
    "first20": 184.0,
-   "after8": -47.0,
+   "after8": -45.0,
    "days8": 1,
-   "worst_low": -29.0,
+   "worst_low": -38.0,
    "daily": [
     {
      "date": "2026-11-02",
@@ -1987,9 +2153,9 @@
     },
     {
      "date": "2026-11-03",
-     "pnl": -23.0,
+     "pnl": -38.0,
      "score": 6.7,
-     "trades": 9
+     "trades": 10
     },
     {
      "date": "2026-11-04",
@@ -2058,8 +2224,8 @@
     "wins": 0
    },
    "single": {
-    "n": 48,
-    "pnl": 133.0,
+    "n": 49,
+    "pnl": 118.0,
     "wins": 18
    }
   }
