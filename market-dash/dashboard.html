@@ -9157,6 +9157,82 @@
         var rowCss = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
         return '<div style="' + rowCss + '">' + row1.join("") + '</div><div style="' + rowCss + '">' + row2.join("") + "</div>";
       };
+      // Dec 2: GLANCE tiles (option D, user-approved) — every header number as a tile coloured on a 10-step rainbow by its own level
+      // (violet = calm/low … red = hot/high); the meter under each value fills to its step. The old chips stay folded under "chips ▾".
+      window.__hdrqChips = window.__hdrqHtml;
+      window.__hdrqHtml = function () {
+        var Q = window.__hdrq, p = Q.pulse || null, g = Q.gex || null;
+        var RB = ["#7b6cff", "#5b8cff", "#38b6ff", "#2ed3c6", "#3ddc84", "#a3e048", "#f4d03f", "#f5a623", "#ff7a3d", "#ff4d6d"];
+        var st = function (x, lo, hi) { if (x == null || !isFinite(x)) return null; return Math.max(0, Math.min(9, Math.floor((x - lo) / (hi - lo) * 10))); };
+        var meter = function (s) { var h = ""; for (var i = 0; i < 10; i++) h += '<i style="flex:1;height:6px;border-radius:2px;background:' + (s != null && i <= s ? RB[i] : "rgba(255,255,255,0.08)") + '"></i>'; return '<div style="display:flex;gap:2px;margin-top:6px">' + h + "</div>"; };
+        var pc = function (x) { return x == null ? "" : (x > 0 ? "▲ +" : x < 0 ? "▼ " : "") + x.toFixed(2) + "%"; };
+        var tile = function (lab, val, sub, s, tip, span, fixed, vid) { var c = fixed || (s == null ? "#8f7fa3" : RB[s]);
+          return '<div title="' + esc(tip || "") + '" style="' + (span ? "grid-column:" + span + ";" : "") + "background:" + c + "1f;border:1px solid " + c + ';border-radius:10px;padding:8px 9px;min-width:0">' +
+            '<div style="font-size:9px;letter-spacing:.14em;color:var(--dim)">' + lab + "</div>" +
+            '<div' + (vid ? ' id="' + vid + '"' : "") + ' style="font-size:17px;font-weight:800;line-height:1.2;color:' + c + ';' + (fixed ? 'white-space:normal;font-size:14px' : 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis') + '">' + val + "</div>" +
+            (sub ? '<div style="font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + sub + "</div>" : "") + (fixed ? "" : meter(s)) + "</div>"; };
+        var T = [];
+        // levels bar: nearest level above / below price (same list as the old room chips)
+        (function () { var px = window.__ccLast || (g && g.spot); if (!px) return; var L = [];
+          if (g && g.levels) [["call_wall", "call wall"], ["put_wall", "put wall"], ["highest_oi_strike", "top OI"]].forEach(function (q) { if (g.levels[q[0]] != null) L.push([g.levels[q[0]], q[1]]); });
+          if (g && g.gamma_flip != null) L.push([g.gamma_flip, "gamma flip"]);
+          ((window.__myLvWeek && window.__myLvWeek.levels) || []).forEach(function (l) { L.push([l.px, "your " + String(l.color).replace(" dashed", "")]); });
+          var up = null, dn = null; L.forEach(function (q) { if (q[0] > px + 0.05 && (!up || q[0] < up[0])) up = q; if (q[0] < px - 0.05 && (!dn || q[0] > dn[0])) dn = q; });
+          if (!up && !dn) return;
+          var ru = up ? up[0] - px : null, rd = dn ? px - dn[0] : null, su = ru == null ? null : 9 - st(ru, 0, 16), sd = rd == null ? null : 9 - st(rd, 0, 16);
+          var pos = up && dn ? Math.max(2, Math.min(98, (px - dn[0]) / (up[0] - dn[0]) * 100)) : 50;
+          T.push('<div title="Room to the next level from QQQ ' + px.toFixed(2) + '. Colour = how close: red = right on it, violet = far (16+). Under $8: take the money, don\'t open the same direction again." style="grid-column:1/-1;border:1px solid #3a2740;border-radius:10px;padding:8px 10px">' +
+            '<div style="position:relative;height:30px"><div style="position:absolute;left:0;right:0;top:13px;height:6px;border-radius:3px;background:linear-gradient(90deg,' + (sd == null ? "#3a2740" : RB[sd]) + "," + "#2a2035 50%," + (su == null ? "#3a2740" : RB[su]) + ')"></div>' +
+            '<div style="position:absolute;left:' + pos.toFixed(1) + '%;top:0;margin-left:-30px;width:60px;text-align:center;font-size:11px;font-weight:800;color:#120a1a;background:var(--txt);border-radius:5px;padding:1px 0">' + px.toFixed(2) + "</div>" +
+            '<div style="position:absolute;left:' + pos.toFixed(1) + '%;top:17px;width:2px;height:12px;margin-left:-1px;background:var(--txt)"></div></div>' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700">' +
+            (dn ? '<span style="color:' + RB[sd] + '">▼ ' + dn[0].toFixed(2) + " " + esc(dn[1]) + " −$" + rd.toFixed(2) + "</span>" : "<span></span>") +
+            (up ? '<span style="color:' + RB[su] + ';text-align:right">' + up[0].toFixed(2) + " " + esc(up[1]) + " +$" + ru.toFixed(2) + " ▲</span>" : "<span></span>") + "</div></div>"); })();
+        // light
+        (function () { var lt = null;
+          for (var i = H.length - 1; i >= 0 && !lt; i--) { var x = H[i]; if (!x || x.partial) continue; var raw = get(x, "quant.realized_vs_implied.spread_pct", null), v = Number(raw); if (raw != null && isFinite(v)) lt = { v: v, x: x }; }
+          if (!lt) return;
+          var vxW = (lt.x.watchlist || []).filter(function (w) { return w && w.symbol === "VXN"; })[0], rv = Number(get(lt.x, "quant.realized_vs_implied.realized_vol_pct", null)),
+              vx = vxW && vxW.last != null && Number(vxW.last) > 0 && isFinite(rv) ? rv - Number(vxW.last) : null;
+          var lab = lt.v < -5 ? "OFF" : lt.v < 3.5 ? "SMALL" : lt.v < 15 ? "GO" : "CAREFUL";
+          T.push(tile("IV LIGHT · testing", lab, (lt.v > 0 ? "+" : "") + lt.v.toFixed(1) + (vx != null ? " · VXN " + (vx > 0 ? "+" : "") + vx.toFixed(1) : ""), st(lt.v, -10, 30),
+            "Light = realized − implied vol spread. Under −5 off · −5 to 3.5 small · 3.5 to 15 go · 15+ careful. Colour steps every 4 points from −10 (violet) to +30 (red). TESTING, not proven.", "span 2")); })();
+        // GEX
+        if (g && g.regime) { var neg = /NEG/i.test(g.regime); T.push(tile("GEX", neg ? "neg" : "pos", neg ? "runs" : "stalls", neg ? 8 : 2, neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.")); }
+        // lean (our fear & greed)
+        (function () { var vx = H.map(function (x) { return get(x, "markets.VIX.last", null); }).filter(function (v) { return v != null; }),
+            pcs = H.map(function (x) { return get(x, "options.equity_pc", null); }).filter(function (v) { return v != null; });
+          var v = Q.vix && Q.vix.last != null ? Q.vix.last : vx[vx.length - 1], pcv = pcs[pcs.length - 1], fs = null;
+          if (v != null && pcv != null && vx.length >= 20 && pcs.length >= 20) { var rk = function (a, x) { return a.filter(function (y) { return y < x; }).length / a.length * 100; }; fs = Math.round(100 - (rk(vx, v) + rk(pcs, pcv)) / 2); }
+          else if (p && p.fear != null) fs = p.fear;
+          if (fs == null) return;
+          T.push(tile("LEAN", String(fs), fs < 25 ? "extreme fear" : fs < 45 ? "fear" : fs <= 55 ? "neutral" : fs <= 75 ? "greed" : "extreme greed", Math.min(9, Math.floor(fs / 10)), "0 = most fear (violet), 100 = most greed (red). VIX and equity put/call ranked against every logged session.")); })();
+        // VIX, DXY
+        if (Q.vix) T.push(tile("VIX", Q.vix.last.toFixed(2), pc(typeof Q.vix.pct === "number" ? Q.vix.pct : null), st(Q.vix.last, 10, 40), "VIX level: 10 (violet) to 40+ (red), a step every 3 points."));
+        if (Q.dxy) { var dp = typeof Q.dxy.pct === "number" ? Q.dxy.pct : null; T.push(tile("DXY", Q.dxy.last.toFixed(2), pc(dp), st(dp, -1, 1), "Dollar index. Colour = today's change: −1% (violet) to +1% (red).")); }
+        // QQQ volume
+        if (p && p.qqq_vol) T.push(tile("QQQ SHARES", (p.qqq_vol / 1e6).toFixed(1) + "M", "traded today", st(p.qqq_vol / 1e6, 0, 100), "QQQ shares traded today (not options). 0 (violet) to 100M+ (red)."));
+        // news
+        (function () { var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }), ev = get(H[H.length - 1], "calendar.all_events", []) || [];
+          var ptDate = function (s) { return new Date(s).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }, ptTime = function (s) { return new Date(s).toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" }).replace(/ (AM|PM)/, ""); };
+          var t = ev.filter(function (x) { return x.country === "USD" && x.date && ptDate(x.date) === today && /High|Medium/.test(x.impact || ""); }), hi = t.filter(function (x) { return x.impact === "High"; }).length;
+          T.push(tile("NEWS", t.length ? t.length + " today" : "none", t.length ? ptTime(t[0].date) + " " + esc(t[0].title) : "no big US news", t.length ? Math.min(9, 3 + t.length + hi * 2) : null,
+            t.map(function (x) { return ptTime(x.date) + " " + x.title + " (" + x.impact + ")"; }).join(" · ") || "No high/medium US news today (PT).")); })();
+        // size
+        (function () { var G = window.__sizeG || {}, mg = G.morning || {}, nx = G.next30 || {}, mm = window.__ccLastM, pt = {};
+          new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: false }).formatToParts(new Date()).forEach(function (x) { pt[x.type] = x.value; });
+          var nowM = (Number(pt.hour) % 24) * 60 + Number(pt.minute) - 390;
+          if (window.__ccPace && nx.mult_median && mm != null && nowM >= 10 && nowM < 150 && nowM - mm <= 5) { var e = window.__ccPace * nx.mult_median;
+            T.push(tile("SIZE · next 30m", "$" + e.toFixed(2), "range, either way", st(e, 0, 6), "Next 30 minutes' range ≈ " + nx.mult_median + "× the average 1-min bar range since 6:30. $0 (violet) to $6+ (red). Size only, never direction.")); }
+          else if (mg.last_was_big != null) { var A = mg.last_was_big ? mg.big_after_big : mg.big_after_small, n10 = A && A[1] ? Math.round(A[0] / A[1] * 10) : null;
+            if (n10 != null) T.push(tile("SIZE · big AM", n10 + " in 10", (mg.last_was_big ? "big" : "small") + " yesterday", Math.min(9, n10), "Odds of a big 6:30–9:00 morning after a " + (mg.last_was_big ? "big" : "small") + " one: " + (A ? A[0] + " of " + A[1] : "?") + ". Size only, never direction — weak.")); } })();
+        // bot (fixed pink: not a level)
+        var _st = window.__v92Status ? window.__v92Status() : "";
+        if (_st) T.push(tile("BOT", _st, "", null, "The bot's read right now", "span 2", "#ff7ae6", "v92st"));
+        var op = (function () { try { return localStorage.getItem("hdr:chips") === "1"; } catch (e) { return false; } })();
+        return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:6px">' + T.join("") + "</div>" +
+          '<details' + (op ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'hdr:chips\',this.open?\'1\':\'0\')}catch(e){}" style="margin-top:6px"><summary style="cursor:pointer;font-size:11px;color:var(--dim)">chips ▾</summary>' + window.__hdrqChips() + "</details>";
+      };
       var hdrqPull = function () {
         [["vix", "live/vix"], ["dxy", "live/dxy"], ["pulse", "live/pulse"], ["gex", "v1/gex_live.json"]].forEach(function (k) {
           fetch("https://gex-relay.jag12111997.workers.dev/" + k[1], { cache: "no-store" })
