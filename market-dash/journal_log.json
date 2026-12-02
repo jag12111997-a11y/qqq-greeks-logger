@@ -7,6 +7,104 @@
  },
  "entries": [
   {
+   "date": "2026-12-02",
+   "pnl": 142.0,
+   "trades": 24,
+   "wins": 5,
+   "losses": 15,
+   "first": "6:30",
+   "last": "9:29",
+   "best": "9:04 C 666 +272",
+   "score": 5.0,
+   "kept": 5,
+   "of": 10,
+   "checks": [
+    {
+     "rule": "8 trades or fewer",
+     "ok": false,
+     "why": "24 trades"
+    },
+    {
+     "rule": "No entry against the 20-min candle",
+     "ok": null,
+     "why": "no QQQ bars yet"
+    },
+    {
+     "rule": "Max 2 entries per 20-min candle",
+     "ok": false,
+     "why": "candle #1, #3, #4, #6, #8 had 8, 3, 5, 3, 3"
+    },
+    {
+     "rule": "Never add to a loser",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Stops $0.15\u20130.20",
+     "ok": true,
+     "why": "median stop $0.14 under entry"
+    },
+    {
+     "rule": "Done after 3 losses in a row or \u2212$75",
+     "ok": false,
+     "why": "kept trading at 6:44 after \u2212$75"
+    },
+    {
+     "rule": "No chasing ($0.10+ past entry)",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Waited for a setup (no open whiplash)",
+     "ok": false,
+     "why": "6 entries 6:30\u20136:45, both sides"
+    },
+    {
+     "rule": "Held a winner (8+ min)",
+     "ok": true,
+     "why": "held 7:41 for 35 min, +47"
+    },
+    {
+     "rule": "Sat out on time (+$60 on a flipping tape)",
+     "ok": null,
+     "why": "no QQQ bars yet"
+    },
+    {
+     "rule": "Size 2 contracts or less",
+     "ok": false,
+     "why": "6 entries at 3+"
+    },
+    {
+     "rule": "Logged the day",
+     "ok": true,
+     "why": "ramble logged"
+    }
+   ],
+   "summary": "Wednesday. QQQ opened 665.44, tagged 667.30, dipped to 663.27 at 6:40, ripped to 669.61 at 6:55, slid to 662.01 by 7:25, then ground $3 at a time (663\u2013667) until 9:00 before running to 669.26 by 9:55. In my words: \"The chops are hard to read because the decay is coming \u2014 we're moving $3 instead of $10 fast, so it's a slower grind and one bad candle breaks me even. I took so many break-evens and then so many losses that I got frustrated and gave back so much, and then to win some back I over-leveraged, went into good faith, finished my cash, and took a big loss because I refused to lose. Look at those 1-minute candles around 9 \u2014 so hard to read. Yes I ended green, but I should have been up $600: by then I was scared of getting stopped out again, so I took my price at 1.77; it went to a low of 1.60 and then boom to 3.50.\"",
+   "right": "Accumulated at a discount and it paid: C671 \u00d73 at 0.61\u20130.76 \u2192 1.30\u20131.32 (+$181) on the 6:46\u20136:53 rip, and P659 \u00d74 at 0.60 \u2192 0.91 (+$124) on the slide to 7:27 \u2014 peak +$206 at 7:27. Read the 9:00 turn right: C666 \u00d74 at 1.09 \u2192 1.77 (+$272) saved the day. Finished green: +$142.",
+   "fix": "1) Didn't stop at +$206 (7:27): the next 13 entries to 8:59 netted \u2212$132 in a $3 grind. 2) 9:00 C667 \u00d74 at MARKET 1.09 \u2192 stopped 0.58 in 2.5 min (\u2212$204), right after a \u2212$34 stop \u2014 over-leveraged to win it back (\u2212$130 on the day at 9:02); 4-lot market buys twice in 5 minutes. 3) Good-faith: settled cash went negative (\u2212$1,434) \u2014 the Nov 23 rule is settled cash only. 4) The open: 7 entries in 16 minutes flipping calls/puts (\u2212$99 by 6:46), incl. P659 \u00d73 added at 1.04\u20131.09 then stopped 0.81 (\u2212$79). 5) C666 sold 1.77 at 9:29 out of fear; it dipped to 1.57 and ran to 3.57 by 9:55 \u2014 4 contracts at ~3.50 would have been about +$960 instead of +$272. 6) 24 entries / 45 contracts vs a plan of 8.",
+   "ramble": true,
+   "sized": {
+    "n": 12,
+    "pnl": 182.0,
+    "wins": 3,
+    "list": [
+     "6:37 P659 \u00d73 -79",
+     "6:46 C671 \u00d73 +181",
+     "6:59 P659 \u00d73 -0",
+     "7:21 P659 \u00d74 +124",
+     "7:33 C667 \u00d72 -18",
+     "7:39 P661 \u00d72 -30",
+     "8:23 P660 \u00d72 +0",
+     "8:28 P660 \u00d72 -30",
+     "8:49 C667 \u00d72 +0",
+     "8:57 C667 \u00d72 -34",
+     "9:00 C667 \u00d74 -204",
+     "9:04 C666 \u00d74 +272"
+    ]
+   }
+  },
+  {
    "date": "2026-12-01",
    "pnl": 244.0,
    "trades": 15,
@@ -27,7 +125,7 @@
     {
      "rule": "No entry against the 20-min candle",
      "ok": false,
-     "why": "7 against: 6:32 put, 6:46 put, 6:54 call, 7:06 call"
+     "why": "8 against: 6:32 put, 6:46 put, 6:54 call, 7:06 call"
     },
     {
      "rule": "Max 2 entries per 20-min candle",
@@ -1823,20 +1921,20 @@
  "weeks": [
   {
    "week": "2026-11-30",
-   "days": 2,
-   "green": 2,
-   "pnl": 298.0,
-   "trades": 33,
-   "wins": 13,
+   "days": 3,
+   "green": 3,
+   "pnl": 440.0,
+   "trades": 57,
+   "wins": 18,
    "score": 5.2,
-   "kept": 12,
-   "of": 23,
-   "best2": 256.0,
-   "rest": 42.0,
-   "first20": -3.0,
-   "after8": 172.0,
+   "kept": 17,
+   "of": 33,
+   "best2": 453.0,
+   "rest": -13.0,
+   "first20": 79.0,
+   "after8": 232.0,
    "days8": 0,
-   "worst_low": -63.0,
+   "worst_low": -130.0,
    "daily": [
     {
      "date": "2026-11-30",
@@ -1849,12 +1947,18 @@
      "pnl": 244.0,
      "score": 5.0,
      "trades": 15
+    },
+    {
+     "date": "2026-12-02",
+     "pnl": 142.0,
+     "score": 5.0,
+     "trades": 24
     }
    ],
    "rules": {
     "8 trades or fewer": [
      0,
-     2
+     3
     ],
     "No entry against the 20-min candle": [
      0,
@@ -1862,39 +1966,39 @@
     ],
     "Max 2 entries per 20-min candle": [
      0,
-     2
+     3
     ],
     "Never add to a loser": [
-     2,
-     2
+     3,
+     3
     ],
     "Stops $0.15\u20130.20": [
-     2,
-     2
+     3,
+     3
     ],
     "Done after 3 losses in a row or \u2212$75": [
      0,
-     2
+     3
     ],
     "No chasing ($0.10+ past entry)": [
-     0,
-     2
+     1,
+     3
     ],
     "Waited for a setup (no open whiplash)": [
      2,
-     2
+     3
     ],
     "Held a winner (8+ min)": [
-     2,
-     2
+     3,
+     3
     ],
     "Size 2 contracts or less": [
      2,
-     2
+     3
     ],
     "Logged the day": [
-     2,
-     2
+     3,
+     3
     ],
     "Sat out on time (+$60 on a flipping tape)": [
      0,
@@ -1902,14 +2006,14 @@
     ]
    },
    "sized": {
-    "n": 1,
-    "pnl": 104.0,
-    "wins": 1
+    "n": 13,
+    "pnl": 286.0,
+    "wins": 4
    },
    "single": {
-    "n": 32,
-    "pnl": 194.0,
-    "wins": 12
+    "n": 44,
+    "pnl": 154.0,
+    "wins": 14
    }
   },
   {
