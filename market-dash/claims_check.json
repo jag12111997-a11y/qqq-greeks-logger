@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-01",
- "built": "2026-12-02 18:09 UTC",
+ "built": "2026-12-02 18:11 UTC",
  "periods": {
   "early": [
    "2026-07-14",
@@ -566,15 +566,15 @@
     ]
    },
    "recent": {
-    "with_n": 52,
-    "without_n": 237,
+    "with_n": 60,
+    "without_n": 229,
     "days": 21,
-    "days_with": 14,
+    "days_with": 15,
     "days_without": 21,
-    "with_minus_without": 5.58,
+    "with_minus_without": 6.9,
     "range": [
-     -6.25,
-     28.79
+     -4.4,
+     26.38
     ]
    },
    "note": "site calls it 'unproven'",
@@ -747,14 +747,14 @@
     ]
    },
    "recent": {
-    "days": 19,
+    "days": 20,
     "same_as_today_right": [
-     10,
-     19
+     11,
+     20
     ],
     "base_rate_right": [
      12,
-     19
+     20
     ],
     "reverse_after_reverse": [
      10,
@@ -762,12 +762,12 @@
     ],
     "reverse_after_other": [
      3,
-     5
+     6
     ],
-    "edge_pct": -10.53,
+    "edge_pct": -5.0,
     "range_pct": [
-     -26.32,
-     0.0
+     -25.0,
+     10.0
     ]
    },
    "note": "Labels use a lagging 20-day ruler (Nov 28 check): when vol jumps, a run of the same label can come from the ruler.",
@@ -791,8 +791,8 @@
     "saved_actual_size": 385.0,
     "saved_vs_random": 113.98,
     "range": [
-     -133.81,
-     361.54
+     -132.52,
+     354.26
     ]
    },
    "recent": {
@@ -807,8 +807,8 @@
     "saved_actual_size": 224.0,
     "saved_vs_random": 471.15,
     "range": [
-     -4.57,
-     994.92
+     -34.7,
+     997.95
     ]
    },
    "note": "Decisions = lots of the same day/side/strike bought within 5 min. Only earlier entries are used for each ping. The 3-part rule was picked on Sep 4-Nov 27 data (post-hoc), so it is only tested for real on days after Nov 27.",

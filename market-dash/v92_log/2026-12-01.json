@@ -1,0 +1,549 @@
+{
+ "date": "2026-12-01",
+ "forward": true,
+ "engine": "v9.2 (market-dash/v92_engine.js)",
+ "units": "P&L in dollars at 1 contract, fees out; prices in 0.00",
+ "map": {
+  "yesterday": "green",
+  "last_week": "up",
+  "yday_high": 661.76,
+  "yday_low": 653.39,
+  "yday_close": 658.03,
+  "trap": "calls below 652.39",
+  "gap": 3.18,
+  "gap_and_go_armed": "calls",
+  "value_area": [
+   656.9,
+   661.5
+  ],
+  "fade_week_value_ok": false,
+  "trap_zone_reached": null
+ },
+ "trades": [
+  {
+   "side": "call",
+   "setup": "gap",
+   "signal": "8:03",
+   "filled": "8:04",
+   "strike": 669,
+   "paid": 1.15,
+   "exit": "8:37",
+   "sold": 0.62,
+   "why": "stop",
+   "usd": -54.3,
+   "fakeout_line": 663.84,
+   "iv": 0.3031
+  }
+ ],
+ "usd": -54.3,
+ "stops": 1,
+ "generated_utc": "2026-12-02T18:11:14.223Z",
+ "shadow_v93_vix_bounce": {
+  "rule": "yesterday red + VIX close >= 16.5 -> also buy call EMA8 turns after 7:30, 1 per day",
+  "vix_yesterday": 21.96,
+  "bounce_day": false,
+  "trades": [
+   {
+    "side": "call",
+    "setup": "gap",
+    "signal": "8:03",
+    "filled": "8:04",
+    "strike": 669,
+    "paid": 1.15,
+    "exit": "8:37",
+    "sold": 0.62,
+    "why": "stop",
+    "usd": -54.3
+   }
+  ],
+  "usd": -54.3,
+  "bounce_usd": 0
+ },
+ "shadow_combo": {
+  "rule": "v9.2 + sell after 3 EMA8 ticks against (not 1) + VIX bounce calls",
+  "trades": [
+   {
+    "side": "call",
+    "setup": "gap",
+    "signal": "8:03",
+    "filled": "8:04",
+    "strike": 669,
+    "paid": 1.15,
+    "exit": "8:37",
+    "sold": 0.62,
+    "why": "stop",
+    "usd": -54.3,
+    "ribbon5": true
+   }
+  ],
+  "usd": -54.3,
+  "ribbon_rule": "watch only: 3 contracts when the 5-min EMA 5/8/13/21 ribbon agrees with the trade, else 1",
+  "ribbon_x3_usd": -162.9
+ },
+ "shadow_v95": {
+  "rule": "v9.5 candidate: combo + failed poke B (rejected at green 14, room to VWAP, trap-color days, gives way to trap/gap/fade) + 3 contracts on A trades when your lines agree (green 8 vs red 304; traps: stretched from the reds)",
+  "trades": [
+   {
+    "side": "call",
+    "setup": "gap",
+    "signal": "8:03",
+    "filled": "8:04",
+    "strike": 669,
+    "paid": 1.15,
+    "exit": "8:37",
+    "sold": 0.62,
+    "why": "stop",
+    "usd": -54.3,
+    "contracts": 3,
+    "fakeout_line": 663.84
+   }
+  ],
+  "usd_1ct": -54.3,
+  "usd_sized": -162.9,
+  "htf": {
+   "through": "2026-11-30",
+   "daily": 0,
+   "weekly": -1
+  }
+ },
+ "shadow_options": {
+  "rule": "options (live on the card): box · Playbook home run · Tulip v3.2 · turn entry · sniper · calls checkpoint. Card's latest side = direction; agreeing signals as fired; signals against it flipped to the card's side (card's ladder); before the card's first buy only the box; none after the card's 2nd stop; box + Playbook 2 contracts unless flipped.",
+  "trades": [],
+  "addons_usd": 0,
+  "addons_usd_1ct": 0,
+  "total_usd": -162.9
+ },
+ "shadow_hiv": {
+  "rule": "high-IV layer: POP PUT (after 6:50, QQQ $1.50+ over VWAP and +$1.50 in 15 min, IV over 35% at that minute; 25% stop, sell within 40 min) + BELL PUT (6:00->open down 0.15%+ after a red night, IV over 35% at 6:31; 1 contract, 25% stop, breakeven after +50%, hold to 8:56). Skips a pop while the bot holds a call.",
+  "night": {
+   "night_pct": 0.21,
+   "premarket_pct": 0.27,
+   "last30_pct": -0.06,
+   "gap_pct": 0.49
+  },
+  "lean": "calls — green night kept rising",
+  "odds": {
+   "pct": 11.5,
+   "why": "fear market (20-day volatility 48%) + below the 50-day",
+   "rv": 48,
+   "below50": true,
+   "event": null,
+   "base": 3.4
+  },
+  "bell": "no",
+  "trades": [
+   {
+    "rule": "pop put",
+    "side": "put",
+    "signal": "6:50",
+    "filled": "6:51",
+    "strike": 660,
+    "paid": 1.07,
+    "iv": 0.359,
+    "exit": "6:56",
+    "sold": 0.79,
+    "why": "stop (−25%)",
+    "usd": -30.6,
+    "contracts": 1
+   }
+  ],
+  "usd": -30.6
+ },
+ "shadow_bigfish": {
+  "rule": "gap vs week (queue #7a): last week down + open $2.50+ above yesterday's close → calls, same entry/exit (big fish wins if both). big fish: setup = (20-day return −8% or worse OR 5-day −3% or worse OR QQQ 20-day vol 26%+) AND gap 1%+; 6:35 close on the gap's side of the open; buy the ~$1.00 0DTE at 6:36 (no IV rule); out on the first 1-min close back across VWAP from 6:40, −35% stop, else 8:56. Skipped if the bell put holds the same side.",
+  "setup": {
+   "on": false,
+   "why": [
+    "fear market (20-day vol 48%)"
+   ],
+   "gap_pct": 0.49,
+   "r5": 8.17,
+   "r20": -4.68,
+   "rv20": 48
+  },
+  "state": "no",
+  "note": "no: gap +0.49% (needs 1%+) · fear market (20-day vol 48%)",
+  "trades": [],
+  "usd": 0
+ },
+ "shadow_v10": {
+  "rule": "v10 auction layer (paper): ORB = first close outside 6:30–6:45 · EXT = level break that makes a new day high/low once 40–100% of the implied move is used · POP (GARCH > 22%) = 15% of the 10-day range in 3 min with the 20-min candle · never against the last 3-min move · delta 0.35, ask 0.40–3.00 · 25% stop, +$0.30 → 3-min trail, 60 min max · baseline = random entries, same exits",
+  "regime": {
+   "garch": 40.65,
+   "high_vol": true,
+   "atm_iv": 0.3547,
+   "implied_move": 14.77,
+   "range10": 14.21
+  },
+  "skip": null,
+  "trades": [
+   {
+    "rule": "orb",
+    "setup": "opening-range break",
+    "side": "call",
+    "signal": "6:45",
+    "filled": "6:45",
+    "strike": 665,
+    "paid": 1.28,
+    "exit": "7:02",
+    "sold": 2.07,
+    "why": "trail",
+    "usd": 77.7,
+    "best": 1.94
+   },
+   {
+    "rule": "pop",
+    "setup": "pop with the 20-min candle",
+    "side": "put",
+    "signal": "7:14",
+    "filled": "7:14",
+    "strike": 659,
+    "paid": 1.54,
+    "exit": "7:26",
+    "sold": 1.34,
+    "why": "trail",
+    "usd": -21.3,
+    "best": 0.49
+   }
+  ],
+  "usd": 56.4,
+  "baseline_usd": 0.7,
+  "baseline_trades": 2.4
+ },
+ "shadow_v11": {
+  "rule": "v11 = v10 + master switch: last evening's VIX change < −3.5% (vol release) or ≥ +2.5% with GARCH ≥ 22 (fast vol bid) → follow the opening-range break; otherwise (vol stall / calm vol bid) → don't chase it, buy the other way if it closes back inside within 10 min",
+  "regime": {
+   "name": "vol release",
+   "mode": "follow",
+   "vix_change": -7.77,
+   "garch": 40.65
+  },
+  "skip": null,
+  "trades": [
+   {
+    "rule": "orb",
+    "setup": "opening-range break",
+    "side": "call",
+    "signal": "6:45",
+    "filled": "6:45",
+    "strike": 665,
+    "paid": 1.28,
+    "exit": "7:02",
+    "sold": 2.07,
+    "why": "trail",
+    "usd": 77.7,
+    "best": 1.94
+   },
+   {
+    "rule": "pop",
+    "setup": "pop with the 20-min candle",
+    "side": "put",
+    "signal": "7:14",
+    "filled": "7:14",
+    "strike": 659,
+    "paid": 1.54,
+    "exit": "7:26",
+    "sold": 1.34,
+    "why": "trail",
+    "usd": -21.3,
+    "best": 0.49
+   }
+  ],
+  "usd": 56.4,
+  "baseline_usd": 0.7
+ },
+ "shadow_vol": {
+  "rule": "volume layer (paper): GAP BREAK = 1-min close $0.25 through one of the bot's weekly thin gaps → buy the break · NODE BOUNCE = touch a volume node / POC, then 30% of R back within 10 min → buy the bounce · max 2 each a morning, not when v11 already bought that side within 10 min · v11 contract + exits",
+  "R": 1.42,
+  "trades": [
+   {
+    "rule": "gapbreak",
+    "setup": "broke through thin gap 666.50",
+    "side": "put",
+    "signal": "6:59",
+    "filled": "6:59",
+    "strike": 664,
+    "paid": 1.42,
+    "exit": "7:26",
+    "sold": 3.54,
+    "why": "trail",
+    "usd": 210.7,
+    "best": 3.28
+   },
+   {
+    "rule": "nodebounce",
+    "setup": "confirmed bounce off volume node 661.00",
+    "side": "call",
+    "signal": "7:18",
+    "filled": "7:18",
+    "strike": 664,
+    "paid": 1.35,
+    "exit": "7:50",
+    "sold": 3,
+    "why": "trail",
+    "usd": 163.7,
+    "best": 1.72
+   },
+   {
+    "rule": "gapbreak",
+    "setup": "broke through thin gap 666.50",
+    "side": "call",
+    "signal": "7:55",
+    "filled": "7:55",
+    "strike": 668,
+    "paid": 0.98,
+    "exit": "8:02",
+    "sold": 1.14,
+    "why": "trail",
+    "usd": 14.7,
+    "best": 1.02
+   }
+  ],
+  "usd": 389.1
+ },
+ "shadow_duo": {
+  "rule": "COMBO (paper): old bot (v9.2 card) + new bot (v11) + volume layer (gap breaks / confirmed node bounces, since Nov 22) every morning, opposite sides allowed · when a trade first gets to +$0.30: ADD +1 same contract and a LOTTO (cheapest same side asking $0.30–0.80), both sold with the main trade · self-check: a bot sits out when its last 10 active mornings make less per trade than random entries",
+  "self_check": {
+   "old": {
+    "on": false,
+    "why": "last 10 active mornings $-4/trade vs random $-2/trade"
+   },
+   "new": {
+    "on": true,
+    "why": "last 10 active mornings $68/trade vs random $6/trade"
+   },
+   "vol": {
+    "on": true,
+    "why": "last 10 active mornings $12/trade vs random $3/trade"
+   }
+  },
+  "legs": [
+   {
+    "lane": "new",
+    "kind": "trade",
+    "rule": "orb",
+    "side": "call",
+    "strike": 665,
+    "filled": "6:45",
+    "exit": "7:02",
+    "paid": 1.28,
+    "sold": 2.07,
+    "why": "trail",
+    "usd": 77.7,
+    "setup": "new bot (v11) · opening-range break"
+   },
+   {
+    "lane": "new",
+    "kind": "add",
+    "rule": "add",
+    "side": "call",
+    "strike": 665,
+    "filled": "6:50",
+    "exit": "7:02",
+    "paid": 2.44,
+    "sold": 2.07,
+    "usd": -38.3,
+    "setup": "new bot (v11) · ADD +1 at +$0.30"
+   },
+   {
+    "lane": "new",
+    "kind": "lotto",
+    "rule": "lotto",
+    "side": "call",
+    "strike": 672,
+    "filled": "6:50",
+    "exit": "7:02",
+    "paid": 0.35,
+    "sold": 0.24,
+    "usd": -12.3,
+    "setup": "new bot (v11) · LOTTO $0.30–0.80 at +$0.30"
+   },
+   {
+    "lane": "new",
+    "kind": "trade",
+    "rule": "pop",
+    "side": "put",
+    "strike": 659,
+    "filled": "7:14",
+    "exit": "7:26",
+    "paid": 1.54,
+    "sold": 1.34,
+    "why": "trail",
+    "usd": -21.3,
+    "setup": "new bot (v11) · pop with the 20-min candle"
+   },
+   {
+    "lane": "new",
+    "kind": "add",
+    "rule": "add",
+    "side": "put",
+    "strike": 659,
+    "filled": "7:16",
+    "exit": "7:26",
+    "paid": 1.88,
+    "sold": 1.34,
+    "usd": -55.3,
+    "setup": "new bot (v11) · ADD +1 at +$0.30"
+   },
+   {
+    "lane": "new",
+    "kind": "lotto",
+    "rule": "lotto",
+    "side": "put",
+    "strike": 649,
+    "filled": "7:16",
+    "exit": "7:26",
+    "paid": 0.31,
+    "sold": 0.18,
+    "usd": -14.3,
+    "setup": "new bot (v11) · LOTTO $0.30–0.80 at +$0.30"
+   },
+   {
+    "lane": "vol",
+    "kind": "trade",
+    "rule": "gapbreak",
+    "side": "put",
+    "strike": 664,
+    "filled": "6:59",
+    "exit": "7:26",
+    "paid": 1.42,
+    "sold": 3.54,
+    "why": "trail",
+    "usd": 210.7,
+    "setup": "volume layer · broke through thin gap 666.50"
+   },
+   {
+    "lane": "vol",
+    "kind": "add",
+    "rule": "add",
+    "side": "put",
+    "strike": 664,
+    "filled": "7:02",
+    "exit": "7:26",
+    "paid": 2.22,
+    "sold": 3.54,
+    "usd": 130.7,
+    "setup": "volume layer · ADD +1 at +$0.30"
+   },
+   {
+    "lane": "vol",
+    "kind": "lotto",
+    "rule": "lotto",
+    "side": "put",
+    "strike": 655,
+    "filled": "7:02",
+    "exit": "7:26",
+    "paid": 0.39,
+    "sold": 0.61,
+    "usd": 20.7,
+    "setup": "volume layer · LOTTO $0.30–0.80 at +$0.30"
+   },
+   {
+    "lane": "vol",
+    "kind": "trade",
+    "rule": "nodebounce",
+    "side": "call",
+    "strike": 664,
+    "filled": "7:18",
+    "exit": "7:50",
+    "paid": 1.35,
+    "sold": 3,
+    "why": "trail",
+    "usd": 163.7,
+    "setup": "volume layer · confirmed bounce off volume node 661.00"
+   },
+   {
+    "lane": "vol",
+    "kind": "add",
+    "rule": "add",
+    "side": "call",
+    "strike": 664,
+    "filled": "7:33",
+    "exit": "7:50",
+    "paid": 2.3,
+    "sold": 3,
+    "usd": 68.7,
+    "setup": "volume layer · ADD +1 at +$0.30"
+   },
+   {
+    "lane": "vol",
+    "kind": "lotto",
+    "rule": "lotto",
+    "side": "call",
+    "strike": 670,
+    "filled": "7:33",
+    "exit": "7:50",
+    "paid": 0.34,
+    "sold": 0.49,
+    "usd": 13.7,
+    "setup": "volume layer · LOTTO $0.30–0.80 at +$0.30"
+   },
+   {
+    "lane": "vol",
+    "kind": "trade",
+    "rule": "gapbreak",
+    "side": "call",
+    "strike": 668,
+    "filled": "7:55",
+    "exit": "8:02",
+    "paid": 0.98,
+    "sold": 1.14,
+    "why": "trail",
+    "usd": 14.7,
+    "setup": "volume layer · broke through thin gap 666.50"
+   },
+   {
+    "lane": "vol",
+    "kind": "add",
+    "rule": "add",
+    "side": "call",
+    "strike": 668,
+    "filled": "7:57",
+    "exit": "8:02",
+    "paid": 2.029,
+    "sold": 1.14,
+    "usd": -90.2,
+    "setup": "volume layer · ADD +1 at +$0.30"
+   },
+   {
+    "lane": "vol",
+    "kind": "lotto",
+    "rule": "lotto",
+    "side": "call",
+    "strike": 674,
+    "filled": "7:57",
+    "exit": "8:02",
+    "paid": 0.31,
+    "sold": 0.13,
+    "usd": -19.3,
+    "setup": "volume layer · LOTTO $0.30–0.80 at +$0.30"
+   }
+  ],
+  "sat_out": [
+   {
+    "lane": "old",
+    "kind": "trade",
+    "rule": "gap",
+    "side": "call",
+    "strike": 669,
+    "filled": "8:04",
+    "exit": "8:37",
+    "paid": 1.15,
+    "sold": 0.62,
+    "why": "stop",
+    "usd": -54.3,
+    "setup": "old bot (v9.2) · gap"
+   }
+  ],
+  "usd": {
+   "combo": 445.5,
+   "lotto": 434,
+   "add": 461.1,
+   "both": 449.6
+  },
+  "max_cash": {
+   "combo": 431,
+   "both": 911
+  }
+ }
+}

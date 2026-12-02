@@ -1,6 +1,6 @@
 {
- "updated": "2026-11-30",
- "mornings": 98,
+ "updated": "2026-12-01",
+ "mornings": 99,
  "first": "2026-07-14",
  "normal_per20": {
   "reverse": 6.8,
@@ -18,22 +18,22 @@
  },
  "rolling": {
   "5": {
-   "reverse": 4,
-   "one-way then box": 1,
+   "reverse": 3,
+   "one-way then box": 2,
    "continue": 0,
    "no move": 0,
    "late move": 0
   },
   "10": {
-   "reverse": 9,
-   "one-way then box": 1,
+   "reverse": 8,
+   "one-way then box": 2,
    "continue": 0,
    "no move": 0,
    "late move": 0
   },
   "20": {
-   "reverse": 14,
-   "one-way then box": 4,
+   "reverse": 13,
+   "one-way then box": 5,
    "continue": 2,
    "no move": 0,
    "late move": 0
@@ -41,11 +41,11 @@
  },
  "streak": {
   "type": "one-way then box",
-  "length": 1
+  "length": 2
  },
  "all_counts": {
   "reverse": 32,
-  "one-way then box": 22,
+  "one-way then box": 23,
   "continue": 11,
   "no move": 11,
   "late move": 2
@@ -446,6 +446,11 @@
    "date": "2026-11-30",
    "reverse": 14,
    "oneway": 4
+  },
+  {
+   "date": "2026-12-01",
+   "reverse": 13,
+   "oneway": 5
   }
  ],
  "days": [
@@ -1607,6 +1612,17 @@
    "range": 8.05,
    "moves": [
     "7:33 GRIND +7.46"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "warmup": false,
+   "type": "one-way then box",
+   "scenario": "BOX \u2192 BREAK \u2192 boxes the rest",
+   "big": 7.22,
+   "range": 9.08,
+   "moves": [
+    "7:14 TREND +8.10"
    ]
   }
  ],
