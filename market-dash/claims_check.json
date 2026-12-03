@@ -1,14 +1,14 @@
 {
- "updated": "2026-12-02",
- "built": "2026-12-03 16:44 UTC",
+ "updated": "2026-12-03",
+ "built": "2026-12-03 21:42 UTC",
  "periods": {
   "early": [
    "2026-07-14",
-   "2026-11-03"
+   "2026-11-04"
   ],
   "recent": [
-   "2026-11-04",
-   "2026-12-02"
+   "2026-11-05",
+   "2026-12-03"
   ],
   "recent_sessions": 20
  },
@@ -19,8 +19,8 @@
   "too few": 7,
   "by definition": 2,
   "after the fact": 3,
-  "weak": 3,
-  "fails": 3
+  "fails": 5,
+  "weak": 1
  },
  "claims": [
   {
@@ -31,58 +31,58 @@
    "measure": "share of big mornings after a big one minus after a small one, in percentage points (each morning judged against its own prior 20)",
    "early": {
     "frm": "2026-08-12",
-    "to": "2026-11-03",
-    "days": 59,
+    "to": "2026-11-04",
+    "days": 60,
     "big_after_big": [
      14,
      24
     ],
     "big_after_small": [
-     10,
-     35
+     11,
+     36
     ],
     "rule_right": [
      39,
-     59
+     60
     ],
     "always_big_right": [
-     24,
-     59
+     25,
+     60
     ],
-    "gap_pct": 29.76,
+    "gap_pct": 27.78,
     "range_pct": [
-     3.97,
-     54.61
+     2.35,
+     52.61
     ]
    },
    "recent": {
-    "frm": "2026-11-04",
-    "to": "2026-12-02",
+    "frm": "2026-11-05",
+    "to": "2026-12-03",
     "days": 20,
     "big_after_big": [
      14,
      15
     ],
     "big_after_small": [
-     1,
+     0,
      5
     ],
     "rule_right": [
-     18,
+     19,
      20
     ],
     "always_big_right": [
-     15,
+     14,
      20
     ],
-    "gap_pct": 73.33,
+    "gap_pct": 93.33,
     "range_pct": [
-     25.0,
+     78.57,
      100.0
     ]
    },
    "note": "Size only. 'rule_right' = guessing today big when yesterday was big; compare with 'always_big_right' (always guess big). Nov 28 check: November was one long run of big mornings as vol jumped and the 20-day median lagged, so the recent period counts more like one regime than 20 separate tests.",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "size_next30_pace",
@@ -90,44 +90,44 @@
    "where": "header size chip (size_gauge.json next30)",
    "claim": "The next 30 minutes' range is about k times the average 1-minute bar range so far today.",
    "measure": "$ per decision the gauge's miss beats a naive guess (median next-30 range of the prior 20 days); decisions every 5 min 6:45-8:30 PT",
-   "k_site": 3.86,
-   "k_walk_forward_last": 3.86,
+   "k_site": 3.87,
+   "k_walk_forward_last": 3.87,
    "early": {
     "frm": "2026-08-11",
-    "to": "2026-11-03",
-    "days": 60,
-    "decisions": 1320,
-    "gauge_miss": 0.7,
-    "naive_miss": 0.91,
-    "better_by": 0.21,
+    "to": "2026-11-04",
+    "days": 61,
+    "decisions": 1342,
+    "gauge_miss": 0.71,
+    "naive_miss": 0.95,
+    "better_by": 0.24,
     "range": [
-     0.14,
-     0.29
+     0.15,
+     0.33
     ],
     "inside_middle_band": [
-     620,
-     1320
+     630,
+     1342
     ]
    },
    "recent": {
-    "frm": "2026-11-04",
-    "to": "2026-12-02",
+    "frm": "2026-11-05",
+    "to": "2026-12-03",
     "days": 20,
     "decisions": 440,
-    "gauge_miss": 1.58,
-    "naive_miss": 2.39,
-    "better_by": 0.81,
+    "gauge_miss": 1.55,
+    "naive_miss": 2.29,
+    "better_by": 0.74,
     "range": [
-     0.51,
-     1.19
+     0.45,
+     1.12
     ],
     "inside_middle_band": [
-     251,
+     255,
      440
     ]
    },
    "note": "k is re-learned each day from earlier days only. 'inside_middle_band' should be about half if the band is honest.",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "header_light",
@@ -137,12 +137,12 @@
    "measure": "trader $ per day on GO days minus SMALL / OFF days (CAREFUL 15+ shown in buckets only)",
    "early": {
     "frm": "2026-09-04",
-    "to": "2026-11-03",
+    "to": "2026-11-04",
     "buckets": {
      "small": {
-      "days": 35,
-      "green": 11,
-      "pnl_per_day": -15.8
+      "days": 36,
+      "green": 12,
+      "pnl_per_day": -14.75
      }
     },
     "go_minus_small": null,
@@ -152,18 +152,18 @@
     ]
    },
    "recent": {
-    "frm": "2026-11-04",
+    "frm": "2026-11-05",
     "to": "2026-12-03",
     "buckets": {
-     "small": {
-      "days": 3,
-      "green": 2,
-      "pnl_per_day": -142.0
-     },
      "go": {
       "days": 8,
       "green": 7,
       "pnl_per_day": 96.88
+     },
+     "small": {
+      "days": 2,
+      "green": 1,
+      "pnl_per_day": -224.0
      },
      "careful": {
       "days": 10,
@@ -171,14 +171,14 @@
       "pnl_per_day": 120.6
      }
     },
-    "go_minus_small": 238.88,
+    "go_minus_small": 320.88,
     "range": [
-     8.06,
-     624.67
+     -9.71,
+     644.89
     ]
    },
    "note": "Uses the latest evening reading before each trading day, as the header shows it.",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_winner_030",
@@ -188,31 +188,31 @@
    "kind": "good",
    "measure": "per-contract $ per trade, with minus without",
    "early": {
-    "with_n": 17,
-    "without_n": 26,
-    "days": 21,
-    "days_with": 13,
-    "days_without": 14,
-    "with_minus_without": 48.95,
+    "with_n": 19,
+    "without_n": 29,
+    "days": 22,
+    "days_with": 14,
+    "days_without": 15,
+    "with_minus_without": 46.28,
     "range": [
-     33.33,
-     66.0
+     31.61,
+     62.69
     ]
    },
    "recent": {
-    "with_n": 46,
-    "without_n": 37,
-    "days": 20,
-    "days_with": 20,
-    "days_without": 17,
-    "with_minus_without": 56.09,
+    "with_n": 44,
+    "without_n": 34,
+    "days": 19,
+    "days_with": 19,
+    "days_without": 16,
+    "with_minus_without": 57.26,
     "range": [
-     42.25,
-     73.28
+     42.76,
+     76.55
     ]
    },
    "note": "site calls it 'good'; compared inside winners only, as the Stats page does",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_winner_8min",
@@ -223,30 +223,30 @@
    "measure": "per-contract $ per trade, with minus without",
    "early": {
     "with_n": 26,
-    "without_n": 17,
-    "days": 21,
+    "without_n": 22,
+    "days": 22,
     "days_with": 15,
-    "days_without": 9,
-    "with_minus_without": 26.44,
+    "days_without": 10,
+    "with_minus_without": 26.7,
     "range": [
-     7.79,
-     47.09
+     9.73,
+     47.99
     ]
    },
    "recent": {
     "with_n": 26,
-    "without_n": 57,
-    "days": 20,
+    "without_n": 52,
+    "days": 19,
     "days_with": 16,
-    "days_without": 18,
-    "with_minus_without": 36.05,
+    "days_without": 17,
+    "with_minus_without": 34.38,
     "range": [
-     11.43,
-     73.41
+     9.15,
+     71.8
     ]
    },
    "note": "site calls it 'good'; compared inside winners only, as the Stats page does; exit outcome (known only after the trade)",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_green_light",
@@ -257,10 +257,10 @@
    "measure": "per-contract $ per trade, with minus without",
    "early": {
     "with_n": 0,
-    "without_n": 187,
-    "days": 35,
+    "without_n": 200,
+    "days": 36,
     "days_with": 0,
-    "days_without": 35,
+    "days_without": 36,
     "with_minus_without": null,
     "range": [
      null,
@@ -269,18 +269,18 @@
    },
    "recent": {
     "with_n": 261,
-    "without_n": 36,
-    "days": 21,
+    "without_n": 23,
+    "days": 20,
     "days_with": 18,
-    "days_without": 3,
-    "with_minus_without": 11.08,
+    "days_without": 2,
+    "with_minus_without": 16.39,
     "range": [
-     -6.04,
-     26.6
+     -7.31,
+     28.85
     ]
    },
    "note": "site calls it 'unproven'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_tue_fri",
@@ -290,65 +290,65 @@
    "kind": "good",
    "measure": "per-contract $ per trade, with minus without",
    "early": {
-    "with_n": 164,
+    "with_n": 177,
     "without_n": 23,
-    "days": 35,
-    "days_with": 31,
+    "days": 36,
+    "days_with": 32,
     "days_without": 4,
-    "with_minus_without": 0.63,
+    "with_minus_without": 0.99,
     "range": [
-     -10.2,
-     12.12
+     -10.04,
+     12.23
     ]
    },
    "recent": {
-    "with_n": 233,
+    "with_n": 220,
     "without_n": 64,
-    "days": 21,
-    "days_with": 17,
+    "days": 20,
+    "days_with": 16,
     "days_without": 4,
-    "with_minus_without": 13.92,
+    "with_minus_without": 14.11,
     "range": [
-     2.72,
-     26.24
+     2.88,
+     26.23
     ]
    },
    "note": "site calls it 'good'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_with_candle",
-   "status": "weak",
+   "status": "fails",
    "where": "Stats page habits box (habits.json)",
    "claim": "With the 20-min candle",
    "kind": "unproven",
    "measure": "per-contract $ per trade, with minus without",
    "early": {
-    "with_n": 74,
-    "without_n": 113,
-    "days": 35,
-    "days_with": 19,
-    "days_without": 32,
-    "with_minus_without": -1.0,
+    "with_n": 85,
+    "without_n": 115,
+    "days": 36,
+    "days_with": 20,
+    "days_without": 33,
+    "with_minus_without": 0.11,
     "range": [
-     -10.74,
-     8.57
+     -8.94,
+     8.73
     ]
    },
    "recent": {
-    "with_n": 171,
-    "without_n": 126,
-    "days": 21,
+    "with_n": 168,
+    "without_n": 116,
+    "days": 20,
     "days_with": 20,
-    "days_without": 21,
-    "with_minus_without": -2.03,
+    "days_without": 20,
+    "with_minus_without": -0.51,
     "range": [
-     -10.79,
-     6.74
+     -9.97,
+     9.11
     ]
    },
    "note": "site calls it 'unproven'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_small_loss",
@@ -358,31 +358,31 @@
    "kind": "good",
    "measure": "per-contract $ per trade, with minus without",
    "early": {
-    "with_n": 123,
+    "with_n": 130,
     "without_n": 18,
-    "days": 30,
-    "days_with": 27,
+    "days": 31,
+    "days_with": 28,
     "days_without": 10,
-    "with_minus_without": 23.67,
+    "with_minus_without": 23.82,
     "range": [
-     18.88,
-     27.89
+     19.41,
+     28.02
     ]
    },
    "recent": {
-    "with_n": 174,
+    "with_n": 167,
     "without_n": 28,
-    "days": 21,
-    "days_with": 21,
+    "days": 20,
+    "days_with": 20,
     "days_without": 12,
-    "with_minus_without": 18.96,
+    "with_minus_without": 18.79,
     "range": [
-     16.06,
-     21.48
+     15.62,
+     21.37
     ]
    },
    "note": "site calls it 'good'; compared inside losers only, as the Stats page does",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_stopped_green",
@@ -393,26 +393,26 @@
    "measure": "per-contract $ per day, days with minus without",
    "early": {
     "with_n": 13,
-    "without_n": 22,
-    "days": 35,
-    "with_minus_without": 35.5,
+    "without_n": 23,
+    "days": 36,
+    "with_minus_without": 34.82,
     "range": [
-     22.74,
-     51.15
+     22.4,
+     50.97
     ]
    },
    "recent": {
     "with_n": 11,
-    "without_n": 10,
-    "days": 21,
-    "with_minus_without": 11.84,
+    "without_n": 9,
+    "days": 20,
+    "with_minus_without": 12.06,
     "range": [
-     4.1,
-     20.57
+     3.62,
+     21.27
     ]
    },
    "note": "site calls it 'good'; end-of-day outcome",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_le8",
@@ -423,26 +423,26 @@
    "measure": "per-contract $ per day, days with minus without",
    "early": {
     "with_n": 27,
-    "without_n": 8,
-    "days": 35,
-    "with_minus_without": 6.82,
+    "without_n": 9,
+    "days": 36,
+    "with_minus_without": 5.97,
     "range": [
-     -4.01,
-     18.67
+     -4.49,
+     17.9
     ]
    },
    "recent": {
     "with_n": 3,
-    "without_n": 18,
-    "days": 21,
-    "with_minus_without": 13.32,
+    "without_n": 17,
+    "days": 20,
+    "with_minus_without": 13.18,
     "range": [
-     2.38,
-     22.86
+     2.07,
+     23.31
     ]
    },
    "note": "site calls it 'good'; end-of-day count (bad days make more trades)",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_light_bad",
@@ -452,10 +452,10 @@
    "kind": "unproven",
    "measure": "per-contract $ per trade, with minus without",
    "early": {
-    "with_n": 187,
+    "with_n": 200,
     "without_n": 0,
-    "days": 35,
-    "days_with": 35,
+    "days": 36,
+    "days_with": 36,
     "days_without": 0,
     "with_minus_without": null,
     "range": [
@@ -464,19 +464,19 @@
     ]
    },
    "recent": {
-    "with_n": 36,
+    "with_n": 23,
     "without_n": 261,
-    "days": 21,
-    "days_with": 3,
+    "days": 20,
+    "days_with": 2,
     "days_without": 18,
-    "with_minus_without": -11.08,
+    "with_minus_without": -16.39,
     "range": [
-     -26.73,
-     6.06
+     -28.65,
+     7.53
     ]
    },
    "note": "site calls it 'unproven'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_monday",
@@ -487,64 +487,64 @@
    "measure": "per-contract $ per trade, with minus without",
    "early": {
     "with_n": 23,
-    "without_n": 164,
-    "days": 35,
+    "without_n": 177,
+    "days": 36,
     "days_with": 4,
-    "days_without": 31,
-    "with_minus_without": -0.63,
+    "days_without": 32,
+    "with_minus_without": -0.99,
     "range": [
-     -12.67,
-     9.73
+     -12.71,
+     9.33
     ]
    },
    "recent": {
     "with_n": 64,
-    "without_n": 233,
-    "days": 21,
+    "without_n": 220,
+    "days": 20,
     "days_with": 4,
-    "days_without": 17,
-    "with_minus_without": -13.92,
+    "days_without": 16,
+    "with_minus_without": -14.11,
     "range": [
-     -26.07,
-     -2.57
+     -26.85,
+     -3.07
     ]
    },
    "note": "site calls it 'bad'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_against_candle",
-   "status": "weak",
+   "status": "fails",
    "where": "Stats page habits box (habits.json)",
    "claim": "Against the 20-min candle",
    "kind": "unproven",
    "measure": "per-contract $ per trade, with minus without",
    "early": {
-    "with_n": 113,
-    "without_n": 74,
-    "days": 35,
-    "days_with": 32,
-    "days_without": 19,
-    "with_minus_without": 1.0,
+    "with_n": 115,
+    "without_n": 85,
+    "days": 36,
+    "days_with": 33,
+    "days_without": 20,
+    "with_minus_without": -0.11,
     "range": [
-     -8.58,
-     10.18
+     -8.79,
+     8.94
     ]
    },
    "recent": {
-    "with_n": 105,
-    "without_n": 192,
-    "days": 21,
+    "with_n": 112,
+    "without_n": 172,
+    "days": 20,
     "days_with": 20,
-    "days_without": 21,
-    "with_minus_without": 1.63,
+    "days_without": 20,
+    "with_minus_without": 0.61,
     "range": [
-     -7.92,
-     11.59
+     -9.53,
+     10.26
     ]
    },
    "note": "site calls it 'unproven'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_in_box",
@@ -554,31 +554,31 @@
    "kind": "unproven",
    "measure": "per-contract $ per trade, with minus without",
    "early": {
-    "with_n": 79,
-    "without_n": 108,
-    "days": 35,
-    "days_with": 28,
-    "days_without": 30,
-    "with_minus_without": -2.0,
+    "with_n": 81,
+    "without_n": 119,
+    "days": 36,
+    "days_with": 29,
+    "days_without": 31,
+    "with_minus_without": -1.99,
     "range": [
-     -9.73,
-     4.48
+     -9.02,
+     3.99
     ]
    },
    "recent": {
-    "with_n": 58,
-    "without_n": 239,
-    "days": 21,
+    "with_n": 72,
+    "without_n": 212,
+    "days": 20,
     "days_with": 15,
-    "days_without": 21,
-    "with_minus_without": 7.25,
+    "days_without": 20,
+    "with_minus_without": 6.72,
     "range": [
-     -4.58,
-     26.88
+     -4.25,
+     23.72
     ]
    },
    "note": "site calls it 'unproven'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_open_whiplash",
@@ -589,10 +589,10 @@
    "measure": "per-contract $ per trade, with minus without",
    "early": {
     "with_n": 0,
-    "without_n": 187,
-    "days": 35,
+    "without_n": 200,
+    "days": 36,
     "days_with": 0,
-    "days_without": 35,
+    "days_without": 36,
     "with_minus_without": null,
     "range": [
      null,
@@ -601,18 +601,18 @@
    },
    "recent": {
     "with_n": 28,
-    "without_n": 269,
-    "days": 21,
+    "without_n": 256,
+    "days": 20,
     "days_with": 9,
-    "days_without": 21,
-    "with_minus_without": -6.84,
+    "days_without": 20,
+    "with_minus_without": -6.89,
     "range": [
-     -20.78,
-     17.6
+     -21.22,
+     18.46
     ]
    },
    "note": "site calls it 'bad'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_pricey_open",
@@ -623,10 +623,10 @@
    "measure": "per-contract $ per trade, with minus without",
    "early": {
     "with_n": 0,
-    "without_n": 187,
-    "days": 35,
+    "without_n": 200,
+    "days": 36,
     "days_with": 0,
-    "days_without": 35,
+    "days_without": 36,
     "with_minus_without": null,
     "range": [
      null,
@@ -635,18 +635,18 @@
    },
    "recent": {
     "with_n": 34,
-    "without_n": 263,
-    "days": 21,
+    "without_n": 250,
+    "days": 20,
     "days_with": 13,
-    "days_without": 21,
-    "with_minus_without": -9.22,
+    "days_without": 20,
+    "with_minus_without": -9.29,
     "range": [
-     -20.1,
-     2.87
+     -20.5,
+     3.03
     ]
    },
    "note": "site calls it 'bad'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_flip_flop",
@@ -656,31 +656,31 @@
    "kind": "bad",
    "measure": "per-contract $ per trade, with minus without",
    "early": {
-    "with_n": 23,
-    "without_n": 164,
-    "days": 35,
-    "days_with": 9,
-    "days_without": 35,
-    "with_minus_without": -8.42,
+    "with_n": 25,
+    "without_n": 175,
+    "days": 36,
+    "days_with": 10,
+    "days_without": 36,
+    "with_minus_without": -7.78,
     "range": [
-     -19.03,
-     8.87
+     -17.93,
+     7.97
     ]
    },
    "recent": {
-    "with_n": 90,
-    "without_n": 207,
-    "days": 21,
-    "days_with": 18,
-    "days_without": 21,
-    "with_minus_without": -3.2,
+    "with_n": 88,
+    "without_n": 196,
+    "days": 20,
+    "days_with": 17,
+    "days_without": 20,
+    "with_minus_without": -3.27,
     "range": [
-     -12.8,
-     5.89
+     -12.92,
+     6.36
     ]
    },
    "note": "site calls it 'bad'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "habit_after_75",
@@ -691,30 +691,30 @@
    "measure": "per-contract $ per trade, with minus without",
    "early": {
     "with_n": 22,
-    "without_n": 165,
-    "days": 35,
+    "without_n": 178,
+    "days": 36,
     "days_with": 7,
-    "days_without": 35,
-    "with_minus_without": 9.32,
+    "days_without": 36,
+    "with_minus_without": 8.88,
     "range": [
-     -7.54,
-     32.77
+     -8.26,
+     30.83
     ]
    },
    "recent": {
     "with_n": 55,
-    "without_n": 242,
-    "days": 21,
+    "without_n": 229,
+    "days": 20,
     "days_with": 10,
-    "days_without": 21,
-    "with_minus_without": 4.65,
+    "days_without": 20,
+    "with_minus_without": 4.68,
     "range": [
-     -10.8,
-     39.35
+     -12.55,
+     42.14
     ]
    },
    "note": "site calls it 'alarm'",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "morning_type_streak",
@@ -723,14 +723,14 @@
    "claim": "Morning types come in streaks: today's type is a better guess for tomorrow's than the usual type.",
    "measure": "share of right guesses 'tomorrow = today's type' minus 'tomorrow = the most common type so far', in percentage points",
    "early": {
-    "days": 59,
+    "days": 60,
     "same_as_today_right": [
      16,
-     59
+     60
     ],
     "base_rate_right": [
      15,
-     59
+     60
     ],
     "reverse_after_reverse": [
      6,
@@ -738,23 +738,23 @@
     ],
     "reverse_after_other": [
      13,
-     40
+     41
     ],
-    "edge_pct": 1.69,
+    "edge_pct": 1.67,
     "range_pct": [
-     -11.86,
-     16.95
+     -11.67,
+     16.67
     ]
    },
    "recent": {
-    "days": 19,
+    "days": 20,
     "same_as_today_right": [
      11,
-     19
+     20
     ],
     "base_rate_right": [
      12,
-     19
+     20
     ],
     "reverse_after_reverse": [
      10,
@@ -762,16 +762,16 @@
     ],
     "reverse_after_other": [
      3,
-     6
+     7
     ],
-    "edge_pct": -5.26,
+    "edge_pct": -5.0,
     "range_pct": [
-     -21.05,
-     10.53
+     -25.0,
+     10.0
     ]
    },
    "note": "Labels use a lagging 20-day ruler (Nov 28 check): when vol jumps, a run of the same label can come from the ruler.",
-   "recent_new_days": 3
+   "recent_new_days": 4
   },
   {
    "id": "churn_ping",
@@ -781,38 +781,38 @@
    "measure": "1-lot $ saved by skipping the pinged decisions minus $ saved by skipping the same number of random decisions",
    "early": {
     "frm": "2026-09-04",
-    "to": "2026-11-03",
-    "days": 35,
-    "pings": 40,
-    "decisions": 132,
-    "pings_per_day": 1.14,
-    "saved_1lot": 225.92,
-    "random_skip_1lot": 87.23,
-    "saved_actual_size": 433.0,
-    "saved_vs_random": 138.69,
+    "to": "2026-11-04",
+    "days": 36,
+    "pings": 43,
+    "decisions": 141,
+    "pings_per_day": 1.19,
+    "saved_1lot": 230.42,
+    "random_skip_1lot": 88.14,
+    "saved_actual_size": 427.0,
+    "saved_vs_random": 142.28,
     "range": [
-     -102.57,
-     384.19
+     -105.53,
+     389.84
     ]
    },
    "recent": {
-    "frm": "2026-11-04",
+    "frm": "2026-11-05",
     "to": "2026-12-03",
-    "days": 21,
-    "pings": 99,
-    "decisions": 206,
-    "pings_per_day": 4.71,
-    "saved_1lot": 29.42,
-    "random_skip_1lot": -437.8,
-    "saved_actual_size": 151.0,
-    "saved_vs_random": 467.22,
+    "days": 20,
+    "pings": 96,
+    "decisions": 197,
+    "pings_per_day": 4.8,
+    "saved_1lot": 24.92,
+    "random_skip_1lot": -444.5,
+    "saved_actual_size": 157.0,
+    "saved_vs_random": 469.42,
     "range": [
-     12.24,
-     1014.04
+     11.8,
+     995.11
     ]
    },
    "note": "Decisions = lots of the same day/side/strike bought within 5 min. Only earlier entries are used for each ping. The 3-part rule was picked on Sep 4-Nov 27 data (post-hoc), so it is only tested for real on days after Nov 27.",
-   "recent_new_days": 3
+   "recent_new_days": 4
   }
  ]
 }
