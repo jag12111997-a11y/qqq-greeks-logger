@@ -9164,13 +9164,13 @@
         var Q = window.__hdrq, p = Q.pulse || null, g = Q.gex || null;
         var RB = ["#7b6cff", "#5b8cff", "#38b6ff", "#2ed3c6", "#3ddc84", "#a3e048", "#f4d03f", "#f5a623", "#ff7a3d", "#ff4d6d"];
         var st = function (x, lo, hi) { if (x == null || !isFinite(x)) return null; return Math.max(0, Math.min(9, Math.floor((x - lo) / (hi - lo) * 10))); };
-        var meter = function (s) { var h = ""; for (var i = 0; i < 10; i++) h += '<i style="flex:1;height:6px;border-radius:2px;background:' + (s != null && i <= s ? RB[i] : "rgba(255,255,255,0.08)") + '"></i>'; return '<div style="display:flex;gap:2px;margin-top:6px">' + h + "</div>"; };
+        var meter = function (s) { var h = ""; for (var i = 0; i < 10; i++) h += '<i style="flex:1;height:8px;border-radius:2px;background:' + (s != null && i <= s ? RB[i] : "rgba(255,255,255,0.08)") + '"></i>'; return '<div style="display:flex;gap:3px;margin-top:8px">' + h + "</div>"; };
         var pc = function (x) { return x == null ? "" : (x > 0 ? "▲ +" : x < 0 ? "▼ " : "") + x.toFixed(2) + "% d/d"; };
         var tile = function (lab, val, sub, s, tip, span, fixed, vid) { var c = fixed || (s == null ? "#8f7fa3" : RB[s]);
-          return '<div title="' + esc(tip || "") + '" style="' + (span ? "grid-column:" + span + ";" : "") + "background:" + c + "1f;border:1px solid " + c + ';border-radius:10px;padding:8px 9px;min-width:0">' +
-            '<div style="font-size:9px;letter-spacing:.14em;color:var(--dim)">' + lab + "</div>" +
-            '<div' + (vid ? ' id="' + vid + '"' : "") + ' style="font-size:17px;font-weight:800;line-height:1.2;color:' + c + ';' + (fixed ? 'white-space:normal;font-size:14px' : 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis') + '">' + val + "</div>" +
-            (sub ? '<div style="font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + sub + "</div>" : "") + (fixed ? "" : meter(s)) + "</div>"; };
+          return '<div title="' + esc(tip || "") + '" style="' + (span ? "grid-column:" + span + ";" : "") + "background:" + c + "1f;border:1px solid " + c + ';border-radius:12px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:3px">' +
+            '<div style="font-size:12px;letter-spacing:.12em;color:var(--dim);font-weight:600">' + lab + "</div>" +
+            '<div' + (vid ? ' id="' + vid + '"' : "") + ' style="font-size:26px;font-weight:800;line-height:1.15;color:' + c + ';' + (fixed ? 'font-size:18px;' : '') + 'white-space:normal;overflow-wrap:anywhere">' + val + "</div>" +
+            (sub ? '<div style="font-size:13px;line-height:1.35;color:var(--txt);opacity:.85;white-space:normal">' + sub + "</div>" : "") + (fixed ? "" : meter(s)) + "</div>"; };
         var T = [];
         // levels bar: nearest level above / below price (same list as the old room chips)
         (function () { var px = window.__ccLast || (g && g.spot); if (!px) return; var L = [];
@@ -9181,11 +9181,11 @@
           if (!up && !dn) return;
           var ru = up ? up[0] - px : null, rd = dn ? px - dn[0] : null, su = ru == null ? null : 9 - st(ru, 0, 16), sd = rd == null ? null : 9 - st(rd, 0, 16);
           var pos = up && dn ? Math.max(2, Math.min(98, (px - dn[0]) / (up[0] - dn[0]) * 100)) : 50;
-          T.push('<div title="Room to the next level from QQQ ' + px.toFixed(2) + '. Colour = how close: red = right on it, violet = far (16+). Under $8: take the money, don\'t open the same direction again." style="grid-column:1/-1;border:1px solid #3a2740;border-radius:10px;padding:8px 10px">' +
-            '<div style="position:relative;height:30px"><div style="position:absolute;left:0;right:0;top:13px;height:6px;border-radius:3px;background:linear-gradient(90deg,' + (sd == null ? "#3a2740" : RB[sd]) + "," + "#2a2035 50%," + (su == null ? "#3a2740" : RB[su]) + ')"></div>' +
-            '<div style="position:absolute;left:' + pos.toFixed(1) + '%;top:0;margin-left:-30px;width:60px;text-align:center;font-size:11px;font-weight:800;color:#120a1a;background:var(--txt);border-radius:5px;padding:1px 0">' + px.toFixed(2) + "</div>" +
-            '<div style="position:absolute;left:' + pos.toFixed(1) + '%;top:17px;width:2px;height:12px;margin-left:-1px;background:var(--txt)"></div></div>' +
-            '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700">' +
+          T.push('<div title="Room to the next level from QQQ ' + px.toFixed(2) + '. Colour = how close: red = right on it, violet = far (16+). Under $8: take the money, don\'t open the same direction again." style="grid-column:1/-1;border:1px solid #3a2740;border-radius:12px;padding:12px 14px">' +
+            '<div style="position:relative;height:40px"><div style="position:absolute;left:0;right:0;top:19px;height:8px;border-radius:3px;background:linear-gradient(90deg,' + (sd == null ? "#3a2740" : RB[sd]) + "," + "#2a2035 50%," + (su == null ? "#3a2740" : RB[su]) + ')"></div>' +
+            '<div style="position:absolute;left:' + pos.toFixed(1) + '%;top:0;margin-left:-40px;width:80px;text-align:center;font-size:15px;font-weight:800;color:#120a1a;background:var(--txt);border-radius:6px;padding:2px 0">' + px.toFixed(2) + "</div>" +
+            '<div style="position:absolute;left:' + pos.toFixed(1) + '%;top:24px;width:3px;height:14px;margin-left:-1.5px;background:var(--txt)"></div></div>' +
+            '<div style="display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:700;margin-top:4px">' +
             (dn ? '<span style="color:' + RB[sd] + '">▼ ' + dn[0].toFixed(2) + " " + esc(dn[1]) + " −$" + rd.toFixed(2) + "</span>" : "<span></span>") +
             (up ? '<span style="color:' + RB[su] + ';text-align:right">' + up[0].toFixed(2) + " " + esc(up[1]) + " +$" + ru.toFixed(2) + " ▲</span>" : "<span></span>") + "</div></div>"); })();
         // light
@@ -9197,7 +9197,7 @@
           T.push(tile("RV − IV (pts)", (lt.v > 0 ? "+" : "") + lt.v.toFixed(1), vx != null ? "VXN basis " + (vx > 0 ? "+" : "") + vx.toFixed(1) : "", st(lt.v, -10, 30),
             "Realized − implied vol spread, pts (the old light). Old thresholds −5 / 3.5 / 15. Colour steps every 4 pts from −10 (violet) to +30 (red). Status: testing, not validated.", "span 2")); })();
         // GEX
-        if (g && g.regime) { var neg = /NEG/i.test(g.regime); T.push(tile("GEX", neg ? "net γ < 0" : "net γ > 0", neg ? "dealer short gamma" : "dealer long gamma", neg ? 8 : 2, neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.")); }
+        if (g && g.regime) { var neg = /NEG/i.test(g.regime); T.push(tile("GEX", neg ? "γ < 0" : "γ > 0", (neg ? "dealers short gamma: moves amplify" : "dealers long gamma: moves dampen") + (g.gamma_flip != null ? " · flip " + Number(g.gamma_flip).toFixed(2) : ""), neg ? 8 : 2, neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.")); }
         // lean (our fear & greed)
         (function () { var vx = H.map(function (x) { return get(x, "markets.VIX.last", null); }).filter(function (v) { return v != null; }),
             pcs = H.map(function (x) { return get(x, "options.equity_pc", null); }).filter(function (v) { return v != null; });
@@ -9215,7 +9215,7 @@
         (function () { var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }), ev = get(H[H.length - 1], "calendar.all_events", []) || [];
           var ptDate = function (s) { return new Date(s).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }, ptTime = function (s) { return new Date(s).toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" }).replace(/ (AM|PM)/, ""); };
           var t = ev.filter(function (x) { return x.country === "USD" && x.date && ptDate(x.date) === today && /High|Medium/.test(x.impact || ""); }), hi = t.filter(function (x) { return x.impact === "High"; }).length;
-          T.push(tile("US EVENTS", String(t.length), t.length ? ptTime(t[0].date) + " " + esc(t[0].title) : "high/med impact", t.length ? Math.min(9, 3 + t.length + hi * 2) : null,
+          T.push(tile("US EVENTS (PT)", String(t.length), t.length ? t.map(function (x) { return ptTime(x.date) + " " + esc(x.title) + (x.impact === "High" ? " ●" : ""); }).join("<br>") : "no high/med-impact releases", t.length ? Math.min(9, 3 + t.length + hi * 2) : null,
             t.map(function (x) { return ptTime(x.date) + " " + x.title + " (" + x.impact + ")"; }).join(" · ") || "No high/medium US news today (PT).")); })();
         // size
         (function () { var G = window.__sizeG || {}, mg = G.morning || {}, nx = G.next30 || {}, mm = window.__ccLastM, pt = {};
@@ -9229,7 +9229,7 @@
         var _st = window.__v92Status ? window.__v92Status() : "";
         if (_st) T.push(tile("BOT", _st, "", null, "The bot's read right now", "span 2", "#ff7ae6", "v92st"));
         var op = (function () { try { return localStorage.getItem("hdr:chips") === "1"; } catch (e) { return false; } })();
-        return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:6px">' + T.join("") + "</div>" +
+        return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:8px">' + T.join("") + "</div>" +
           '<details' + (op ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'hdr:chips\',this.open?\'1\':\'0\')}catch(e){}" style="margin-top:6px"><summary style="cursor:pointer;font-size:11px;color:var(--dim)">chips ▾</summary>' + window.__hdrqChips() + "</details>";
       };
       var hdrqPull = function () {
