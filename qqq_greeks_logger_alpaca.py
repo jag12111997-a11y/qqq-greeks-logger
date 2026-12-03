@@ -1119,17 +1119,49 @@ def push_relay():
             print(f"Relay {name} skipped: {exc.__class__.__name__}", flush=True)
 
 
+_VIX_CBOE_OK = True   # Dec 3: Cboe redirects to cdn-api.cboe.com, which answers a 403 HTML page -> JSONDecodeError
+
+
+def _vix_yahoo(gen):
+    """Same fallback the relay uses since Nov 27: Yahoo's read-only ^VIX chart endpoint."""
+    r = requests.get("https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?interval=1d&range=5d", timeout=8,
+                     headers={"User-Agent": "Mozilla/5.0 (qqq-greeks-logger relay)"})
+    r.raise_for_status()
+    mt = ((((r.json() or {}).get("chart") or {}).get("result")) or [{}])[0] or {}
+    m = mt.get("meta") or {}
+    closes = [v for v in ((((mt.get("indicators") or {}).get("quote")) or [{}])[0] or {}).get("close") or []
+              if isinstance(v, (int, float)) and v > 0]
+    last = m.get("regularMarketPrice") or (closes[-1] if closes else None)
+    prev = closes[-2] if len(closes) >= 2 else None
+    t = m.get("regularMarketTime")
+    return {"generated_utc": gen, "symbol": "VIX", "last": last,
+            "pct": (last / prev - 1) * 100 if prev and isinstance(last, (int, float)) else None, "prev_close": prev,
+            "src_time": datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if t else None,
+            "source": "Yahoo ^VIX (Cboe blocked)"}
+
+
 def write_vix_live():
-    """Save Cboe's delayed VIX quote for the dashboard. Never raises; a miss keeps the last file."""
+    """Save Cboe's delayed VIX quote (Yahoo ^VIX if Cboe blocks us) for the dashboard. Never raises; a miss keeps the last file."""
+    global _VIX_CBOE_OK
     try:
-        r = requests.get(VIX_URL, timeout=8, headers={"User-Agent": "qqq-greeks-logger"})
-        d = (r.json() or {}).get("data") or {}
-        last = d.get("current_price")
+        gen = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        out = None
+        if _VIX_CBOE_OK:
+            try:
+                r = requests.get(VIX_URL, timeout=8, headers={"User-Agent": "qqq-greeks-logger"})
+                r.raise_for_status()
+                d = (r.json() or {}).get("data") or {}
+                out = {"generated_utc": gen, "symbol": "VIX", "last": d.get("current_price"),
+                       "pct": d.get("price_change_percent"), "src_time": d.get("last_trade_time"),
+                       "source": "Cboe delayed quote (~15 min)"}
+            except (requests.RequestException, ValueError) as e:
+                _VIX_CBOE_OK = False   # don't retry Cboe every minute of this run
+                print(f"VIX: Cboe failed ({e.__class__.__name__}); using Yahoo ^VIX for this run", flush=True)
+        if out is None or not isinstance(out.get("last"), (int, float)) or out["last"] <= 0:
+            out = _vix_yahoo(gen)
+        last = out.get("last")
         if not isinstance(last, (int, float)) or last <= 0:
             return
-        out = {"generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-               "symbol": "VIX", "last": last, "pct": d.get("price_change_percent"),
-               "src_time": d.get("last_trade_time"), "source": "Cboe delayed quote (~15 min)"}
         os.makedirs(os.path.dirname(VIX_LIVE_PATH), exist_ok=True)
         with open(VIX_LIVE_PATH, "w") as f:
             json.dump(out, f, indent=1)
