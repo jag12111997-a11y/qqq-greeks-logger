@@ -35,7 +35,21 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # Dec 2: a GitHub-delayed run fired at 4:10 AM PT, created data/<date>/am with overnight quotes,
+      # and the real morning logger then skipped as "already logged". Same window guard as the logger.
+      - name: Only run inside 05:30-13:00 PT
+        id: guard
+        run: |
+          NOW=$(TZ=America/Los_Angeles date +%H%M)
+          if [ "$NOW" -lt 0530 ] || [ "$NOW" -gt 1300 ]; then
+            echo "Started at $NOW PT, outside 05:30-13:00 PT (a delayed run). Not capturing."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Capture one live QQQ snapshot
+        if: steps.guard.outputs.run == 'true'
         env:
           ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
           ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
