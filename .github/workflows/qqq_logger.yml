@@ -54,8 +54,17 @@ jobs:
           if [ "$NOW" -lt 0530 ] || [ "$NOW" -gt 1300 ]; then
             echo "Started at $NOW PT, outside 05:30-13:00 PT (a delayed run). Not logging."
             echo "run=false" >> "$GITHUB_OUTPUT"
-          elif [ -f "$F" ] && [ "$(wc -l < "$F")" -gt 6 ]; then
-            echo "Already logged: $F ($(wc -l < "$F") lines). Skipping this run."
+          # Dec 2: an early chart-refresh run left overnight rows in the am file, so count only
+          # rows captured after 6:30 AM PT (run_time is UTC; 6:30 PT is converted with DST handled).
+          elif [ -f "$F" ] && [ "$(python3 - "$F" "$DATE" <<'PY'
+          import csv, sys, datetime as dt
+          from zoneinfo import ZoneInfo
+          cut = dt.datetime.fromisoformat(sys.argv[2] + "T06:30").replace(tzinfo=ZoneInfo("America/Los_Angeles"))
+          cut = cut.astimezone(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+          print(sum(1 for r in csv.DictReader(open(sys.argv[1])) if (r.get("run_time") or "") >= cut))
+          PY
+          )" -gt 6 ]; then
+            echo "Already logged: $F has rows after 6:30 AM PT. Skipping this run."
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "No morning data yet for $DATE — running the logger."
