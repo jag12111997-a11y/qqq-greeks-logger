@@ -604,6 +604,9 @@ def main():
         return
 
     today = dt.datetime.now(NY).date().isoformat()
+    if not os.path.isdir(f"data/{today}"):              # Dec 2: a nightly that starts after midnight NY (05:00 UTC) gives
+        logged = sorted(d for d in (os.path.basename(p) for p in glob.glob("data/????-??-??")) if d <= today)
+        today = logged[-1] if logged else today         # the last logged session its final rebuild, not an empty new day
     days = args.days or sorted(os.path.basename(p) for p in glob.glob("data/????-??-??"))
     days = [today if d == "today" else d for d in days]
     for day in days:
