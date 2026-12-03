@@ -5,8 +5,10 @@ These files only ever hold "today", so nothing could be tested on them (mining p
 breadth / VWAP / opening ranges, the full GEX frames, the bot's next-morning context, the volume
 profile levels, the levels touch log, the latest option snapshot, VIX and Webull snapshots.
 
-Each night it copies them to market-dash/archive/<YYYY-MM-DD>/ (the Pacific-time date of the run).
-A file is skipped when its own date stamp says it is not from today (stale copies add nothing).
+Each night it copies them to market-dash/archive/<YYYY-MM-DD>/, named for the trading date of the data
+(Dec 2: the newest session in history/ or the live files' own session_date, not the clock: a run after
+midnight PT used to name the next day and skip the real day's files, Nov 30 -> Dec 1).
+A file is skipped when its own date stamp is older than that session (stale copies add nothing).
 Prints each written path (one per line) so the workflow can publish them. Read-only for every
 other file; never deletes anything.
 """
@@ -45,10 +47,22 @@ def stamp_date(obj):
     return None
 
 
+def trade_day():
+    """The last session date: the newest day in history/ or in the live files' own session_date (fallback: PT date)."""
+    days = [p.stem for p in (MD / "history").glob("20??-??-??.json")]
+    for name in ("auction_live.json", "gex_intraday.json", "gex_frames.json"):
+        try:
+            d = json.loads((MD / name).read_text()).get("session_date")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(d, str) and len(d) >= 10 and d[4] == "-" and d[7] == "-":
+            days.append(d[:10])
+    return max(days) if days else dt.datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+
+
 def main():
-    now = dt.datetime.now(ZoneInfo("America/Los_Angeles"))
-    today = now.date().isoformat()
-    utc_today = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    today = trade_day()                   # the trading date of the data, not the clock
+    next_day = (dt.date.fromisoformat(today) + dt.timedelta(days=1)).isoformat()   # UTC stamps of an evening run
     out = MD / "archive" / today
     for name in FILES:
         src = MD / name
@@ -59,8 +73,8 @@ def main():
         except (OSError, ValueError):
             continue
         d = stamp_date(obj)
-        if d is not None and d not in (today, utc_today):
-            continue                      # stale: the file is not from today
+        if d is not None and d not in (today, next_day):
+            continue                      # stale: the file is not from this session
         if d is None:                     # no date stamp (e.g. journal_fills.json): skip if unchanged since the last copy
             prev = sorted(p for p in (MD / "archive").glob("20??-??-??/" + name) if p.parent.name < today)
             if prev and prev[-1].read_bytes() == src.read_bytes():
