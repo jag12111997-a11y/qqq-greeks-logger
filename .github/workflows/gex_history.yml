@@ -90,7 +90,9 @@ jobs:
           python market-dash/claims_check.py >> /tmp/v92_written.txt || true   # checker (Nov 29): re-test the site's own non-bot claims walk-forward, early vs last 20 sessions -> claims_check.json
           python market-dash/month_report.py >> /tmp/v92_written.txt || true   # month report card (Nov 30): month vs prior months, weeks, patterns from my_trades_list.json -> month_report.json (Trade Performance)
           python option_bars_backfill.py --auto > /tmp/bars_written.txt || true   # real trade prices for contracts whose logger quotes froze
-          if [ -s /tmp/bars_written.txt ]; then cat /tmp/bars_written.txt >> /tmp/v92_written.txt; node market-dash/my_replay_build.js >/dev/null && echo market-dash/my_replay.js >> /tmp/v92_written.txt; fi
+          cat /tmp/bars_written.txt >> /tmp/v92_written.txt || true
+          # My-trades replay cards: rebuild every night from the day's history files (summary line to the log, only the path to the publish list)
+          node market-dash/my_replay_build.js >&2 && echo market-dash/my_replay.js >> /tmp/v92_written.txt || true
           cat /tmp/night_written.txt >> /tmp/v92_written.txt
           cat /tmp/v92_written.txt
           python -c "from pathlib import Path; from publish_history import publish; p=[l.strip() for l in open('/tmp/v92_written.txt') if l.strip()]; print('published' if p and publish(Path('.').resolve(), p) else 'nothing new')"
