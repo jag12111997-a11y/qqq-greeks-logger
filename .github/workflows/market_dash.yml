@@ -23,6 +23,12 @@ on:
                               #   until that fresh value lands.
   workflow_dispatch: {}
 
+# Dec 2 (run 46938794174): two late runs started together and hit a rebase
+# conflict on macro_history.json. One run at a time; the next waits.
+concurrency:
+  group: market-dash
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
