@@ -9197,7 +9197,7 @@
           T.push(tile("RV − IV (pts)", (lt.v > 0 ? "+" : "") + lt.v.toFixed(1), vx != null ? "VXN basis " + (vx > 0 ? "+" : "") + vx.toFixed(1) : "", st(lt.v, -10, 30),
             "Realized − implied vol spread, pts (the old light). Old thresholds −5 / 3.5 / 15. Colour steps every 4 pts from −10 (violet) to +30 (red). Status: testing, not validated.", "span 2")); })();
         // GEX
-        if (g && g.regime) { var neg = /NEG/i.test(g.regime); T.push(tile("GEX", neg ? "γ < 0" : "γ > 0", (neg ? "dealers short gamma: moves amplify" : "dealers long gamma: moves dampen") + (g.gamma_flip != null ? " · flip " + Number(g.gamma_flip).toFixed(2) : ""), neg ? 8 : 2, neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.")); }
+        if (g && g.regime) { var neg = /NEG/i.test(g.regime); T.push(tile("GEX", neg ? "γ < 0" : "γ > 0", (neg ? "dealers buy rips, sell dips → moves run" : "dealers sell rips, buy dips → moves stall") + (g.gamma_flip != null ? "<br>flips " + (neg ? "above " : "below ") + Number(g.gamma_flip).toFixed(2) : ""), neg ? 8 : 2, neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.")); }
         // lean (our fear & greed)
         (function () { var vx = H.map(function (x) { return get(x, "markets.VIX.last", null); }).filter(function (v) { return v != null; }),
             pcs = H.map(function (x) { return get(x, "options.equity_pc", null); }).filter(function (v) { return v != null; });
