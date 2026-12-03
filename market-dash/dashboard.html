@@ -6486,14 +6486,14 @@
   function tabBar() {
     function tab(id, label) {
       var on = id === "watch" ? (TAB === "dash" && window.DASHV === "watch") : id === "dash" ? (TAB === "dash" && window.DASHV !== "watch") : TAB === id;
-      return '<span data-tab="' + id + '" role="button" style="cursor:pointer;' +
+      return '<span data-tab="' + id + '" role="button" style="cursor:pointer;flex:none;white-space:nowrap;' +
         'padding:8px 18px;margin-right:6px;border:1px solid var(--line);border-bottom:none;' +
         'border-radius:9px 9px 0 0;font:600 13px ui-monospace,Menlo,monospace;' +
         'color:' + (on ? "var(--accent)" : "var(--dim)") + ';' +
         'background:' + (on ? "rgba(255,255,255,.06)" : "transparent") + '">' +
         esc(label) + "</span>";
     }
-    return '<div style="display:flex;align-items:flex-end;' +
+    return '<div style="display:flex;align-items:flex-end;max-width:100%;overflow-x:auto;' +   // Dec 3: scrolls inside itself on phones
       'border-bottom:1px solid var(--line);margin:8px 0 16px">' +
       tab("nasdaq", "QQQ") + tab("perf", "Trading Performance") + tab("strategy", "Trading Strategy") + tab("dash", "Macro Outlook") + tab("watch", "Watchlist") + "</div>";
   }
