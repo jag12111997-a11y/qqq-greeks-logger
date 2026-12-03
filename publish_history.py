@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from scripts.sync_local_history import merge_csv
 
@@ -61,8 +62,10 @@ def publish(repo, paths, attempts=5):
     captures = {}
     for name in paths:
         path = Path(name)
-        if path.is_absolute() or '..' in path.parts or path.parts[0] not in ('data', 'market-dash'):
-            raise ValueError('Unsupported publish path')
+        if path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0] not in ('data', 'market-dash'):
+            # a stray print in a written-paths list must not block the whole publish: skip it, never publish it
+            print(f'publish: skipped non-path line {str(name)[:80]!r}', file=sys.stderr)
+            continue
         if (repo / path).is_file():
             captures[path.as_posix()] = (repo / path).read_text()
     if not captures:
