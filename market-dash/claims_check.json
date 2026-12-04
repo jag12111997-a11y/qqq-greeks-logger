@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-03",
- "built": "2026-12-04 11:31 UTC",
+ "built": "2026-12-04 17:41 UTC",
  "periods": {
   "early": [
    "2026-07-14",
@@ -19,8 +19,8 @@
   "too few": 7,
   "by definition": 2,
   "after the fact": 3,
-  "fails": 5,
-  "weak": 1
+  "weak": 2,
+  "fails": 4
  },
  "claims": [
   {
@@ -153,7 +153,7 @@
    },
    "recent": {
     "frm": "2026-11-05",
-    "to": "2026-12-03",
+    "to": "2026-12-04",
     "buckets": {
      "go": {
       "days": 8,
@@ -166,9 +166,9 @@
       "pnl_per_day": -224.0
      },
      "careful": {
-      "days": 10,
+      "days": 11,
       "green": 9,
-      "pnl_per_day": 120.6
+      "pnl_per_day": 33.18
      }
     },
     "go_minus_small": 320.88,
@@ -200,15 +200,15 @@
     ]
    },
    "recent": {
-    "with_n": 44,
-    "without_n": 34,
-    "days": 19,
-    "days_with": 19,
-    "days_without": 16,
-    "with_minus_without": 57.26,
+    "with_n": 45,
+    "without_n": 37,
+    "days": 20,
+    "days_with": 20,
+    "days_without": 17,
+    "with_minus_without": 56.67,
     "range": [
-     42.76,
-     76.55
+     42.36,
+     75.25
     ]
    },
    "note": "site calls it 'good'; compared inside winners only, as the Stats page does",
@@ -229,20 +229,20 @@
     "days_without": 10,
     "with_minus_without": 26.7,
     "range": [
-     9.73,
-     47.99
+     10.24,
+     46.41
     ]
    },
    "recent": {
-    "with_n": 26,
-    "without_n": 52,
-    "days": 19,
-    "days_with": 16,
-    "days_without": 17,
-    "with_minus_without": 34.38,
+    "with_n": 29,
+    "without_n": 53,
+    "days": 20,
+    "days_with": 17,
+    "days_without": 18,
+    "with_minus_without": 28.85,
     "range": [
-     9.15,
-     71.8
+     5.39,
+     65.19
     ]
    },
    "note": "site calls it 'good'; compared inside winners only, as the Stats page does; exit outcome (known only after the trade)",
@@ -268,15 +268,15 @@
     ]
    },
    "recent": {
-    "with_n": 261,
+    "with_n": 281,
     "without_n": 23,
-    "days": 20,
-    "days_with": 18,
+    "days": 21,
+    "days_with": 19,
     "days_without": 2,
-    "with_minus_without": 16.39,
+    "with_minus_without": 15.5,
     "range": [
-     -7.31,
-     28.85
+     -8.11,
+     27.94
     ]
    },
    "note": "site calls it 'unproven'",
@@ -297,20 +297,20 @@
     "days_without": 4,
     "with_minus_without": 0.99,
     "range": [
-     -10.04,
-     12.23
+     -9.7,
+     12.25
     ]
    },
    "recent": {
-    "with_n": 220,
+    "with_n": 240,
     "without_n": 64,
-    "days": 20,
-    "days_with": 16,
+    "days": 21,
+    "days_with": 17,
     "days_without": 4,
-    "with_minus_without": 14.11,
+    "with_minus_without": 12.92,
     "range": [
-     2.88,
-     26.23
+     2.07,
+     25.39
     ]
    },
    "note": "site calls it 'good'",
@@ -318,7 +318,7 @@
   },
   {
    "id": "habit_with_candle",
-   "status": "fails",
+   "status": "weak",
    "where": "Stats page habits box (habits.json)",
    "claim": "With the 20-min candle",
    "kind": "unproven",
@@ -331,20 +331,20 @@
     "days_without": 33,
     "with_minus_without": 0.11,
     "range": [
-     -8.94,
-     8.73
+     -9.29,
+     9.23
     ]
    },
    "recent": {
     "with_n": 168,
-    "without_n": 116,
-    "days": 20,
+    "without_n": 136,
+    "days": 21,
     "days_with": 20,
-    "days_without": 20,
-    "with_minus_without": -0.51,
+    "days_without": 21,
+    "with_minus_without": 1.17,
     "range": [
-     -9.97,
-     9.11
+     -8.08,
+     10.51
     ]
    },
    "note": "site calls it 'unproven'",
@@ -365,20 +365,20 @@
     "days_without": 10,
     "with_minus_without": 23.82,
     "range": [
-     19.41,
-     28.02
+     19.21,
+     28.05
     ]
    },
    "recent": {
-    "with_n": 167,
-    "without_n": 28,
-    "days": 20,
-    "days_with": 20,
-    "days_without": 12,
-    "with_minus_without": 18.79,
+    "with_n": 181,
+    "without_n": 30,
+    "days": 21,
+    "days_with": 21,
+    "days_without": 13,
+    "with_minus_without": 18.35,
     "range": [
-     15.62,
-     21.37
+     15.25,
+     20.89
     ]
    },
    "note": "site calls it 'good'; compared inside losers only, as the Stats page does",
@@ -398,17 +398,17 @@
     "with_minus_without": 34.82,
     "range": [
      22.4,
-     50.97
+     50.39
     ]
    },
    "recent": {
     "with_n": 11,
-    "without_n": 9,
-    "days": 20,
-    "with_minus_without": 12.06,
+    "without_n": 10,
+    "days": 21,
+    "with_minus_without": 13.08,
     "range": [
-     3.62,
-     21.27
+     4.81,
+     21.46
     ]
    },
    "note": "site calls it 'good'; end-of-day outcome",
@@ -427,18 +427,18 @@
     "days": 36,
     "with_minus_without": 5.97,
     "range": [
-     -4.49,
-     17.9
+     -4.84,
+     17.67
     ]
    },
    "recent": {
     "with_n": 3,
-    "without_n": 17,
-    "days": 20,
-    "with_minus_without": 13.18,
+    "without_n": 18,
+    "days": 21,
+    "with_minus_without": 14.0,
     "range": [
-     2.07,
-     23.31
+     3.39,
+     24.28
     ]
    },
    "note": "site calls it 'good'; end-of-day count (bad days make more trades)",
@@ -465,14 +465,14 @@
    },
    "recent": {
     "with_n": 23,
-    "without_n": 261,
-    "days": 20,
+    "without_n": 281,
+    "days": 21,
     "days_with": 2,
-    "days_without": 18,
-    "with_minus_without": -16.39,
+    "days_without": 19,
+    "with_minus_without": -15.5,
     "range": [
-     -28.65,
-     7.53
+     -27.69,
+     8.1
     ]
    },
    "note": "site calls it 'unproven'",
@@ -493,20 +493,20 @@
     "days_without": 32,
     "with_minus_without": -0.99,
     "range": [
-     -12.71,
-     9.33
+     -12.99,
+     9.78
     ]
    },
    "recent": {
     "with_n": 64,
-    "without_n": 220,
-    "days": 20,
+    "without_n": 240,
+    "days": 21,
     "days_with": 4,
-    "days_without": 16,
-    "with_minus_without": -14.11,
+    "days_without": 17,
+    "with_minus_without": -12.92,
     "range": [
-     -26.85,
-     -3.07
+     -25.18,
+     -2.31
     ]
    },
    "note": "site calls it 'bad'",
@@ -527,20 +527,20 @@
     "days_without": 20,
     "with_minus_without": -0.11,
     "range": [
-     -8.79,
-     8.94
+     -9.31,
+     9.01
     ]
    },
    "recent": {
     "with_n": 112,
-    "without_n": 172,
-    "days": 20,
+    "without_n": 192,
+    "days": 21,
     "days_with": 20,
-    "days_without": 20,
-    "with_minus_without": 0.61,
+    "days_without": 21,
+    "with_minus_without": 1.74,
     "range": [
-     -9.53,
-     10.26
+     -8.13,
+     12.09
     ]
    },
    "note": "site calls it 'unproven'",
@@ -561,20 +561,20 @@
     "days_without": 31,
     "with_minus_without": -1.99,
     "range": [
-     -9.02,
-     3.99
+     -9.22,
+     3.92
     ]
    },
    "recent": {
     "with_n": 72,
-    "without_n": 212,
-    "days": 20,
+    "without_n": 232,
+    "days": 21,
     "days_with": 15,
-    "days_without": 20,
-    "with_minus_without": 6.72,
+    "days_without": 21,
+    "with_minus_without": 7.54,
     "range": [
-     -4.25,
-     23.72
+     -2.87,
+     24.4
     ]
    },
    "note": "site calls it 'unproven'",
@@ -601,14 +601,14 @@
    },
    "recent": {
     "with_n": 28,
-    "without_n": 256,
-    "days": 20,
+    "without_n": 276,
+    "days": 21,
     "days_with": 9,
-    "days_without": 20,
-    "with_minus_without": -6.89,
+    "days_without": 21,
+    "with_minus_without": -6.04,
     "range": [
-     -21.22,
-     18.46
+     -19.91,
+     18.36
     ]
    },
    "note": "site calls it 'bad'",
@@ -634,15 +634,15 @@
     ]
    },
    "recent": {
-    "with_n": 34,
-    "without_n": 250,
-    "days": 20,
-    "days_with": 13,
-    "days_without": 20,
-    "with_minus_without": -9.29,
+    "with_n": 35,
+    "without_n": 269,
+    "days": 21,
+    "days_with": 14,
+    "days_without": 21,
+    "with_minus_without": -8.63,
     "range": [
-     -20.5,
-     3.03
+     -19.5,
+     3.06
     ]
    },
    "note": "site calls it 'bad'",
@@ -663,20 +663,20 @@
     "days_without": 36,
     "with_minus_without": -7.78,
     "range": [
-     -17.93,
-     7.97
+     -17.98,
+     7.8
     ]
    },
    "recent": {
-    "with_n": 88,
-    "without_n": 196,
-    "days": 20,
-    "days_with": 17,
-    "days_without": 20,
-    "with_minus_without": -3.27,
+    "with_n": 96,
+    "without_n": 208,
+    "days": 21,
+    "days_with": 18,
+    "days_without": 21,
+    "with_minus_without": -3.66,
     "range": [
-     -12.92,
-     6.36
+     -12.74,
+     5.6
     ]
    },
    "note": "site calls it 'bad'",
@@ -697,20 +697,20 @@
     "days_without": 36,
     "with_minus_without": 8.88,
     "range": [
-     -8.26,
-     30.83
+     -7.7,
+     32.43
     ]
    },
    "recent": {
-    "with_n": 55,
-    "without_n": 229,
-    "days": 20,
-    "days_with": 10,
-    "days_without": 20,
-    "with_minus_without": 4.68,
+    "with_n": 69,
+    "without_n": 235,
+    "days": 21,
+    "days_with": 11,
+    "days_without": 21,
+    "with_minus_without": 2.03,
     "range": [
-     -12.55,
-     42.14
+     -11.57,
+     33.07
     ]
    },
    "note": "site calls it 'alarm'",
@@ -791,24 +791,24 @@
     "saved_actual_size": 427.0,
     "saved_vs_random": 142.28,
     "range": [
-     -105.53,
-     389.84
+     -101.59,
+     393.68
     ]
    },
    "recent": {
     "frm": "2026-11-05",
-    "to": "2026-12-03",
-    "days": 20,
-    "pings": 96,
-    "decisions": 197,
-    "pings_per_day": 4.8,
-    "saved_1lot": 24.92,
-    "random_skip_1lot": -444.5,
-    "saved_actual_size": 157.0,
-    "saved_vs_random": 469.42,
+    "to": "2026-12-04",
+    "days": 21,
+    "pings": 102,
+    "decisions": 213,
+    "pings_per_day": 4.86,
+    "saved_1lot": 99.71,
+    "random_skip_1lot": -378.64,
+    "saved_actual_size": 547.0,
+    "saved_vs_random": 478.35,
     "range": [
-     11.8,
-     995.11
+     29.82,
+     1027.27
     ]
    },
    "note": "Decisions = lots of the same day/side/strike bought within 5 min. Only earlier entries are used for each ping. The 3-part rule was picked on Sep 4-Nov 27 data (post-hoc), so it is only tested for real on days after Nov 27.",

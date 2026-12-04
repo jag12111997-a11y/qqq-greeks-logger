@@ -7,6 +7,107 @@
  },
  "entries": [
   {
+   "date": "2026-12-04",
+   "pnl": -841.0,
+   "trades": 20,
+   "wins": 4,
+   "losses": 16,
+   "first": "6:30",
+   "last": "9:29",
+   "best": "6:58 P 651 +91",
+   "score": 4.5,
+   "kept": 5,
+   "of": 11,
+   "checks": [
+    {
+     "rule": "8 trades or fewer",
+     "ok": false,
+     "why": "20 trades"
+    },
+    {
+     "rule": "No entry against the 20-min candle",
+     "ok": false,
+     "why": "8 against: 6:45 put, 6:52 put, 6:58 put, 7:18 put"
+    },
+    {
+     "rule": "Max 2 entries per 20-min candle",
+     "ok": false,
+     "why": "candle #1, #4, #9 had 8, 3, 3"
+    },
+    {
+     "rule": "Never add to a loser",
+     "ok": false,
+     "why": "1 adds into red"
+    },
+    {
+     "rule": "Stops $0.15\u20130.20",
+     "ok": true,
+     "why": "median stop $0.15 under entry"
+    },
+    {
+     "rule": "Done after 3 losses in a row or \u2212$75",
+     "ok": false,
+     "why": "kept trading at 6:39 after 3 losses in a row"
+    },
+    {
+     "rule": "No chasing ($0.10+ past entry)",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Waited for a setup (no open whiplash)",
+     "ok": true,
+     "why": "calm open"
+    },
+    {
+     "rule": "Held a winner (8+ min)",
+     "ok": true,
+     "why": "held 6:58 for 38 min, +91"
+    },
+    {
+     "rule": "Sat out on time (+$60 on a flipping tape)",
+     "ok": null,
+     "why": "never up $60 on a flipping tape"
+    },
+    {
+     "rule": "Size 2 contracts or less",
+     "ok": false,
+     "why": "13 entries at 3+"
+    },
+    {
+     "rule": "Logged the day",
+     "ok": true,
+     "why": "ramble logged"
+    }
+   ],
+   "summary": "Friday. Overnight Nasdaq futures slid on a report of OpenAI missing Q4 revenue targets; QQQ gapped from 672.16 to open 661.21, tagged 663.90, fell to 653.66 by 7:15, chopped 654\u2013657.5 until 7:45, then recovered slowly to 660.66 by 8:55 and slipped back to 657.4 by 9:30. Jobs report at 5:30. In my words: \"I really messed up today. The market sold off and I thought it was going to keep going, and then the recovery was the slowest of my life. I was loading 7 contracts just trying to win it back, and I risked another good faith. That's not me at all. The market was so hot this week I wasn't even trading the market anymore \u2014 I was trying to win my money back and couldn't step away. I didn't even want to trade today; I wanted to end the week on a high.\"",
+   "right": "P651 \u00d73 at 0.69\u20130.94, held 38 minutes to 1.16 (+$91, 6:58\u20137:37) \u2014 the one patient trade. C668 \u00d72 +$41 at the open. C664 \u00d77 at 0.27 \u2192 0.34 (+$49).",
+   "fix": "1) Averaged down on C670 four times in 12 minutes (0.91 \u2192 0.84 \u2192 0.75 \u2192 0.46), \u2212$179, while QQQ fell from 663.9. 2) Never stopped: \u2212$151 by 6:47, \u2212$288 by 6:56 \u2014 the \u2212$75 daily stop was gone in 17 minutes. 3) The last 20 minutes (9:09\u20139:29): C661 \u00d77, P655 \u00d77, C661 \u00d78, C661 \u00d710, all at MARKET, all stopped \u2014 \u2212$473, more than half the day, size climbing while losing. 4) Size: 79 contracts across 20 entries; 8 entries at 4+. 5) Good faith: bought $6,016 against $2,763.56 settled (settled cash \u2212$3,251 after) \u2014 likely another GFV; 1st was Dec 2, Dec 3 likely the 2nd. 6) Didn't want to trade today and traded anyway.",
+   "ramble": true,
+   "sized": {
+    "n": 15,
+    "pnl": -793.0,
+    "wins": 3,
+    "list": [
+     "6:30 C668 \u00d72 +41",
+     "6:34 C670 \u00d72 -32",
+     "6:35 C670 \u00d73 -66",
+     "6:39 C670 \u00d74 -68",
+     "6:48 P651 \u00d73 -3",
+     "6:52 P651 \u00d74 -120",
+     "6:58 P651 \u00d73 +91",
+     "7:38 P647 \u00d74 -64",
+     "7:41 C664 \u00d73 -50",
+     "8:00 P647 \u00d77 -98",
+     "8:05 C664 \u00d77 +49",
+     "9:09 C661 \u00d77 -98",
+     "9:17 P655 \u00d77 -105",
+     "9:21 C661 \u00d78 -120",
+     "9:27 C661 \u00d710 -150"
+    ]
+   }
+  },
+  {
    "date": "2026-12-03",
    "pnl": 275.0,
    "trades": 18,
@@ -27,7 +128,7 @@
     {
      "rule": "No entry against the 20-min candle",
      "ok": false,
-     "why": "10 against: 6:32 call, 6:52 put, 6:53 put, 6:58 put"
+     "why": "10 against: 6:52 put, 6:53 put, 6:58 put, 7:06 put"
     },
     {
      "rule": "Max 2 entries per 20-min candle",
@@ -2019,20 +2120,20 @@
  "weeks": [
   {
    "week": "2026-11-30",
-   "days": 4,
+   "days": 5,
    "green": 4,
-   "pnl": 715.0,
-   "trades": 75,
-   "wins": 24,
-   "score": 4.9,
-   "kept": 23,
-   "of": 47,
+   "pnl": -126.0,
+   "trades": 95,
+   "wins": 28,
+   "score": 4.8,
+   "kept": 28,
+   "of": 58,
    "best2": 552.0,
-   "rest": 163.0,
-   "first20": 141.0,
-   "after8": 474.0,
+   "rest": -678.0,
+   "first20": -27.0,
+   "after8": -199.0,
    "days8": 0,
-   "worst_low": -130.0,
+   "worst_low": -841.0,
    "daily": [
     {
      "date": "2026-11-30",
@@ -2057,52 +2158,58 @@
      "pnl": 275.0,
      "score": 5.0,
      "trades": 18
+    },
+    {
+     "date": "2026-12-04",
+     "pnl": -841.0,
+     "score": 4.5,
+     "trades": 20
     }
    ],
    "rules": {
     "8 trades or fewer": [
      0,
-     4
+     5
     ],
     "No entry against the 20-min candle": [
      0,
-     4
+     5
     ],
     "Max 2 entries per 20-min candle": [
      0,
-     4
+     5
     ],
     "Never add to a loser": [
      4,
-     4
+     5
     ],
     "Stops $0.15\u20130.20": [
-     4,
-     4
+     5,
+     5
     ],
     "Done after 3 losses in a row or \u2212$75": [
      0,
-     4
+     5
     ],
     "No chasing ($0.10+ past entry)": [
-     2,
-     4
+     3,
+     5
     ],
     "Waited for a setup (no open whiplash)": [
-     3,
-     4
+     4,
+     5
     ],
     "Held a winner (8+ min)": [
-     4,
-     4
+     5,
+     5
     ],
     "Size 2 contracts or less": [
      2,
-     4
+     5
     ],
     "Logged the day": [
-     4,
-     4
+     5,
+     5
     ],
     "Sat out on time (+$60 on a flipping tape)": [
      0,
@@ -2110,14 +2217,14 @@
     ]
    },
    "sized": {
-    "n": 25,
-    "pnl": 501.0,
-    "wins": 8
+    "n": 40,
+    "pnl": -292.0,
+    "wins": 11
    },
    "single": {
-    "n": 50,
-    "pnl": 214.0,
-    "wins": 16
+    "n": 55,
+    "pnl": 166.0,
+    "wins": 17
    }
   },
   {
