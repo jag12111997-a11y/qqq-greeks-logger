@@ -1,0 +1,18 @@
+{
+ "note": "Special-interest logs for the hardest days (any day at −$300 or worse shows here automatically; these entries add the story). Full write-ups: project docs claude/3v3_nov23_the_500_day.txt and claude/3v3_dec4_the_850_day.txt.",
+ "threshold": -300,
+ "days": {
+  "2026-11-23": {
+   "title": "The $500 day",
+   "words": "Because of ego and refusing to admit I was wrong, I put my future, my hard work and my mental health at risk. Don't ever risk that much again. If you take a trade, it's because of auction mechanics — never because you're chasing a lotto.",
+   "what": "Told myself not to trade, got trapped by the pre-market move. 16 entries, 21 contracts, 0 winners; −$75 stop broken 13 minutes in, everything after cost −$405; added to a loser, moved the stop, 3 contracts to win it back.",
+   "rules": ["A no-trade day means Webull stays closed", "Big pre-market gap = no entries for the first 30 minutes", "Hit the daily max = close the app, no exceptions", "Never add to a loser", "Settled cash only", "Only take a trade because of auction mechanics — never a lotto"]
+  },
+  "2026-12-04": {
+   "title": "The $850 day",
+   "words": "I wasn't even trading the market anymore — I was trying to win my money back and couldn't step away. I didn't even want to trade today. I didn't have a winning week to be proud of, because honestly it was luck. I have tremendous luck, but I also crash even harder.",
+   "what": "Biggest loss on record. Averaged down C670 four times at the open; −$75 gone in 17 minutes; the last 20 minutes (C661 ×7, P655 ×7, C661 ×8, C661 ×10, all market, all stopped) cost −$473. 79 contracts, $6,016 bought on $2,763 settled cash. Erased the last 5 green days (+$842).",
+   "rules": ["Daily max loss = one average winning day (−$125). Hit it → close Webull", "If you don't want to trade, don't open Webull", "Buys ≤ the morning's settled cash", "Big button (5-lot) only if: pullback to a level marked before the open · above the daily max · LIMIT order · fits the cash reserve", "Chop days: range setup only — buy the bottom, take the small win, close the computer"]
+  }
+ }
+}

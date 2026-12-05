@@ -359,8 +359,28 @@ renderPastEntries();
       +'</table></div></details>';
     return '<div id="jweek" style="margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)">'+h+'</div>';
   }
+  // ===== Dec 4: HARD DAYS — special-interest logs for the worst days (hard_days.json; any day at or below the threshold appears) =====
+  function hardDays(es){
+    var H=window.HD||{days:{}},th=H.threshold!=null?H.threshold:-300,X=H.days||{};
+    var list=es.filter(function(e){return e.pnl<=th||X[e.date];}).sort(function(a,b){return a.pnl-b.pnl;});
+    if(!list.length)return '';
+    var _o=(function(){try{return localStorage.getItem('nb:hardOpen')!=='0';}catch(e){return true;}})();
+    var R='#FF5A2E';
+    var items=list.map(function(e){var x=X[e.date]||{};
+      return '<div style="border:1px solid '+R+'44;border-left:3px solid '+R+';border-radius:6px;padding:8px 12px;margin:6px 0;background:'+R+'0d">'
+        +'<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b style="color:'+R+';font-size:13px">'+E(x.title||'Hard day')+'</b>'
+        +'<span style="font-size:12px">'+day(e.date)+'</span><span style="font-size:12px;color:'+R+'">−$'+Math.abs(Math.round(e.pnl))+'</span>'
+        +'<span style="font-size:11px;color:var(--dim)">score '+(e.score==null?'–':e.score.toFixed(1))+' · '+e.trades+' trades · '+e.wins+'W</span></div>'
+        +(x.words?'<div style="font-size:12px;line-height:1.5;margin:6px 0;font-style:italic">“'+E(x.words)+'”</div>':'')
+        +(x.what?'<div style="font-size:11px;line-height:1.5;margin:4px 0;color:var(--dim)">'+E(x.what)+'</div>':'')
+        +(x.rules&&x.rules.length?'<div style="font-size:10px;letter-spacing:.1em;color:#F4C95D;margin-top:6px">RULES FROM THIS DAY</div><ul style="margin:3px 0 0 16px;padding:0;font-size:11.5px;line-height:1.55">'+x.rules.map(function(r){return '<li>'+E(r)+'</li>';}).join('')+'</ul>':'')
+        +'<details style="margin-top:6px"><summary style="cursor:pointer;font-size:11px;color:var(--dim)">the full day log ▾</summary>'+card(e,true)+'</details></div>';}).join('');
+    return '<details'+(_o?' open':'')+' ontoggle="try{localStorage.setItem(\'nb:hardOpen\',this.open?\'1\':\'0\')}catch(e){}" style="margin:6px 0 14px">'
+      +'<summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:'+R+'">HARD DAYS · '+list.length+' <span style="color:var(--dim);letter-spacing:0">— the days that cost the most, and the rules they paid for</span></summary>'+items+'</details>';
+  }
   new Promise(function(res){if(window.MARKET_DASH_HISTORY&&window.MARKET_DASH_HISTORY.length)return res();var sc=document.createElement('script');sc.src='history.js?t='+Math.floor(Date.now()/600000);sc.onload=sc.onerror=function(){res();};document.head.appendChild(sc);})
   .then(function(){return fetch('you_agent.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(y){window.YA=y;}).catch(function(){});})   // Nov 29: YOU AGENT
+  .then(function(){return fetch('hard_days.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(y){window.HD=y;}).catch(function(){});})   // Dec 4: HARD DAYS
   .then(function(){return fetch('journal_log.json?t='+Date.now());}).then(function(r){return r.ok?r.json():null;}).then(function(j){
     var el=document.getElementById('jlog'); if(!el||!j||!j.entries||!j.entries.length) return;
     window.JEXIT=j.exit_rule||null;   // Nov 25: ladder + 2.00 exit rule
@@ -372,6 +392,7 @@ renderPastEntries();
         return '<div style="border:1px solid '+L[5]+'55;border-left:3px solid '+L[5]+';border-radius:6px;padding:8px 12px;margin:6px 0 6px;font-size:11.5px;line-height:1.5"><b style="color:'+L[5]+'">'+L[2]+' LIGHT: '+L[3]+'</b> <span style="color:var(--dim)">(testing, not proven — every green evening so far was in November)</span> <span style="color:var(--dim)">realized − implied '+(sb.v>0?'+':'')+sb.v.toFixed(1)+' · '+E(sb.d+' '+(sb.s||'')+' pull')+'</span><br>'+E(L[4])
           +'<div style="font-size:10px;color:var(--dim);margin-top:3px">⚫ under −5 off · 🟡 −5 to 3.5 small · 🟢 3.5 to 15 go · 🔥 15+ careful</div></div>';})()
       +(j.exit_rule?'<div style="border:1px solid #F4C95D55;border-left:3px solid #F4C95D;border-radius:6px;padding:8px 12px;margin:6px 0 10px;font-size:11.5px;line-height:1.5"><b style="color:#F4C95D">EXIT RULE</b> <span style="color:var(--dim)">since '+day(j.exit_rule.since)+'</span><br>'+E(j.exit_rule.text)+'</div>':'')
+      +hardDays(es)
       +strip(es)+es.slice(0,5).map(function(e,i){return card(e,i===0);}).join('')
       +(more?'<details><summary style="cursor:pointer;font-size:11px;color:var(--dim);margin:4px 0 8px">Older days ('+(es.length-5)+')</summary>'+es.slice(5).map(function(e){return card(e,false);}).join('')+'</details>':'')
       +'<div style="font-size:10px;color:var(--dim)">Rules written '+day(j.rules_since)+' — earlier days scored against them for reference. P&L shown, not scored. Faded bars = no ramble.</div>';
