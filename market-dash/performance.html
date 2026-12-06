@@ -69,7 +69,7 @@ table.tr td{padding:7px 8px;border-bottom:1px solid #EFEFEF;white-space:nowrap}
 <div class="vf" id="v-classic" hidden></div>
 <script>
 (function(){
-  var SRC={trades:'my-replay.html?v=20261206b',journal:'notebook.html?v=20261206b',classic:'trading-performance.html?v=20261206b'};
+  var SRC={trades:'replay2.html?v=20261206e',journal:'journal2.html?v=20261206e',classic:'trading-performance.html?v=20261206b'};
   var TT={trades:'My trades',journal:'Trading Journal',classic:'Classic stats'};
   function setView(v){
     if(!SRC[v]&&v!=='perf')v='perf';
@@ -378,7 +378,7 @@ function dayDetail(d){
   var checks=ck&&ck.checks?ck.checks.map(function(c){return '<div class="row" style="gap:8px;align-items:flex-start;font-size:13px"><span style="color:'+(c.ok===true?G:c.ok===false?RD:'var(--dim)')+';font-weight:700;width:14px">'+(c.ok===true?'✓':c.ok===false?'✕':'·')+'</span><span style="flex:1">'+esc(c.rule)+' <span class="sub">'+esc(c.why||'')+'</span></span></div>';}).join(''):'<span class="sub">No rule check for this day.</span>';
   var summ=nt&&nt.summary?'<p style="margin:0;font-size:13px;line-height:20px;color:#262626">'+esc(nt.summary.length>700?nt.summary.slice(0,nt.summary.lastIndexOf(' ',680))+'…':nt.summary)+'</p>':'<span class="sub">No notes for this day.</span>';
   return '<section class="g"><div class="card s7 col" style="gap:10px"><span class="lb">Trades · '+esc(dlabel(d))+'</span><div style="overflow-x:auto"><table class="tr"><thead><tr><th>TIME PT</th><th>CONTRACT</th><th style="text-align:right">P&amp;L</th><th>SIZE</th><th>PAID → SOLD</th><th>HELD</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
-    +'<div class="card s5 col" style="gap:12px"><div class="row" style="justify-content:space-between"><span class="lb">Rules · '+(ck?ck.kept+' of '+ck.of+' kept':'')+'</span>'+(ck?'<span class="n" style="font-weight:700">'+ck.score.toFixed(1)+' / 10</span>':'')+'</div>'+checks+'<div class="col" style="gap:6px;border-top:1px solid var(--line);padding-top:10px"><span class="lb">Notes</span>'+summ+'<a href="notebook.html" class="sub">Open the full journal ›</a></div></div></section>';
+    +'<div class="card s5 col" style="gap:12px"><div class="row" style="justify-content:space-between"><span class="lb">Rules · '+(ck?ck.kept+' of '+ck.of+' kept':'')+'</span>'+(ck?'<span class="n" style="font-weight:700">'+ck.score.toFixed(1)+' / 10</span>':'')+'</div>'+checks+'<div class="col" style="gap:6px;border-top:1px solid var(--line);padding-top:10px"><span class="lb">Notes</span>'+summ+'<a href="journal2.html" class="sub">Open the full journal ›</a></div></div></section>';
 }
 
 function bind(){
