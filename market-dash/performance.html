@@ -9,6 +9,7 @@
 <style>
 :root{--bg:#0B0A08;--card:#13120E;--card2:#1A1813;--line:#2A2720;--line2:#3A362B;--gold:#D9C48A;--cream:#FFF3D1;--mut:#A39B84;--dim:#6F6855;--g:#A8D8B4;--g2:#C9F0D3;--r:#F45A3C;--r2:#FF8A70;--amb:#F5A623}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--cream);font:14px/20px Inter,system-ui,sans-serif;overflow-x:hidden}
 a{color:var(--cream)}a:hover{color:var(--gold)}
 button{font:inherit}
@@ -45,12 +46,49 @@ table.tr{width:100%;border-collapse:collapse;font-size:13px}
 table.tr th{font:600 10px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.08em;color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 table.tr td{padding:7px 8px;border-bottom:1px solid #1F1D16;white-space:nowrap}
 .chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;background:#2A140F;color:var(--r2);border:1px solid #4A2419}
+.vt{display:flex;flex-wrap:wrap;gap:6px;max-width:1360px;margin:0 auto;padding:16px clamp(14px,3vw,32px) 0}
+.vt button{all:unset;cursor:pointer;font:600 12px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;padding:10px 14px;border-radius:8px;color:var(--gold);background:#1C1A12;border:1px solid var(--line2)}
+.vt button[aria-selected=true]{color:#0B0A08;background:var(--gold);border-color:var(--gold)}
+.vt button:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+.vf{max-width:1360px;margin:0 auto;padding:16px clamp(14px,3vw,32px) 40px}
+.vf iframe{width:100%;border:1px solid var(--line);border-radius:12px;display:block;background:#13120E}
 @media (max-width:1100px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
 @media (max-width:640px){.kp{grid-template-columns:minmax(0,1fr);gap:12px}.g{gap:12px}.card{padding:14px}.cal{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.dk{display:none!important}.ph{display:block}.wk{display:none!important}.cell{min-height:50px;padding:4px}.hrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px!important;height:auto!important;row-gap:4px}.hrow>span:first-child{grid-column:1/-1}.strip{gap:4px}}
 </style>
 </head>
 <body>
+<nav class="vt" role="tablist" aria-label="Views">
+<button role="tab" data-view="perf">PERFORMANCE</button>
+<button role="tab" data-view="trades">MY TRADES</button>
+<button role="tab" data-view="journal">JOURNAL</button>
+<button role="tab" data-view="classic">CLASSIC STATS</button>
+</nav>
 <div class="wrap" id="app"><div class="card mut">Loading your trades…</div></div>
+<div class="vf" id="v-trades" hidden></div>
+<div class="vf" id="v-journal" hidden></div>
+<div class="vf" id="v-classic" hidden></div>
+<script>
+(function(){
+  var SRC={trades:'my-replay.html?v=20261206b',journal:'notebook.html?v=20261206b',classic:'trading-performance.html?v=20261206b'};
+  var TT={trades:'My trades',journal:'Trading Journal',classic:'Classic stats'};
+  function setView(v){
+    if(!SRC[v]&&v!=='perf')v='perf';
+    try{localStorage.setItem('tp2:view',v);}catch(e){}
+    document.querySelectorAll('.vt button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.view===v));});
+    document.getElementById('app').hidden=v!=='perf';
+    Object.keys(SRC).forEach(function(k){
+      var w=document.getElementById('v-'+k);w.hidden=k!==v;
+      if(k===v&&!w.firstChild){var f=document.createElement('iframe');f.src=SRC[k];f.title=TT[k];f.id='f-'+k;
+        f.style.height=k==='trades'?'1500px':'calc(100vh - 90px)';if(k==='trades')f.setAttribute('scrolling','no');w.appendChild(f);}
+    });
+    window.scrollTo(0,0);
+  }
+  document.querySelector('.vt').addEventListener('click',function(e){var b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
+  window.addEventListener('message',function(e){var h=e&&e.data&&e.data.myReplayHeight;if(h>200){var f=document.getElementById('f-trades');if(f&&Math.abs(f.offsetHeight-h)>4)f.style.height=(h+4)+'px';}});
+  var v0='perf';try{v0=localStorage.getItem('tp2:view')||'perf';}catch(e){}
+  setView(v0);
+})();
+</script>
 <script src="trading_performance_data.js"></script>
 <script>
 (function(){
