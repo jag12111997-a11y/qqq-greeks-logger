@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* base patterns from performance.html; black + white palette (Dec 6 user request) */
-:root{--bg:#000000;--card:#0E0E0E;--card2:#161616;--line:#262626;--line2:#3A3A3A;--lab:#D4D4D4;--fg:#FFFFFF;--mut:#A3A3A3;--dim:#737373;--g:#4ADE80;--r:#EF4444;--r2:#F87171;--amb:#F5A623;--trail:#E879F9}
+:root{--bg:#FAFAFA;--card:#FFFFFF;--card2:#F4F4F5;--line:#E5E5E5;--line2:#D4D4D4;--lab:#404040;--fg:#0A0A0A;--mut:#525252;--dim:#737373;--g:#15803D;--r:#EF4444;--r2:#DC2626;--amb:#B45309;--trail:#C026D3}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/20px Inter,system-ui,sans-serif;overflow-x:hidden}
@@ -31,16 +31,16 @@ button{font:inherit}
 /* this page */
 .between{justify-content:space-between}
 .btn{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:6px;font:600 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.04em;padding:8px 12px;border-radius:8px;color:var(--lab);background:var(--card2);border:1px solid var(--line2)}
-.btn[aria-pressed=true]{color:#000;background:#fff;border-color:#fff}
+.btn[aria-pressed=true]{color:#FAFAFA;background:#0A0A0A;border-color:#0A0A0A}
 .btn:focus-visible,.tb:focus-visible,.mrow:focus-visible,canvas:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
 .btn .c{color:var(--mut);font-weight:500}
-.btn[aria-pressed=true] .c{color:#404040}
+.btn[aria-pressed=true] .c{color:#C4C4C4}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
 .tb{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;min-width:96px;padding:6px 12px;border-radius:8px;display:flex;flex-direction:column;justify-content:center;gap:1px}
 .tb b{font-size:13px;line-height:17px;font-weight:600;color:var(--fg)}
 .tb small{font:500 11.5px/15px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tb[aria-pressed=true]{background:#fff!important;border-color:#fff!important}.tb[aria-pressed=true] *{color:#000!important}
+.tb[aria-pressed=true]{background:#0A0A0A!important;border-color:#0A0A0A!important}.tb[aria-pressed=true] *{color:#FAFAFA!important}
 .days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .days .tb{min-width:0;min-height:62px;align-items:center;text-align:center;padding:6px 4px}
 .days .empty{border:1px dashed var(--line);border-radius:8px;min-height:62px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:11px}.days .out{min-height:62px}
@@ -55,7 +55,7 @@ button{font:inherit}
 .fact>span:last-child{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stepper{display:flex;gap:6px}
 .ttl{margin:0;font-size:16px;line-height:22px;font-weight:700;color:var(--fg)}
-canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#000;border-radius:8px}
+canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#FAFAFA;border-radius:8px}
 #cv-main{height:440px}
 #cv-opt{height:220px}
 #cv-opt30{height:150px}
@@ -79,7 +79,7 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
 .pips span{width:18px;height:10px;border-radius:3px}
 .mrow{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:40px max-content minmax(36px,1fr) 58px;gap:8px;align-items:center;min-height:44px;padding:4px 8px;border-radius:7px;border-left:3px solid transparent;font-size:13px}
 .mrow:hover{background:var(--card2)}
-.mrow[aria-current=true]{background:#1F1F1F;border-left-color:#fff}
+.mrow[aria-current=true]{background:#EBEBEB;border-left-color:#0A0A0A}
 .mrow .bar{position:relative;height:10px}
 .mrow .bar i{position:absolute;top:0;bottom:0;border-radius:2px}
 .mrow .bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--line2)}
@@ -188,8 +188,8 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
 
   function init(R) {
     var $ = function (id) { return document.getElementById(id); };
-    var G = '#4ADE80', RD = '#EF4444', R2 = '#F87171', AMB = '#F5A623', TRL = '#E879F9', LAB = '#D4D4D4', WHITE = '#FFFFFF', MUT = '#A3A3A3', DIM = '#737373', CARD = '#000000', CARD2 = '#161616';
-    var K = { up: G, down: RD, vwap: '#60A5FA', cw: '#F4A99A', pw: '#7FBFA0', gf: '#A78BFA', yd: '#9CA3AF', trap: WHITE, grid: '#1F1F1F', held: 'rgba(255,255,255,0.07)', va: 'rgba(163,163,163,0.10)' };
+    var G = '#15803D', RD = '#EF4444', R2 = '#DC2626', AMB = '#B45309', TRL = '#C026D3', LAB = '#404040', WHITE = '#0A0A0A', MUT = '#525252', DIM = '#737373', CARD = '#FAFAFA', CARD2 = '#F4F4F5';
+    var K = { up: G, down: RD, vwap: '#2563EB', cw: '#B91C1C', pw: '#0F766E', gf: '#7C3AED', yd: '#6B7280', trap: WHITE, grid: '#EBEBEB', held: 'rgba(0,0,0,0.07)', va: 'rgba(82,82,82,0.10)' };
     var MONO = "'JetBrains Mono',ui-monospace,monospace", SANS = 'Inter,system-ui,sans-serif';
     var money = function (v) { v = Math.round(v || 0); return (v > 0 ? '+$' : v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US'); };
     var cls = function (v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : 'mut'; };
@@ -203,7 +203,7 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
     var wkOf = function (d) { var t = new Date(d + 'T12:00:00Z'), dow = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - dow); return t.toISOString().slice(0, 10); };
     var sumP = function (L) { return L.reduce(function (a, c) { return a + (c.pnl || 0); }, 0); };
     // same tints as the performance calendar
-    function tone(v) { var a = Math.abs(v); if (a < 10) return ['#111111', '#262626', '#A3A3A3']; return v > 0 ? (a > 200 ? ['#0F2E1A', G, '#86EFAC'] : a >= 100 ? ['#0C2414', '#166534', G] : ['#0A1A10', '#14532D', G]) : (a >= 300 ? ['#3B0D0D', RD, '#FCA5A5'] : a >= 100 ? ['#2A0B0B', '#7F1D1D', R2] : ['#1C0A0A', '#5C1A1A', R2]); }
+    function tone(v) { var a = Math.abs(v); if (a < 10) return ['#F5F5F5', '#E5E5E5', '#525252']; return v > 0 ? (a > 200 ? ['#DCFCE7', G, '#15803D'] : a >= 100 ? ['#F0FDF4', '#86EFAC', G] : ['#F0FDF4', '#BBF7D0', G]) : (a >= 300 ? ['#FEE2E2', RD, '#B91C1C'] : a >= 100 ? ['#FEE2E2', '#FCA5A5', R2] : ['#FEF2F2', '#FCA5A5', R2]); }
     var whyTxt = function (c) { return c.why === 'expired' ? 'expired worthless' : c.why === 'sold' ? 'sold' : c.why === 'open' ? 'open' : (c.why || ''); };
 
     var DAYS = R.days, DAILY = (R.daily || []).slice();
@@ -215,12 +215,12 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
     var CHRON = C.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.m - b.m || a._i - b._i; });
 
     // ---- his 9 lines, rebuilt from each morning's seed (the EMA after the 3 prior sessions) — same as my-replay.html ----
-    var LINES = [[8, '#7CFF6B'], [14, '#4FD44A'], [35, '#2E9B3A'], [52, '#F5E663'], [80, '#C9B840'], [120, '#FF9A3C'], [250, '#FF8A80'], [304, '#FF4D4D'], [400, '#B23A36']];
+    var LINES = [[8, '#16A34A'], [14, '#15803D'], [35, '#15803D'], [52, '#CA8A04'], [80, '#A16207'], [120, '#EA580C'], [250, '#DC2626'], [304, '#DC2626'], [400, '#DC2626']];
     function linesOf(D) { if (D.L) return D.L; D.L = {}; LINES.forEach(function (q) { var n = q[0], a = 2 / (n + 1), e = D.seed && D.seed[n] != null ? D.seed[n] : null;
       D.L[n] = D.candles.map(function (k) { e = e === null ? k[3] : a * k[3] + (1 - a) * e; return e; }); }); return D.L; }
     var LT = { core: true, g: false, y: false, o: false, r: false, va: true, gex: true };
     try { var sv = JSON.parse(localStorage.getItem('rp-lines') || 'null'); if (sv) Object.keys(LT).forEach(function (k) { if (typeof sv[k] === 'boolean') LT[k] = sv[k]; }); } catch (e) {}
-    var LCH = [['core', 'Green 8 + red 304', '#7CFF6B'], ['g', 'Green 14 / 35', '#4FD44A'], ['y', 'Yellow 52 / 80', '#F5E663'], ['o', 'Orange 120', '#FF9A3C'], ['r', 'Red 250 / 400', '#FF8A80'], ['va', 'Value area', '#A3A3A3'], ['gex', 'GEX walls', K.cw]];
+    var LCH = [['core', 'Green 8 + red 304', '#16A34A'], ['g', 'Green 14 / 35', '#15803D'], ['y', 'Yellow 52 / 80', '#CA8A04'], ['o', 'Orange 120', '#EA580C'], ['r', 'Red 250 / 400', '#DC2626'], ['va', 'Value area', '#525252'], ['gex', 'GEX walls', K.cw]];
     var lineOn = function (n) { return n === 8 || n === 304 ? LT.core : n === 14 || n === 35 ? LT.g : n === 52 || n === 80 ? LT.y : n === 120 ? LT.o : LT.r; };
 
     // yesterday green / red = yesterday's close vs the close the day before (the v9.2 card's rule). my_replay.js has no colour field,
@@ -345,7 +345,7 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
         var bw = Math.max(1, cw * 0.62), y1 = Y(Math.max(k[0], k[3])), y2 = Y(Math.min(k[0], k[3])); g.fillRect(X(i2) - bw / 2, y1, bw, Math.max(1, y2 - y1));
         g.globalAlpha = 0.45; var vhh = k[4] / vmax * vh; g.fillRect(X(i2) - bw / 2, vTop + vh - vhh, bw, vhh); g.globalAlpha = 1;
       }
-      g.strokeStyle = '#262626'; g.beginPath(); g.moveTo(padL, vTop - 6); g.lineTo(w - padR, vTop - 6); g.stroke();
+      g.strokeStyle = '#E5E5E5'; g.beginPath(); g.moveTo(padL, vTop - 6); g.lineTo(w - padR, vTop - 6); g.stroke();
       g.fillStyle = MUT; g.font = AXF; g.fillText('VOLUME', padL + 2, vTop + 8);
       var px = function (m) { var j = Math.max(0, Math.min(n - 1, Math.floor(m))); return D.candles[j][3]; };
       // other trades that morning: rings coloured by result
@@ -368,7 +368,7 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
         g.fillStyle = CARD; g.beginPath(); up ? (g.moveTo(x, y - 10), g.lineTo(x - 9, y + 7), g.lineTo(x + 9, y + 7)) : (g.moveTo(x, y + 10), g.lineTo(x - 9, y - 7), g.lineTo(x + 9, y - 7)); g.closePath(); g.fill();
         g.fillStyle = col; g.beginPath(); up ? (g.moveTo(x, y - 7), g.lineTo(x - 6, y + 5), g.lineTo(x + 6, y + 5)) : (g.moveTo(x, y + 7), g.lineTo(x - 6, y - 5), g.lineTo(x + 6, y - 5)); g.closePath(); g.fill();
         g.font = '700 11px ' + SANS; var tw = g.measureText(txt).width, tx = Math.max(padL, Math.min(x + 6, w - padR - tw - 4)), ty = top + 13 + row * 16;
-        g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(tx - 3, ty - 11, tw + 6, 15); g.fillStyle = col; g.fillText(txt, tx, ty);
+        g.fillStyle = 'rgba(255,255,255,0.94)'; g.fillRect(tx - 3, ty - 11, tw + 6, 15); g.fillStyle = col; g.fillText(txt, tx, ty);
       };
       // right-hand labels
       labels.sort(function (p, q) { return p[0] - q[0]; }); var prevY = -99; g.font = LBF;
@@ -378,7 +378,7 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
       tri(c.m, true, WHITE, 'BUY ' + c.ct + '× ' + (c.side === 'call' ? 'C' : 'P') + c.strike + ' @ ' + q2(c.paid) + ' · ' + pt(c.m), 0);
       if (c.why !== 'open' && c.exit_m != null && c.exit_m <= z + 1) tri(Math.min(c.exit_m, n - 1), false, c.pnl > 0 ? G : R2, 'SELL · ' + whyTxt(c) + ' · ' + pt(c.exit_m) + ' · ' + money(c.pnl), 1);
       // crosshair for the readout
-      if (hoverM != null && hoverM >= a && hoverM <= z) { g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(hoverM), top); g.lineTo(X(hoverM), vTop + vh); g.stroke();
+      if (hoverM != null && hoverM >= a && hoverM <= z) { g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(hoverM), top); g.lineTo(X(hoverM), vTop + vh); g.stroke();
         g.fillStyle = WHITE; g.beginPath(); g.arc(X(hoverM), Y(D.candles[hoverM][3]), 3, 0, 7); g.fill(); }
       cv._map = { a: a, z: z, padL: padL, cw: cw };
       if (!(D.levels && D.levels.gamma_flip && D.levels.gamma_flip.some(function (x) { return x != null; })) && LT.gex) notes.push('No gamma flip was logged this morning.');
@@ -398,10 +398,10 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
     $('lchips').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; LT[b.dataset.k] = !LT[b.dataset.k]; b.setAttribute('aria-pressed', String(LT[b.dataset.k])); try { localStorage.setItem('rp-lines', JSON.stringify(LT)); } catch (er) {} drawMain(); });
     $('legend').innerHTML = [
       '<span><span class="sw" style="border-color:' + K.vwap + '"></span>VWAP</span>',
-      '<span class="lw">Your lines: <b style="color:#7CFF6B">green</b> 8/14/35 · <b style="color:#F5E663">yellow</b> 52/80 · <b style="color:#FF9A3C">orange</b> 120 · <b style="color:#FF8A80">red</b> 250/304/400</span>',
+      '<span class="lw">Your lines: <b style="color:#16A34A">green</b> 8/14/35 · <b style="color:#CA8A04">yellow</b> 52/80 · <b style="color:#EA580C">orange</b> 120 · <b style="color:#DC2626">red</b> 250/304/400</span>',
       '<span><span class="sw" style="border-color:' + K.cw + '"></span>Call wall</span>', '<span><span class="sw" style="border-color:' + K.pw + '"></span>Put wall</span>', '<span><span class="sw" style="border-color:' + K.gf + '"></span>Gamma flip</span>',
       '<span><span class="sw" style="border-color:' + K.yd + ';border-top-style:dashed"></span>Yesterday high / low / close</span>', '<span><span class="sw" style="border-color:' + WHITE + ';border-top-style:dashed"></span>Trap line</span>',
-      '<span><span class="dotk" style="background:' + K.va + ';border:1px solid #3A3A3A;border-radius:2px"></span>Yesterday\'s value area</span>', '<span><span class="dotk" style="background:rgba(255,255,255,0.2);border-radius:2px"></span>While you held</span>',
+      '<span><span class="dotk" style="background:' + K.va + ';border:1px solid #D4D4D4;border-radius:2px"></span>Yesterday\'s value area</span>', '<span><span class="dotk" style="background:rgba(0,0,0,0.2);border-radius:2px"></span>While you held</span>',
       '<span style="color:' + WHITE + '">▲ your buy</span>', '<span>▼ your sell</span>', '<span><span class="dotk" style="border:2px solid ' + G + '"></span>your other trades that morning</span>',
       '<span class="lw" style="color:' + TRL + '">◆ trail on · ▽ trail sell · - - 3-min break line (+$0.30 trail)</span>'].join('');
 
@@ -428,7 +428,7 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
       if (pts.length) {
         g.strokeStyle = MUT; g.globalAlpha = 0.6; g.lineWidth = 1; g.beginPath(); pts.forEach(function (o, i) { i ? g.lineTo(X(o[0]), Y(o[2])) : g.moveTo(X(o[0]), Y(o[2])); }); g.stroke(); g.globalAlpha = 1;
         g.strokeStyle = WHITE; g.lineWidth = 2; g.beginPath(); pts.forEach(function (o, i) { i ? g.lineTo(X(o[0]), Y(o[1])) : g.moveTo(X(o[0]), Y(o[1])); }); g.stroke();
-        [[3, '#FF4D4D', 'EMA 11'], [4, '#3fd3ff', 'EMA 18']].forEach(function (q) { var P2 = pts.filter(function (o) { return o[q[0]] != null && o[q[0]] >= lo && o[q[0]] <= hi; }); if (!P2.length) return;
+        [[3, '#DC2626', 'EMA 11'], [4, '#0891B2', 'EMA 18']].forEach(function (q) { var P2 = pts.filter(function (o) { return o[q[0]] != null && o[q[0]] >= lo && o[q[0]] <= hi; }); if (!P2.length) return;
           g.strokeStyle = q[1]; g.lineWidth = 1.2; g.setLineDash([3, 2]); g.beginPath(); P2.forEach(function (o, i) { i ? g.lineTo(X(o[0]), Y(o[q[0]])) : g.moveTo(X(o[0]), Y(o[q[0]])); }); g.stroke(); g.setLineDash([]);
           g.fillStyle = q[1]; g.font = '600 10px ' + SANS; var lp = P2[P2.length - 1]; g.fillText(q[2], Math.min(X(lp[0]) + 3, w - padR - 38), Y(lp[q[0]]) - 3); g.font = '500 10.5px ' + MONO; });
       }
@@ -436,10 +436,10 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
       dot(c.m, entry, WHITE); if (c.why !== 'open' && sold != null && c.exit_m != null) dot(Math.min(c.exit_m, z), sold, c.pnl > 0 ? G : R2);
       if (c.trail && c.trail.out != null && c.trail.px != null && c.trail.px >= lo && c.trail.px <= hi) { g.strokeStyle = TRL; g.lineWidth = 2.5; g.beginPath(); g.arc(X(c.trail.out), Y(c.trail.px), 6, 0, 7); g.stroke();
         g.fillStyle = TRL; g.font = '600 10px ' + SANS; g.fillText('trail ' + q2(c.trail.px), Math.min(X(c.trail.out) + 8, w - padR - 50), Y(c.trail.px) - 8); g.font = '500 10.5px ' + MONO; }
-      if (optHover != null && optHover >= a && optHover <= z) { g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(optHover), top); g.lineTo(X(optHover), h - bot); g.stroke(); }
+      if (optHover != null && optHover >= a && optHover <= z) { g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(optHover), top); g.lineTo(X(optHover), h - bot); g.stroke(); }
       optMap = { a: a, z: z, padL: padL, pw: w - padL - padR };
       var QN = c.qsrc === 'bars' ? ' The logger’s quotes froze for this strike, so this line is Alpaca’s real 1-min TRADE prices (no bid/ask; minutes with no trade are gaps).' : c.qsrc === 'frozen' ? ' The logger’s quotes froze for this strike (same bid/ask while QQQ moved), so those minutes are hidden instead of drawing a fake line. Real trade prices are being backfilled.' : '';
-      $('opt-n').innerHTML = (pts.length ? '<span style="color:' + WHITE + '">— mid</span> · <span>— bid</span> · <span style="color:#FF4D4D">- - option EMA 11</span> · <span style="color:#3fd3ff">- - EMA 18</span>. Best bid while you held <b class="n ' + cls(P.best) + '">' + sq2(P.best) + '</b> · worst <b class="n ' + cls(P.worst) + '">' + sq2(P.worst) + '</b> a contract vs what you paid.' : 'No usable quotes for this strike.') + (QN ? '<br><span style="color:' + AMB + '">Data note:</span>' + esc(QN) : '');
+      $('opt-n').innerHTML = (pts.length ? '<span style="color:' + WHITE + '">— mid</span> · <span>— bid</span> · <span style="color:#DC2626">- - option EMA 11</span> · <span style="color:#0891B2">- - EMA 18</span>. Best bid while you held <b class="n ' + cls(P.best) + '">' + sq2(P.best) + '</b> · worst <b class="n ' + cls(P.worst) + '">' + sq2(P.worst) + '</b> a contract vs what you paid.' : 'No usable quotes for this strike.') + (QN ? '<br><span style="color:' + AMB + '">Data note:</span>' + esc(QN) : '');
       if (optHover == null) readOpt(null);
       drawOpt30(c);
     }
@@ -448,7 +448,7 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
       if (m == null || !optPts.length) { el.innerHTML = '<span class="sub">' + (optPts.length ? 'Tap or drag the price chart to read a minute.' : 'No quotes to read.') + '</span>'; return; }
       var best = null; optPts.forEach(function (o) { if (best == null || Math.abs(o[0] - m) < Math.abs(best[0] - m)) best = o; });
       var o = best, d = o[1] - c.paid;
-      el.innerHTML = '<div class="top"><span><b>' + pt(o[0]) + ' PT</b></span><span><i>MID</i><b>' + q2(o[1]) + '</b></span><span><i>BID</i>' + q2(o[2]) + '</span><span><i>EMA 11</i><span style="color:#FF4D4D">' + q2(o[3]) + '</span></span><span><i>EMA 18</i><span style="color:#3fd3ff">' + q2(o[4]) + '</span></span><span><i>VS PAID</i><b class="' + cls(d) + '">' + sq2(d) + '</b></span></div>';
+      el.innerHTML = '<div class="top"><span><b>' + pt(o[0]) + ' PT</b></span><span><i>MID</i><b>' + q2(o[1]) + '</b></span><span><i>BID</i>' + q2(o[2]) + '</span><span><i>EMA 11</i><span style="color:#DC2626">' + q2(o[3]) + '</span></span><span><i>EMA 18</i><span style="color:#0891B2">' + q2(o[4]) + '</span></span><span><i>VS PAID</i><b class="' + cls(d) + '">' + sq2(d) + '</b></span></div>';
     }
     hookPick($('cv-opt'), function (x) { if (!optMap) return; var m = Math.round(optMap.a + (x - optMap.padL) / optMap.pw * (optMap.z - optMap.a)); m = Math.max(optMap.a, Math.min(optMap.z, m)); if (m === optHover) return; optHover = m; drawOpt(); readOpt(m); },
       function (d) { if (!optMap) return; optHover = Math.max(optMap.a, Math.min(optMap.z, (optHover == null ? Math.floor(sel.card.m) : optHover) + d)); drawOpt(); readOpt(optHover); });
@@ -585,10 +585,10 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
       $('sum-trail').innerHTML = '<span class="lb" style="color:' + TRL + '">+$0.30 trail vs you · same entries</span>'
         + '<div class="col" style="gap:4px"><span class="big n ' + cls(tp - yp) + '">' + money(tp - yp) + '</span><span class="sub">' + (tp - yp >= 0 ? 'more with the trail' : 'less with the trail') + ' on the ' + T3.length + ' trades that have prices</span></div>'
         + '<div class="col" style="gap:8px">' + bar('You', yp, WHITE) + bar('Trail', tp, TRL) + '</div>'
-        + '<div class="col" style="gap:6px"><div class="split" role="img" aria-label="Trail better on ' + better + ', you better on ' + worse + ', same on ' + same + '"><span style="width:' + pc(better) + '%;background:' + TRL + '"></span><span style="width:' + pc(same) + '%;background:#3A3A3A"></span><span style="width:' + pc(worse) + '%;background:' + WHITE + '"></span></div>'
+        + '<div class="col" style="gap:6px"><div class="split" role="img" aria-label="Trail better on ' + better + ', you better on ' + worse + ', same on ' + same + '"><span style="width:' + pc(better) + '%;background:' + TRL + '"></span><span style="width:' + pc(same) + '%;background:#D4D4D4"></span><span style="width:' + pc(worse) + '%;background:' + WHITE + '"></span></div>'
         + '<span class="sub"><b style="color:' + TRL + '">trail better on ' + better + '</b> · same on ' + same + ' · <b style="color:' + WHITE + '">you better on ' + worse + '</b></span></div>'
         + (function () { var dif = T3.map(function (q) { return q.trail.pnl - q.pnl; }).sort(function (a, b) { return b - a; }), top = dif.slice(0, 10).reduce(function (a, v) { return a + v; }, 0), rest = (tp - yp) - top;
-            return '<p class="sub" style="margin:0;color:#E5E5E5"><b style="color:#F5A623">Read this before trusting it:</b> the trail usually does a little worse than you, but wins big on a few runners. Its 10 best trades alone add <b class="n">' + money(top) + '</b>. Without those 10, the trail is <b class="n">' + money(rest) + '</b> vs your exits. Several of them are different entries that hit the same trail exit on the same morning.</p>'; })();
+            return '<p class="sub" style="margin:0;color:#262626"><b style="color:#B45309">Read this before trusting it:</b> the trail usually does a little worse than you, but wins big on a few runners. Its 10 best trades alone add <b class="n">' + money(top) + '</b>. Without those 10, the trail is <b class="n">' + money(rest) + '</b> vs your exits. Several of them are different entries that hit the same trail exit on the same morning.</p>'; })();
       // worst drawdown by morning
       var eq = 0, pk = 0, pkD = null, dd = 0, ddA = null, ddB = null, series = [0], curPkD = null;
       DAILY.forEach(function (d) { eq += (d.card || 0) + (d.opt || 0); series.push(eq); if (eq > pk) { pk = eq; curPkD = d.date; } if (pk - eq > dd) { dd = pk - eq; ddA = curPkD; ddB = d.date; } });
@@ -597,8 +597,8 @@ canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#
       var iA = ddA ? DAILY.findIndex(function (d) { return d.date === ddA; }) + 1 : 0, iB = ddB ? DAILY.findIndex(function (d) { return d.date === ddB; }) + 1 : 0;
       var path = series.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
       var svg = '<svg viewBox="0 0 400 120" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="Running total by morning; worst drawdown ' + money(-dd) + '">'
-        + (ddB ? '<rect x="' + X(iA).toFixed(1) + '" y="0" width="' + Math.max(2, X(iB) - X(iA)).toFixed(1) + '" height="120" fill="' + RD + '" fill-opacity=".12"/><line x1="0" x2="400" y1="' + Y(series[iA]).toFixed(1) + '" y2="' + Y(series[iA]).toFixed(1) + '" stroke="#D4D4D4" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>' : '')
-        + '<line x1="0" x2="400" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#3A3A3A" vector-effect="non-scaling-stroke"/><path d="' + path + '" fill="none" stroke="' + G + '" stroke-width="2" vector-effect="non-scaling-stroke"/>'
+        + (ddB ? '<rect x="' + X(iA).toFixed(1) + '" y="0" width="' + Math.max(2, X(iB) - X(iA)).toFixed(1) + '" height="120" fill="' + RD + '" fill-opacity=".12"/><line x1="0" x2="400" y1="' + Y(series[iA]).toFixed(1) + '" y2="' + Y(series[iA]).toFixed(1) + '" stroke="#404040" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>' : '')
+        + '<line x1="0" x2="400" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#D4D4D4" vector-effect="non-scaling-stroke"/><path d="' + path + '" fill="none" stroke="' + G + '" stroke-width="2" vector-effect="non-scaling-stroke"/>'
         + (ddB ? '<path d="' + series.slice(iA, iB + 1).map(function (v, k) { return (k ? 'L' : 'M') + X(iA + k).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ') + '" fill="none" stroke="' + RD + '" stroke-width="2.5" vector-effect="non-scaling-stroke"/>' : '') + '</svg>';
       $('sum-dd').innerHTML = '<span class="lb">Worst drawdown · by morning</span><div class="col" style="gap:4px"><span class="big n neg">' + money(-dd) + '</span><span class="sub">' + (ddB ? 'from your high on ' + mmdd(ddA) + ' to the low on ' + mmdd(ddB) : 'no drawdown yet') + ' · running total now <b class="n ' + cls(eq) + '">' + money(eq) + '</b></span></div>' + svg
         + '<div class="row between sub n" style="font-size:11px"><span>' + mmdd(DAILY[0].date) + '</span><span><span style="color:' + RD + '">━</span> the drop · <span style="color:' + LAB + '">- - -</span> the high before it</span><span>' + mmdd(DAILY[DAILY.length - 1].date) + '</span></div>'
