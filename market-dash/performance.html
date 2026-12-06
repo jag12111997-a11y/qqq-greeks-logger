@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0B0A08;--card:#13120E;--card2:#1A1813;--line:#2A2720;--line2:#3A362B;--gold:#D9C48A;--cream:#FFF3D1;--mut:#A39B84;--dim:#6F6855;--g:#A8D8B4;--g2:#C9F0D3;--r:#F45A3C;--r2:#FF8A70;--amb:#F5A623}
+:root{--bg:#000000;--card:#0E0E0E;--card2:#161616;--line:#262626;--line2:#3A3A3A;--gold:#D4D4D4;--cream:#FFFFFF;--mut:#A3A3A3;--dim:#8A8A8A;--g:#4ADE80;--g2:#BBF7D0;--r:#EF4444;--r2:#F87171;--amb:#F5A623}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--cream);font:14px/20px Inter,system-ui,sans-serif;overflow-x:hidden}
@@ -23,8 +23,8 @@ button{font:inherit}
 .sub{font-size:12px;color:var(--mut)}
 .col{display:flex;flex-direction:column}
 .row{display:flex;align-items:center}
-.btn{all:unset;cursor:pointer;font:600 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.04em;padding:9px 12px;border-radius:7px;color:var(--gold);background:#1C1A12;border:1px solid var(--line2)}
-.btn[aria-pressed=true]{color:var(--g);background:#15241A;border-color:#5E8F6B}
+.btn{all:unset;cursor:pointer;font:600 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.04em;padding:9px 12px;border-radius:7px;color:var(--gold);background:#161616;border:1px solid var(--line2)}
+.btn[aria-pressed=true]{color:#000;background:#FFFFFF;border-color:#FFFFFF}
 .btn:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
 .nav{width:36px;height:36px;padding:0;display:grid;place-items:center}
 .kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -39,19 +39,19 @@ button{font:inherit}
 .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .fp{display:grid;grid-template-columns:76px minmax(0,1fr) 64px;gap:10px;align-items:center}
 .fpl{position:sticky;left:0;background:var(--card);z-index:2;font-size:12px;font-weight:600;padding:10px 0;cursor:pointer;all:unset;position:sticky;left:0;background:var(--card);font-size:12px;font-weight:600;cursor:pointer;padding:10px 0}
-.lane{position:relative;height:38px;border-bottom:1px solid #1F1D16}
+.lane{position:relative;height:38px;border-bottom:1px solid #1A1A1A}
 .dot{position:absolute;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px var(--card)}
 .ph{display:none}
 table.tr{width:100%;border-collapse:collapse;font-size:13px}
 table.tr th{font:600 10px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.08em;color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-table.tr td{padding:7px 8px;border-bottom:1px solid #1F1D16;white-space:nowrap}
-.chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;background:#2A140F;color:var(--r2);border:1px solid #4A2419}
+table.tr td{padding:7px 8px;border-bottom:1px solid #1A1A1A;white-space:nowrap}
+.chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;background:#2A1010;color:var(--r2);border:1px solid #4A1D1D}
 .vt{display:flex;flex-wrap:wrap;gap:6px;max-width:1360px;margin:0 auto;padding:16px clamp(14px,3vw,32px) 0}
-.vt button{all:unset;cursor:pointer;font:600 12px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;padding:10px 14px;border-radius:8px;color:var(--gold);background:#1C1A12;border:1px solid var(--line2)}
-.vt button[aria-selected=true]{color:#0B0A08;background:var(--gold);border-color:var(--gold)}
+.vt button{all:unset;cursor:pointer;font:600 12px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;padding:10px 14px;border-radius:8px;color:var(--gold);background:#161616;border:1px solid var(--line2)}
+.vt button[aria-selected=true]{color:#000;background:#FFFFFF;border-color:#FFFFFF}
 .vt button:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
 .vf{max-width:1360px;margin:0 auto;padding:16px clamp(14px,3vw,32px) 40px}
-.vf iframe{width:100%;border:1px solid var(--line);border-radius:12px;display:block;background:#13120E}
+.vf iframe{width:100%;border:1px solid var(--line);border-radius:12px;display:block;background:#0E0E0E}
 @media (max-width:1100px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
 @media (max-width:640px){.kp{grid-template-columns:minmax(0,1fr);gap:12px}.g{gap:12px}.card{padding:14px}.cal{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.dk{display:none!important}.ph{display:block}.wk{display:none!important}.cell{min-height:50px;padding:4px}.hrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px!important;height:auto!important;row-gap:4px}.hrow>span:first-child{grid-column:1/-1}.strip{gap:4px}}
 </style>
@@ -93,7 +93,7 @@ table.tr td{padding:7px 8px;border-bottom:1px solid #1F1D16;white-space:nowrap}
 <script>
 (function(){
 var RB=['#7b6cff','#5b8cff','#38b6ff','#2ed3c6','#3ddc84','#a3e048','#f4d03f','#f5a623','#ff7a3d','#ff4d6d'];
-var G='#A8D8B4',RD='#F45A3C',OFF='#2A2720';
+var G='#4ADE80',RD='#EF4444',OFF='#262626';
 var D={},S={range:'month',anchor:null};
 try{var sv=JSON.parse(localStorage.getItem('tp2:state')||'null');if(sv&&['day','week','month','all'].indexOf(sv.range)>=0)S=sv;}catch(e){}
 function save(){try{localStorage.setItem('tp2:state',JSON.stringify(S));}catch(e){}}
@@ -200,7 +200,7 @@ function alerts(){
   if(a.sizeup[0])items.push('<span><span style="color:'+RD+'">●</span> Size-up right after a loss: '+a.sizeup[1]+' win'+(a.sizeup[1]===1?'':'s')+' in '+a.sizeup[0]+'</span>');
   D.alerts.forEach(function(x){items.push('<span><span style="color:'+(x.level==='critical'?RD:'#F5A623')+'">●</span> '+esc(x.text)+'</span>');});
   if(!items.length)return '';
-  return '<div class="row" style="flex-wrap:wrap;gap:8px 18px;background:#241A0B;border:1px solid #4D3812;border-radius:10px;padding:10px 16px;font-size:13px"><span class="lb" style="color:#F5A623;font-weight:700">⚠ Right now</span>'+items.join('')+'</div>';
+  return '<div class="row" style="flex-wrap:wrap;gap:8px 18px;background:#141414;border:1px solid #F5A623;border-radius:10px;padding:10px 16px;font-size:13px"><span class="lb" style="color:#F5A623;font-weight:700">⚠ Right now</span>'+items.join('')+'</div>';
 }
 
 function spark(vals,mark){
@@ -208,7 +208,7 @@ function spark(vals,mark){
   var Y=function(v){return 86-(v-lo)/(hi-lo)*80;},X=function(i){return n<2?200:i*400/(n-1);};
   var p=vals.map(function(v,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);}).join(' ');
   var s='<svg viewBox="0 0 400 90" preserveAspectRatio="none" style="width:100%;height:96px;display:block" aria-hidden="true"><defs><linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+G+'" stop-opacity=".35"/><stop offset="1" stop-color="'+G+'" stop-opacity="0"/></linearGradient></defs>';
-  s+='<line x1="0" x2="400" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#3A362B" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>';
+  s+='<line x1="0" x2="400" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#3A3A3A" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>';
   s+='<path d="'+p+' L'+X(n-1)+' 90 L0 90 Z" fill="url(#mt)"/><path d="'+p+'" fill="none" stroke="'+G+'" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
   var m='';if(mark!=null){var mx=X(mark.i)/4,my=Y(vals[mark.i])/90*100;m='<div style="position:absolute;left:'+mx+'%;top:'+my+'%;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:'+RD+';box-shadow:0 0 0 3px var(--card)"></div><span class="n" style="position:absolute;left:'+Math.min(85,mx)+'%;top:'+my+'%;transform:translate(-50%,10px);font-size:11px;font-weight:600;color:var(--r2)">'+esc(mark.t)+'</span>';}
   return '<div style="position:relative">'+s+m+'</div>';
@@ -232,21 +232,21 @@ function hero(st){
     var net=st.net,p=Math.max(0,(net-300)/3),sc=Math.max(1000,Math.ceil(net/250)*250),P=function(v){return Math.max(0,Math.min(100,v/sc*100));};
     pay='<div class="col" style="gap:6px;border-top:1px solid var(--line);padding-top:12px"><div class="row" style="flex-wrap:wrap;justify-content:space-between;gap:4px"><span class="lb">Paycheck rule</span><span class="sub">⅓ of what\'s above the $300 cushion</span></div>';
     pay+='<div style="position:relative;height:18px;font-size:12px">'+(p>0?'<span class="n" style="position:absolute;left:'+P(net-p/2)+'%;transform:translateX(-50%);font-weight:700;color:var(--gold)">PAY '+money(p).replace('+','')+'</span>':'<span class="sub">No paycheck yet: '+money(Math.max(0,300-net)).replace('+','')+' to the cushion</span>')+'</div>';
-    pay+='<div style="position:relative;height:16px;border-radius:5px;background:#1C1A12;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:'+P(300)+'%;background:repeating-linear-gradient(135deg,#2E2A1D 0 4px,#1C1A12 4px 8px)"></div>';
-    if(net>300)pay+='<div style="position:absolute;left:'+P(300)+'%;top:0;bottom:0;width:'+(P(net-p)-P(300))+'%;background:#5E8F6B"></div><div style="position:absolute;left:'+P(net-p)+'%;top:0;bottom:0;width:'+(P(net)-P(net-p))+'%;background:var(--gold)"></div>';
-    else if(net>0)pay+='<div style="position:absolute;left:0;top:5px;height:6px;width:'+P(net)+'%;background:#5E8F6B;border-radius:3px"></div>';
+    pay+='<div style="position:relative;height:16px;border-radius:5px;background:#161616;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:'+P(300)+'%;background:repeating-linear-gradient(135deg,#2A2A2A 0 4px,#161616 4px 8px)"></div>';
+    if(net>300)pay+='<div style="position:absolute;left:'+P(300)+'%;top:0;bottom:0;width:'+(P(net-p)-P(300))+'%;background:#166534"></div><div style="position:absolute;left:'+P(net-p)+'%;top:0;bottom:0;width:'+(P(net)-P(net-p))+'%;background:var(--gold)"></div>';
+    else if(net>0)pay+='<div style="position:absolute;left:0;top:5px;height:6px;width:'+P(net)+'%;background:#166534;border-radius:3px"></div>';
     pay+='<div style="position:absolute;left:'+P(600)+'%;top:0;bottom:0;width:2px;background:var(--cream)"></div></div>';
     pay+='<div class="n sub" style="position:relative;height:16px;font-size:11px"><span style="position:absolute;left:0">$0</span><span style="position:absolute;left:'+P(300)+'%;transform:translateX(-50%)">$300 cushion</span><span style="position:absolute;left:'+P(600)+'%;transform:translateX(-50%);color:var(--cream)">$600 goal</span><span style="position:absolute;right:0">$'+(sc>=1000?(sc/1000)+'k':sc)+'</span></div></div>';
   }
-  return '<div class="card s5 col" style="gap:14px"><span class="lb">'+esc(lab)+'</span><div class="row" style="flex-wrap:wrap;gap:8px 14px"><span class="n" style="font-size:60px;line-height:60px;font-weight:800;letter-spacing:-.03em;color:'+(st.net>=0?G:'var(--r2)')+'">'+money(st.net)+'</span>'+(chip?'<span class="lb" style="padding:4px 10px;border-radius:999px;background:#15241A;color:var(--g);border:1px solid #2F5C3E">'+esc(chip)+'</span>':'')+'</div>'
+  return '<div class="card s5 col" style="gap:14px"><span class="lb">'+esc(lab)+'</span><div class="row" style="flex-wrap:wrap;gap:8px 14px"><span class="n" style="font-size:60px;line-height:60px;font-weight:800;letter-spacing:-.03em;color:'+(st.net>=0?G:'var(--r2)')+'">'+money(st.net)+'</span>'+(chip?'<span class="lb" style="padding:4px 10px;border-radius:999px;background:#0F2A1A;color:var(--g);border:1px solid #166534">'+esc(chip)+'</span>':'')+'</div>'
     +'<span class="sub">'+st.tr.length+' trades · '+st.days.length+' day'+(st.days.length===1?'':'s')+(S.range==='day'?' · running total by exit':'')+'</span>'+spark(vals,mark)+pay+'</div>';
 }
 
 function tiles(st){
   var nd=st.dp.length,sz=nd<=25?11:6,gc=nd<=25?Math.min(5,nd||1):Math.max(10,Math.ceil(nd/6));
-  var sq=st.dp.map(function(v){return '<span style="width:'+sz+'px;height:'+sz+'px;border-radius:2px;background:'+(v>0?G:v<0?RD:'#3A362B')+'"></span>';}).join('');
+  var sq=st.dp.map(function(v){return '<span style="width:'+sz+'px;height:'+sz+'px;border-radius:2px;background:'+(v>0?G:v<0?RD:'#3A3A3A')+'"></span>';}).join('');
   var s=st.score,meter=RB.map(function(c,i){var f=s==null?0:Math.max(0,Math.min(1,s-i));return '<span style="flex:1;height:'+(14+i*4.6)+'px;border-radius:2px;background:'+(f>=1?c:f>0?'linear-gradient(90deg,'+c+' '+Math.round(f*100)+'%,'+OFF+' '+Math.round(f*100)+'%)':OFF)+'"></span>';}).join('');
-  var wr=st.tr.length?st.wins/st.tr.length*100:0,wf='';for(var i=0;i<100;i++)wf+='<span style="width:5px;height:5px;border-radius:50%;background:'+(i<Math.round(wr)?G:'#4A2419')+'"></span>';
+  var wr=st.tr.length?st.wins/st.tr.length*100:0,wf='';for(var i=0;i<100;i++)wf+='<span style="width:5px;height:5px;border-radius:50%;background:'+(i<Math.round(wr)?G:'#4A1D1D')+'"></span>';
   var ratio=st.avgL?st.avgW/-st.avgL:0,hW=st.avgW>=-st.avgL?56:Math.round(56*st.avgW/-st.avgL),hL=st.avgW>=-st.avgL?Math.round(56*-st.avgL/(st.avgW||1)):56;
   var t='<div class="kp s7">';
   t+='<div class="card tile"><div class="col" style="gap:4px;min-width:0"><span class="lb">Green days</span><span class="n big">'+st.green+'<span class="mut" style="font-size:18px"> / '+st.days.length+'</span></span><span class="n sub">'+(st.days.length?Math.round(st.green/st.days.length*100):0)+'% of days green</span></div><div class="pic"><div style="display:grid;grid-template-columns:repeat('+gc+','+sz+'px);gap:'+(sz>6?3:2)+'px" role="img" aria-label="'+st.green+' green days of '+st.days.length+'">'+sq+'</div></div></div>';
@@ -256,13 +256,13 @@ function tiles(st){
   return t+'</div>';
 }
 
-function tone(v){var a=Math.abs(v);if(a<10)return['#17150F','#2A2720','#A39B84'];return v>0?(a>200?['#20402B',G,'#C9F0D3']:a>=100?['#1A3022','#2F5C3E',G]:['#14231A','#24402D',G]):(a>=300?['#4D1F15',RD,'#FF8A70']:a>=100?['#3A1A12','#7A3522','#FF8A70']:['#26140F','#4A2419','#FF8A70']);}
+function tone(v){var a=Math.abs(v);if(a<10)return['#111111','#262626','#A3A3A3'];return v>0?(a>200?['#14532D',G,'#BBF7D0']:a>=100?['#123020','#166534',G]:['#0D1F14','#1C3A27',G]):(a>=300?['#450A0A',RD,'#F87171']:a>=100?['#2E1212','#7F1D1D','#F87171']:['#1F0F0F','#4A1D1D','#F87171']);}
 function dayCell(d){
   var e=D.eq[d],v=e.pnl,t=tone(v),s=D.score[d],edge=s!=null?RB[Math.max(0,Math.min(9,Math.round(s)-1))]:'transparent',dd=dt(d),hard=v<=D.hardMin;
   return '<button class="cell'+(S.range==='day'&&S.anchor===d?' sel':'')+'" data-day="'+d+'" aria-label="'+esc(dlabel(d)+' '+money(v))+'" style="background:'+t[0]+';border:1px solid '+t[1]+';box-shadow:inset 0 -3px 0 '+edge+'"><div class="row" style="justify-content:space-between;font-size:11px;color:var(--mut)"><span class="dk" style="color:#F5A623;font-weight:600">'+(hard?'⚠ HARD':'')+'</span><span class="n">'+dd.getDate()+'</span></div><span class="n dk" style="font-size:17px;line-height:20px;font-weight:700;text-align:center;color:'+t[2]+'">'+money(v)+'</span><span class="n ph" style="font-size:12px;font-weight:700;text-align:center;color:'+t[2]+'">'+short(v)+'</span><span class="n dk" style="font-size:11px;line-height:14px;color:var(--mut);text-align:center">'+e.lots+' trades · '+Math.round(e.wins/(e.lots||1)*100)+'%</span></button>';
 }
 function calendar(st){
-  var legend='<div class="row" style="flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--mut)"><span style="width:10px;height:10px;border-radius:2px;background:#20402B;border:1px solid '+G+'"></span>$200+<span style="width:10px;height:10px;border-radius:2px;background:#1A3022;border:1px solid #2F5C3E"></span>$100+<span style="width:10px;height:10px;border-radius:2px;background:#4D1F15;border:1px solid '+RD+'"></span>hard day<span style="display:inline-flex;gap:1px"><span style="width:6px;height:3px;background:#7b6cff"></span><span style="width:6px;height:3px;background:#3ddc84"></span><span style="width:6px;height:3px;background:#f5a623"></span><span style="width:6px;height:3px;background:#ff4d6d"></span></span>bottom edge = discipline · tap a day</div>';
+  var legend='<div class="row" style="flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--mut)"><span style="width:10px;height:10px;border-radius:2px;background:#14532D;border:1px solid '+G+'"></span>$200+<span style="width:10px;height:10px;border-radius:2px;background:#123020;border:1px solid #166534"></span>$100+<span style="width:10px;height:10px;border-radius:2px;background:#450A0A;border:1px solid '+RD+'"></span>hard day<span style="display:inline-flex;gap:1px"><span style="width:6px;height:3px;background:#7b6cff"></span><span style="width:6px;height:3px;background:#3ddc84"></span><span style="width:6px;height:3px;background:#f5a623"></span><span style="width:6px;height:3px;background:#ff4d6d"></span></span>bottom edge = discipline · tap a day</div>';
   if(S.range==='all'){
     var ms={};D.days.forEach(function(d){var k=d.slice(0,7);ms[k]=(ms[k]||0)+D.eq[d].pnl;});var ks=Object.keys(ms).sort(),mx=Math.max.apply(null,ks.map(function(k){return Math.abs(ms[k]);}))||1;
     var bars=ks.map(function(k){var v=ms[k],h=Math.round(Math.abs(v)/mx*110);return '<button class="cell" data-month="'+k+'-01" style="background:transparent;border:1px solid var(--line);align-items:center;min-height:200px"><span class="n" style="font-weight:700" class="'+cls(v)+'"><span class="'+cls(v)+'">'+money(v)+'</span></span><div style="height:120px;width:60%;display:flex;flex-direction:column;justify-content:'+(v>=0?'flex-end':'flex-start')+'"><div style="height:'+h+'px;background:'+(v>=0?G:RD)+';border-radius:4px"></div></div><span class="lb" style="color:var(--mut)">'+MN[+k.slice(5)-1]+'</span></button>';}).join('');
@@ -281,7 +281,7 @@ function calendar(st){
       if(dd.getMonth()!==mo){r+='<div></div>';continue;}
       if(D.eq[d]){r+=dayCell(d);mnet+=D.eq[d].pnl;}
       else if(dd<=dt(D.days[D.days.length-1]))r+='<div class="cell" style="border:1px dashed var(--line);cursor:default"><span class="n sub" style="text-align:right">'+dd.getDate()+'</span><span class="sub dk" style="text-align:center">no trades</span><span></span></div>';
-      else r+='<div class="cell" style="border:1px solid #17150F;cursor:default"><span class="n sub" style="text-align:right;color:var(--dim)">'+dd.getDate()+'</span></div>';}
+      else r+='<div class="cell" style="border:1px solid #111111;cursor:default"><span class="n sub" style="text-align:right;color:var(--dim)">'+dd.getDate()+'</span></div>';}
     var wsd=dt(ws);
     r+='<div class="wk"><span class="lb" style="font-size:10px;color:var(--mut)">Wk of '+(wsd.getMonth()+1)+'/'+wsd.getDate()+'</span>'+(wd?'<span class="n '+cls(wn)+'" style="font-size:18px;font-weight:700">'+money(wn)+'</span><span class="n sub" style="font-size:11px">'+wg+' of '+wd+' green</span>':'<span class="sub">—</span>')+'</div>';
     rows+='<div class="cal">'+r+'</div>';}
@@ -296,7 +296,7 @@ function equity(days){
   var mt='';var seen={};all.forEach(function(d,i){var k=d.slice(0,7);if(!seen[k]){seen[k]=1;mt+='<span style="position:absolute;left:'+(X(i)/4)+'%">'+MN[+k.slice(5)-1]+'</span>';}});
   return '<div class="card col" style="gap:8px"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="lb">Equity · all time</span><span class="n sub" style="font-size:13px">now '+money(now)+'</span></div>'
    +'<svg viewBox="0 0 400 150" preserveAspectRatio="none" style="width:100%;height:160px" role="img" aria-label="All-time running total, now '+money(now)+'"><defs><clipPath id="up"><rect x="0" y="0" width="400" height="'+z+'"/></clipPath><clipPath id="dn"><rect x="0" y="'+z+'" width="400" height="150"/></clipPath><linearGradient id="gu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+G+'" stop-opacity=".3"/><stop offset="1" stop-color="'+G+'" stop-opacity="0"/></linearGradient><linearGradient id="gd" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="'+RD+'" stop-opacity=".3"/><stop offset="1" stop-color="'+RD+'" stop-opacity="0"/></linearGradient></defs>'
-   +band+'<line x1="0" x2="400" y1="'+Y(pk).toFixed(1)+'" y2="'+Y(pk).toFixed(1)+'" stroke="#D9C48A" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><line x1="0" x2="400" y1="'+z+'" y2="'+z+'" stroke="#3A362B" vector-effect="non-scaling-stroke"/>'
+   +band+'<line x1="0" x2="400" y1="'+Y(pk).toFixed(1)+'" y2="'+Y(pk).toFixed(1)+'" stroke="#D4D4D4" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/><line x1="0" x2="400" y1="'+z+'" y2="'+z+'" stroke="#3A3A3A" vector-effect="non-scaling-stroke"/>'
    +'<path d="'+p+' L400 '+z+' L0 '+z+' Z" fill="url(#gu)" clip-path="url(#up)"/><path d="'+p+' L400 '+z+' L0 '+z+' Z" fill="url(#gd)" clip-path="url(#dn)"/><path d="'+p+'" fill="none" stroke="'+G+'" stroke-width="2" clip-path="url(#up)" vector-effect="non-scaling-stroke"/><path d="'+p+'" fill="none" stroke="'+RD+'" stroke-width="2" clip-path="url(#dn)" vector-effect="non-scaling-stroke"/></svg>'
    +'<div class="n sub" style="position:relative;height:16px;font-size:11px">'+mt+'</div><span class="sub"><span style="color:var(--gold)">- - -</span> peak '+money(pk)+' on '+MN[dt(pd).getMonth()]+' '+dt(pd).getDate()+(now<pk?' · now '+money(pk-now).replace('+','')+' below it':' · at the peak')+(S.range==='all'?'':' · <span style="color:#8DB0FF">blue = this period</span>')+'</span></div>';
 }
@@ -322,9 +322,9 @@ function prints(days){
   var ds=S.range==='all'?days.slice(-20):days,f30=[0,0],aft=[0,0];
   var rows=ds.map(function(d){var tr=(D.byDay[d]||[]).slice().sort(function(a,b){return a.m-b.m;}),tot=D.eq[d].pnl;
     tr.forEach(function(t){if(t.m<30){f30[0]++;f30[1]+=t.pnl;}else{aft[0]++;aft[1]+=t.pnl;}});
-    return '<div class="fp"><button class="fpl n" data-day="'+d+'" style="color:'+(tot<=D.hardMin?'#FF8A70':tot>=0?'#C9F0D3':'#FF8A70')+'">'+esc(dlabel(d))+'</button><div class="lane" style="height:'+(S.range==='day'?64:38)+'px"><div style="position:absolute;left:0;top:0;bottom:0;width:30%;background:#1D160B;border-right:1px dashed #4D3812"></div>'+lanes(tr,S.range==='day')+'</div><span class="n" style="text-align:right;font-weight:700;color:'+(tot>=0?G:'#FF8A70')+'">'+money(tot)+'</span></div>';}).join('');
+    return '<div class="fp"><button class="fpl n" data-day="'+d+'" style="color:'+(tot<=D.hardMin?'#F87171':tot>=0?'#BBF7D0':'#F87171')+'">'+esc(dlabel(d))+'</button><div class="lane" style="height:'+(S.range==='day'?64:38)+'px"><div style="position:absolute;left:0;top:0;bottom:0;width:30%;background:#121212;border-right:1px dashed #404040"></div>'+lanes(tr,S.range==='day')+'</div><span class="n" style="text-align:right;font-weight:700;color:'+(tot>=0?G:'#F87171')+'">'+money(tot)+'</span></div>';}).join('');
   var title=S.range==='all'?'last 20 days':S.range==='day'?'hover a dot for details · full list in the table':ds.length+' days';
-  return '<section class="card col" style="gap:10px"><div class="row" style="flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px"><div class="col" style="gap:4px"><span class="lb">Every trade, every day</span><span class="sub">one dot per trade · bigger = more contracts · '+esc(title)+'</span></div><div class="row" style="gap:10px;font-size:11px;color:var(--mut)"><span style="width:10px;height:10px;border-radius:50%;background:'+G+'"></span>win<span style="width:10px;height:10px;border-radius:50%;background:'+RD+'"></span>loss<span style="width:16px;height:10px;background:#241A0B;border:1px solid #4D3812"></span>first 30 min (zoomed)</div></div>'
+  return '<section class="card col" style="gap:10px"><div class="row" style="flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px"><div class="col" style="gap:4px"><span class="lb">Every trade, every day</span><span class="sub">one dot per trade · bigger = more contracts · '+esc(title)+'</span></div><div class="row" style="gap:10px;font-size:11px;color:var(--mut)"><span style="width:10px;height:10px;border-radius:50%;background:'+G+'"></span>win<span style="width:10px;height:10px;border-radius:50%;background:'+RD+'"></span>loss<span style="width:16px;height:10px;background:#141414;border:1px solid #404040"></span>first 30 min (zoomed)</div></div>'
    +'<div style="overflow-x:auto"><div class="col" style="min-width:720px"><div class="fp n" style="font-size:11px;color:var(--mut)"><span style="position:sticky;left:0;background:var(--card)"></span><div style="position:relative;height:16px">'+axis()+'</div><span style="text-align:right">DAY</span></div>'+rows+'</div></div>'
    +'<span class="sub">Shaded zone: '+f30[0]+' trades, <b class="n '+cls(f30[1])+'">'+money(f30[1])+'</b>. After 7:00: '+aft[0]+' trades, <b class="n '+cls(aft[1])+'">'+money(aft[1])+'</b>.</span></section>';
 }
@@ -333,7 +333,7 @@ function heat(st){
   var R=['Mon','Tue','Wed','Thu','Fri'],C=[[0,90],[90,270],[270,9999]],M={};
   st.tr.forEach(function(t){var d=DN[dt(t.date).getDay()],c=t.m<90?0:t.m<270?1:2;M[d+c]=(M[d+c]||0)+t.pnl;});
   var g='<span></span><span class="lb" style="text-align:center;color:var(--mut)">6:30–8</span><span class="lb" style="text-align:center;color:var(--mut)">8–11</span><span class="lb" style="text-align:center;color:var(--mut)">11+</span>';
-  R.forEach(function(d){g+='<span class="sub" style="align-self:center">'+d+'</span>';for(var c=0;c<3;c++){var v=M[d+c];if(v==null){g+='<span style="background:#17150F;border:1px solid var(--line);border-radius:6px;padding:12px 2px;text-align:center;color:var(--dim)">·</span>';continue;}var t=tone(v);g+='<span class="n" style="background:'+t[0]+';border:1px solid '+t[1]+';border-radius:6px;padding:12px 2px;text-align:center;font-weight:700;font-size:12px;color:'+t[2]+'">'+money(v)+'</span>';}});
+  R.forEach(function(d){g+='<span class="sub" style="align-self:center">'+d+'</span>';for(var c=0;c<3;c++){var v=M[d+c];if(v==null){g+='<span style="background:#111111;border:1px solid var(--line);border-radius:6px;padding:12px 2px;text-align:center;color:var(--dim)">·</span>';continue;}var t=tone(v);g+='<span class="n" style="background:'+t[0]+';border:1px solid '+t[1]+';border-radius:6px;padding:12px 2px;text-align:center;font-weight:700;font-size:12px;color:'+t[2]+'">'+money(v)+'</span>';}});
   return '<div class="card s4 col" style="gap:10px"><span class="lb">Day × time (PT)</span><div style="display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:4px" role="img" aria-label="P&amp;L by weekday and time">'+g+'</div></div>';
 }
 
@@ -341,7 +341,7 @@ function hold(st){
   var B=[['<5 min',0,5],['5–14',5,15],['15–29',15,30],['30–59',30,60],['60+',60,1e9]],v=B.map(function(){return[0,0,0,0];});
   st.tr.forEach(function(t){var h=t.exit_m-t.m;for(var i=0;i<B.length;i++)if(h>=B[i][1]&&h<B[i][2]){v[i][0]++;v[i][1]+=t.pnl;if(t.pnl>0)v[i][2]+=t.pnl;else v[i][3]-=t.pnl;break;}});
   var mx=Math.max.apply(null,v.map(function(x){return Math.abs(x[1]);}))||1;
-  var b=v.map(function(x,i){var up=x[1]>0?Math.round(x[1]/mx*68):0,dn=x[1]<0?Math.round(-x[1]/mx*68):0;return '<div class="col" style="flex:1;align-items:center;gap:4px;min-width:0"><span class="n" style="font-size:12px;font-weight:700;color:'+(x[1]>=0?G:'#FF8A70')+'">'+(x[0]?money(x[1]):'—')+'</span><div class="col" style="height:70px;width:100%;justify-content:flex-end"><div style="height:'+up+'px;background:'+G+';border-radius:3px 3px 0 0"></div></div><div style="height:1px;width:100%;background:#3A362B"></div><div style="height:70px;width:100%"><div style="height:'+dn+'px;background:'+RD+';border-radius:0 0 3px 3px"></div></div><span class="n" style="font-size:11px;color:var(--mut)">'+B[i][0]+'</span><span class="n" style="font-size:10px;color:var(--dim)">'+x[0]+' tr</span></div>';}).join('');
+  var b=v.map(function(x,i){var up=x[1]>0?Math.round(x[1]/mx*68):0,dn=x[1]<0?Math.round(-x[1]/mx*68):0;return '<div class="col" style="flex:1;align-items:center;gap:4px;min-width:0"><span class="n" style="font-size:12px;font-weight:700;color:'+(x[1]>=0?G:'#F87171')+'">'+(x[0]?money(x[1]):'—')+'</span><div class="col" style="height:70px;width:100%;justify-content:flex-end"><div style="height:'+up+'px;background:'+G+';border-radius:3px 3px 0 0"></div></div><div style="height:1px;width:100%;background:#3A3A3A"></div><div style="height:70px;width:100%"><div style="height:'+dn+'px;background:'+RD+';border-radius:0 0 3px 3px"></div></div><span class="n" style="font-size:11px;color:var(--mut)">'+B[i][0]+'</span><span class="n" style="font-size:10px;color:var(--dim)">'+x[0]+' tr</span></div>';}).join('');
   var pf=function(x){return x[3]?(x[2]/x[3]).toFixed(1):'—';};
   return '<div class="card s4 col" style="gap:10px"><span class="lb">Hold time</span><div class="row" style="gap:8px;align-items:stretch">'+b+'</div><span class="sub"><b style="color:#F5A623">Profit factor</b> by hold: '+v.map(function(x,i){return B[i][0]+' '+pf(x);}).join(' · ')+'</span></div>';
 }
@@ -350,7 +350,7 @@ function dv(v,m){return {pos:v>0?Math.round(v/m*100):0,neg:v<0?Math.round(-v/m*1
 function loss(st){
   var a=afterLoss(st.tr,15),rows=[['Re-try · same side, same or less size',a.retry],['Revenge · flipped side or bigger size',a.revenge],['No loss in the 15 min before',a.rest]];
   var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r[1][1]);}))||1;
-  return '<div class="card s4 col" id="loss" style="gap:12px"><span class="lb">Within 15 min of a losing exit</span>'+rows.map(function(r){var x=r[1],b=dv(x[1],mx);return '<div class="col" style="gap:4px"><div class="row" style="justify-content:space-between;gap:8px"><span style="font-weight:600;font-size:13px">'+r[0]+'</span><span class="n" style="font-weight:700;color:'+(x[1]>=0?G:'#FF8A70')+'">'+money(x[1])+'</span></div><div class="row" style="height:14px"><div class="row" style="flex:1;justify-content:flex-end;border-right:1px solid #3A362B"><div style="width:'+b.neg+'%;height:14px;background:'+RD+';border-radius:3px 0 0 3px"></div></div><div class="row" style="flex:1"><div style="width:'+b.pos+'%;height:14px;background:'+G+';border-radius:0 3px 3px 0"></div></div></div><span class="n sub">'+x[0]+' trades · '+x[2]+' won</span></div>';}).join('')+'</div>';
+  return '<div class="card s4 col" id="loss" style="gap:12px"><span class="lb">Within 15 min of a losing exit</span>'+rows.map(function(r){var x=r[1],b=dv(x[1],mx);return '<div class="col" style="gap:4px"><div class="row" style="justify-content:space-between;gap:8px"><span style="font-weight:600;font-size:13px">'+r[0]+'</span><span class="n" style="font-weight:700;color:'+(x[1]>=0?G:'#F87171')+'">'+money(x[1])+'</span></div><div class="row" style="height:14px"><div class="row" style="flex:1;justify-content:flex-end;border-right:1px solid #3A3A3A"><div style="width:'+b.neg+'%;height:14px;background:'+RD+';border-radius:3px 0 0 3px"></div></div><div class="row" style="flex:1"><div style="width:'+b.pos+'%;height:14px;background:'+G+';border-radius:0 3px 3px 0"></div></div></div><span class="n sub">'+x[0]+' trades · '+x[2]+' won</span></div>';}).join('')+'</div>';
 }
 
 function habits(days){
@@ -358,7 +358,7 @@ function habits(days){
   (D.habits.trades||[]).forEach(function(t){if(!set[t.d])return;(t.tags||[]).forEach(function(g){var k=defs[g]&&defs[g].kind;if(k!=='good'&&k!=='bad')return;if(g==='small_loss')return;agg[g]=(agg[g]||0)+t.pnl;});});
   var rows=Object.keys(agg).map(function(g){return [defs[g].label,agg[g],defs[g].kind];}).filter(function(r){return Math.abs(r[1])>=1;}).sort(function(a,b){return b[1]-a[1];});
   var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r[1]);}).concat([1]));
-  var h=rows.map(function(r){var b=dv(r[1],mx);return '<div class="hrow" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 64px;gap:8px;align-items:center;min-height:28px"><span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r[0])+'">'+esc(r[0])+'</span><div class="row" style="justify-content:flex-end;height:12px;border-right:1px solid #3A362B"><div style="width:'+b.neg+'%;height:12px;background:'+RD+';border-radius:3px 0 0 3px"></div></div><div class="row" style="height:12px"><div style="width:'+b.pos+'%;height:12px;background:'+G+';border-radius:0 3px 3px 0"></div></div><b class="n" style="text-align:right;font-size:13px;color:'+(r[1]>=0?G:'#FF8A70')+'">'+money(r[1])+'</b></div>';}).join('')||'<span class="sub">No habit tags in this period.</span>';
+  var h=rows.map(function(r){var b=dv(r[1],mx);return '<div class="hrow" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 64px;gap:8px;align-items:center;min-height:28px"><span style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(r[0])+'">'+esc(r[0])+'</span><div class="row" style="justify-content:flex-end;height:12px;border-right:1px solid #3A3A3A"><div style="width:'+b.neg+'%;height:12px;background:'+RD+';border-radius:3px 0 0 3px"></div></div><div class="row" style="height:12px"><div style="width:'+b.pos+'%;height:12px;background:'+G+';border-radius:0 3px 3px 0"></div></div><b class="n" style="text-align:right;font-size:13px;color:'+(r[1]>=0?G:'#F87171')+'">'+money(r[1])+'</b></div>';}).join('')||'<span class="sub">No habit tags in this period.</span>';
   var mk=S.anchor.slice(0,7),mr=D.months.filter(function(m){return m.month===mk;})[0],next=S.range==='month'&&mr&&mr.notes&&mr.notes.next?'<div class="col" style="border-top:1px solid var(--line);padding-top:10px;gap:4px"><span class="lb">Plan that came out of this month</span><span style="font-size:13px">'+esc(mr.notes.next)+'</span></div>':'';
   return '<div class="card s6 col" style="gap:10px"><div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><span class="lb">Habits · what they made or cost</span><span style="font-size:11px;color:var(--mut)">one scale · a trade can carry several</span></div>'+h+next+'</div>';
 }
@@ -368,7 +368,7 @@ function hard(){
   ks=ks.filter(function(d){return D.eq[d];});D.days.forEach(function(d){if(D.eq[d].pnl<=D.hardMin&&ks.indexOf(d)<0)ks.push(d);});ks.sort().reverse();
   var c=ks.map(function(d){var x=D.hard[d]||{},v=D.eq[d]?D.eq[d].pnl:0,dd=dt(d);
     var tags=(x.rules||[]).slice(0,3).map(function(r){return '<span class="chip">'+esc(r)+'</span>';}).join('');
-    return '<button class="hdc" data-day="'+esc(d)+'" style="all:unset;cursor:pointer;background:#1E110D;border:1px solid #4A2419;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><div class="row" style="align-items:baseline;gap:10px;flex-wrap:wrap"><span class="n" style="font-size:26px;line-height:30px;font-weight:800;color:#FF8A70">'+money(v)+'</span><span class="n sub">'+DN[dd.getDay()]+' '+MN[dd.getMonth()]+' '+dd.getDate()+'</span></div>'+(x.title?'<span style="font-weight:700;font-size:13px;color:var(--gold)">'+esc(x.title)+'</span>':'')+(x.words?'<span style="font-size:13px;color:#E8DDBF;font-style:italic">“'+esc((x.words.match(/^[\s\S]*?[.!?](?=\s|$)/)||[x.words])[0])+'”</span>':'')+(tags?'<div class="row" style="flex-wrap:wrap;gap:6px">'+tags+'</div>':'')+'</button>';}).join('');
+    return '<button class="hdc" data-day="'+esc(d)+'" style="all:unset;cursor:pointer;background:#170B0B;border:1px solid #4A1D1D;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><div class="row" style="align-items:baseline;gap:10px;flex-wrap:wrap"><span class="n" style="font-size:26px;line-height:30px;font-weight:800;color:#F87171">'+money(v)+'</span><span class="n sub">'+DN[dd.getDay()]+' '+MN[dd.getMonth()]+' '+dd.getDate()+'</span></div>'+(x.title?'<span style="font-weight:700;font-size:13px;color:var(--gold)">'+esc(x.title)+'</span>':'')+(x.words?'<span style="font-size:13px;color:#E5E5E5;font-style:italic">“'+esc((x.words.match(/^[\s\S]*?[.!?](?=\s|$)/)||[x.words])[0])+'”</span>':'')+(tags?'<div class="row" style="flex-wrap:wrap;gap:6px">'+tags+'</div>':'')+'</button>';}).join('');
   return '<div class="card s6 col" id="hard" style="gap:12px"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="lb">Hard days</span><span class="sub">'+money(D.hardMin)+' or worse · rules shown are the ones you wrote</span></div>'+(c||'<span class="sub">None yet.</span>')+'</div>';
 }
 
@@ -376,7 +376,7 @@ function dayDetail(d){
   var tr=(D.byDay[d]||[]).slice().sort(function(a,b){return a.m-b.m;}),ck=D.checks[d],nt=D.notes[d];
   var rows=tr.map(function(t){var h=t.exit_m-t.m;return '<tr><td class="n">'+ptTime(t.m)+'</td><td>'+(t.side==='call'?'<span class="pos">↗ CALL</span>':'<span class="neg">↘ PUT</span>')+' '+Math.round(t.strike)+'</td><td class="n '+cls(t.pnl)+'" style="text-align:right;font-weight:700">'+money(t.pnl)+'</td><td class="n">×'+t.ct+'</td><td class="n">'+(+t.paid).toFixed(2)+' → '+(t.sold==null?'exp':(+t.sold).toFixed(2))+'</td><td class="n">'+(h<1?Math.round(h*60)+'s':Math.round(h)+'m')+'</td></tr>';}).join('');
   var checks=ck&&ck.checks?ck.checks.map(function(c){return '<div class="row" style="gap:8px;align-items:flex-start;font-size:13px"><span style="color:'+(c.ok===true?G:c.ok===false?RD:'var(--dim)')+';font-weight:700;width:14px">'+(c.ok===true?'✓':c.ok===false?'✕':'·')+'</span><span style="flex:1">'+esc(c.rule)+' <span class="sub">'+esc(c.why||'')+'</span></span></div>';}).join(''):'<span class="sub">No rule check for this day.</span>';
-  var summ=nt&&nt.summary?'<p style="margin:0;font-size:13px;line-height:20px;color:#E8DDBF">'+esc(nt.summary.length>700?nt.summary.slice(0,nt.summary.lastIndexOf(' ',680))+'…':nt.summary)+'</p>':'<span class="sub">No notes for this day.</span>';
+  var summ=nt&&nt.summary?'<p style="margin:0;font-size:13px;line-height:20px;color:#E5E5E5">'+esc(nt.summary.length>700?nt.summary.slice(0,nt.summary.lastIndexOf(' ',680))+'…':nt.summary)+'</p>':'<span class="sub">No notes for this day.</span>';
   return '<section class="g"><div class="card s7 col" style="gap:10px"><span class="lb">Trades · '+esc(dlabel(d))+'</span><div style="overflow-x:auto"><table class="tr"><thead><tr><th>TIME PT</th><th>CONTRACT</th><th style="text-align:right">P&amp;L</th><th>SIZE</th><th>PAID → SOLD</th><th>HELD</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
     +'<div class="card s5 col" style="gap:12px"><div class="row" style="justify-content:space-between"><span class="lb">Rules · '+(ck?ck.kept+' of '+ck.of+' kept':'')+'</span>'+(ck?'<span class="n" style="font-weight:700">'+ck.score.toFixed(1)+' / 10</span>':'')+'</div>'+checks+'<div class="col" style="gap:6px;border-top:1px solid var(--line);padding-top:10px"><span class="lb">Notes</span>'+summ+'<a href="notebook.html" class="sub">Open the full journal ›</a></div></div></section>';
 }
