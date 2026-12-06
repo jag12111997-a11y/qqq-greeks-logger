@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000000;--card:#0E0E0E;--card2:#161616;--line:#262626;--line2:#3A3A3A;--gold:#D4D4D4;--cream:#FFFFFF;--mut:#A3A3A3;--dim:#737373;--g:#4ADE80;--g2:#BBF7D0;--r:#EF4444;--r2:#F87171;--amb:#F5A623}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--cream);font:14px/20px Inter,system-ui,sans-serif;overflow-x:hidden}
+a{color:var(--cream)}a:hover{color:var(--gold)}
+button,input,textarea{font:inherit}
+.wrap{max-width:1360px;margin:0 auto;padding:24px clamp(14px,3vw,32px) 88px;display:flex;flex-direction:column;gap:16px}
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.lb{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--gold);text-transform:uppercase}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mut{color:var(--mut)}.pos{color:var(--g)}.neg{color:var(--r2)}.amb{color:var(--amb)}
+.sub{font-size:12px;color:var(--mut)}
+.col{display:flex;flex-direction:column}
+.row{display:flex;align-items:center}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;font:600 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.04em;padding:9px 12px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;color:var(--gold);background:#161616;border:1px solid var(--line2)}
+.btn[aria-pressed=true]{color:#000;background:#fff;border-color:#fff}
+.btn.pri{color:#000;background:#fff;border-color:#fff}
+.btn.dng{color:var(--r2);border-color:#7F1D1D;background:#2A1010}
+.btn:focus-visible,summary:focus-visible,.bar:focus-visible,.jn a:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:5px;line-height:18px}
+.chip.r{background:#2A1010;color:var(--r2);border:1px solid #7F1D1D}
+.chip.gr{background:#0F2A1A;color:var(--g);border:1px solid #14532D}
+.chip.y{background:#1A1405;color:var(--amb);border:1px solid #6B4A0E}
+.chip.o{background:#161616;color:var(--mut);border:1px solid var(--line2)}
+/* jump nav */
+.jn{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
+.jn::-webkit-scrollbar{display:none}
+.jn a{flex:0 0 auto;text-decoration:none;font:600 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding:0 12px;min-height:44px;display:flex;align-items:center;border-radius:8px;color:var(--gold);background:#161616;border:1px solid var(--line2)}
+/* folds */
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.fold>summary{display:flex;align-items:center;gap:10px;min-height:44px}
+.fold>summary .chev,.dcard>summary .chev{margin-left:auto;color:var(--mut);transition:transform .15s;flex-shrink:0;font-size:14px}
+details[open]>summary .chev{transform:rotate(90deg)}
+/* banners */
+.ban{border-left:4px solid var(--gold)}
+.zone{position:relative;height:14px;border-radius:5px;overflow:hidden;display:flex}
+.zone span{height:100%}
+.mark{position:absolute;top:-5px;width:4px;height:24px;border-radius:2px;background:var(--cream);box-shadow:0 0 0 2px var(--card);transform:translateX(-50%)}
+.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.steps li{padding-left:16px;position:relative;font-size:14px;line-height:21px}
+.steps li::before{content:'';position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--amb)}
+/* budget */
+.bud{position:relative;height:26px;border-radius:6px;background:#161616;overflow:hidden;display:flex}
+/* week chips */
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.wchip{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.wchip .v{font-size:22px;line-height:26px;font-weight:700}
+.wchip .d{font-size:12px}
+.mtr{display:inline-flex;align-items:flex-end;gap:1.5px}
+.mtr span{width:4px;border-radius:1px}
+.tw{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:6px 12px;align-items:start;font-size:13px;line-height:19px}
+.tw>.k{font-weight:600}
+/* tables */
+.tbx{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:9px}
+table.wt{border-collapse:collapse;width:100%;font-size:13px}
+table.wt th{font:600 10px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.08em;color:var(--mut);text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--card)}
+table.wt td{padding:6px 10px;border-bottom:1px solid #1C1C1C;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+table.wt th:first-child,table.wt td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+table.wt tr.cur td{background:#1A1A1A}
+table.wt tr.cur td:first-child{background:#1A1A1A}
+table.wt tr.sub td{background:#080808;white-space:normal}
+.wkb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 4px;border-radius:6px}
+.wkb:focus-visible{outline:2px solid #5b8cff}
+.cellt{display:inline-block;border-radius:5px;padding:3px 8px;font-weight:700}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:4px 18px;font-size:12px;color:var(--mut);line-height:17px}
+.legend b{color:var(--gold);font:600 10px 'JetBrains Mono',monospace;letter-spacing:.06em}
+/* score strip */
+.sbx{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.strip{position:relative;display:flex;gap:4px;align-items:stretch;min-width:max-content;width:100%}
+.bar{all:unset;box-sizing:border-box;flex:1 0 30px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-radius:6px;padding:2px 0}
+.bar:hover{background:#161616}
+.bar .bv{font:600 11px/15px Inter,sans-serif;height:15px;font-variant-numeric:tabular-nums;color:var(--mut)}
+.bar .bt{position:relative;width:100%;height:96px;display:flex;align-items:flex-end;justify-content:center}
+.bar .bf{width:68%;max-width:28px;border-radius:3px 3px 0 0}
+.bar .bd{font:600 11px 'JetBrains Mono',monospace;color:var(--gold)}
+.bar .bp{width:8px;height:8px;border-radius:2px}
+.goal{position:absolute;left:0;right:0;border-top:1px dashed #2F9E55;pointer-events:none}
+/* day cards */
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0;container-type:inline-size;scroll-margin-top:12px}
+.dcard+.dcard{margin-top:10px}
+.dcard>summary{display:grid;grid-template-columns:56px minmax(0,1fr) auto 18px;gap:4px 12px;align-items:center;padding:14px 16px;min-height:64px}
+.dsc{font-size:26px;line-height:28px;font-weight:800;text-align:center}
+.dbody{padding:0 16px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@container (min-width:760px){.dbody{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.para{margin:0;font-size:14px;line-height:22px;color:#E5E5E5}
+.q{margin:6px 0 0;padding:8px 0 8px 14px;border-left:3px solid var(--gold);font-size:14.5px;line-height:23px;font-style:italic;color:var(--cream)}
+.qlab{font:600 10px 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--gold);text-transform:uppercase;margin-top:12px;display:block}
+.rf{border-radius:9px;padding:10px 12px;font-size:13.5px;line-height:21px}
+.rf.ok{background:#0B1F13;border:1px solid #14532D}
+.rf.fx{background:#1A0B0B;border:1px solid #7F1D1D}
+.rf ol{margin:6px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:5px}
+.box{border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13px;line-height:19px}
+.ya{border:1px dashed var(--line2);border-radius:9px;padding:10px 12px;font-size:13px;line-height:20px;display:flex;flex-direction:column;gap:6px}
+.ya .note{font-size:12px;color:var(--mut);line-height:17px}
+.ck{display:grid;grid-template-columns:18px minmax(0,1fr);gap:2px 8px;padding:5px 0;border-bottom:1px solid #1C1C1C;font-size:13px;line-height:18px}
+.ck .why{grid-column:2;font-size:12px;color:var(--mut)}
+.pip{display:inline-block;width:7px;height:12px;border-radius:2px;margin-right:2px;vertical-align:-1px}
+.wtr{display:grid;grid-template-columns:44px minmax(0,auto) 56px;gap:2px 10px;font-size:12.5px;padding:4px 0;border-bottom:1px solid #1C1C1C}
+.wtr .why{grid-column:1/-1;color:var(--mut);font-size:12px;padding-left:54px}
+/* hard days */
+.hd{background:#140909;border:1px solid #5A1A1A;border-left:4px solid var(--r);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.hd ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:21px}
+/* notebook */
+.ta{width:100%;background:var(--card2);color:var(--cream);border:1px solid var(--line2);border-radius:9px;padding:10px 12px;font:16px/23px Inter,system-ui,sans-serif;resize:vertical}
+.ta:focus,.dti:focus{outline:2px solid #5b8cff;outline-offset:1px;border-color:transparent}
+.dti{background:var(--card2);color:var(--cream);border:1px solid var(--line2);border-radius:8px;padding:0 10px;min-height:44px;color-scheme:dark;font-size:16px}
+.sc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-bottom:1px solid #1C1C1C}
+.sc .nm{flex:1 1 130px;font-size:14px}
+.sc .bs{display:flex;gap:4px}
+.sc button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:8px;display:grid;place-items:center;font:700 15px Inter,sans-serif;color:var(--gold);background:#161616;border:1px solid var(--line2)}
+.sc button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.sc button:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+.pe{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.pe .txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:21px}
+.err{background:#2A1010;border:1px solid #7F1D1D;border-radius:10px;padding:12px 16px;color:var(--r2);font-size:14px}
+.warn{background:#1A1405;border:1px solid #6B4A0E;border-radius:8px;padding:8px 12px;color:var(--amb);font-size:12.5px}
+@media (max-width:1100px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+@media (max-width:640px){.hph{display:none}.g{gap:12px}.card{padding:14px}.wrap{gap:12px}.dcard>summary{grid-template-columns:48px minmax(0,1fr) auto 14px;padding:12px;gap:2px 10px}.dbody{padding:0 12px 14px}.dsc{font-size:22px}.tw{grid-template-columns:minmax(0,1fr)}.tw>.k{margin-top:4px}.hd{padding:12px}}
+</style>
+<script src="readable.js"></script>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="col" style="gap:12px">
+    <div class="col" style="gap:4px"><span class="lb" id="hdr-sync">3v3 · QQQ 0DTE · journal</span><h1 style="margin:0;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.02em">Journal</h1></div>
+    <nav class="jn" aria-label="Jump to a section">
+      <a href="#today">Before you trade</a><a href="#budget">Loss budget</a><a href="#week">This week</a><a href="#weeks">All weeks</a><a href="#days">Day by day</a><a href="#hard">Hard days</a><a href="#notebook">Notebook</a>
+    </nav>
+  </header>
+  <div id="errs" class="col" style="gap:8px"></div>
+  <div id="log"><div class="card mut">Loading your journal…</div></div>
+</div>
+<script>
+(function(){
+'use strict';
+var RB=['#7b6cff','#5b8cff','#38b6ff','#2ed3c6','#3ddc84','#a3e048','#f4d03f','#f5a623','#ff7a3d','#ff4d6d'];
+var G='#4ADE80',RD='#EF4444',R2='#F87171',AMB='#F5A623',GOLD='#D4D4D4',MUT='#A3A3A3',OFF='#262626';
+var DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function money(v){v=Math.round(v);return (v>0?'+$':v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US');}
+function dollars(v){return '$'+Math.abs(Math.round(v)).toLocaleString('en-US');}
+function pc(v){return v>0.5?G:v<-0.5?R2:GOLD;}
+function dt(s){return new Date(s+'T12:00:00');}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function addDays(s,n){var d=dt(s);d.setDate(d.getDate()+n);return iso(d);}
+function monday(s){var d=dt(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d);}
+function day(s){var d=dt(s);return DN[d.getDay()]+' '+MN[d.getMonth()]+' '+d.getDate();}
+function md(s){var d=dt(s);return MN[d.getMonth()]+' '+d.getDate();}
+function span(a,b){var x=dt(a),y=dt(b);return MN[x.getMonth()]+' '+x.getDate()+'–'+(x.getMonth()!==y.getMonth()?MN[y.getMonth()]+' ':'')+y.getDate();}
+function wkLab(w){return span(w,addDays(w,4));}
+function scol(s){return s==null?'#A3A3A3':RB[Math.max(0,Math.min(9,Math.round(s)-1))];}
+function meter(s,h){h=h||16;var o='';for(var i=0;i<10;i++){var f=s==null?0:Math.max(0,Math.min(1,s-i));o+='<span style="height:'+Math.round(h*(.35+.065*i))+'px;background:'+(f>=1?RB[i]:f>0?'linear-gradient(90deg,'+RB[i]+' '+Math.round(f*100)+'%,'+OFF+' '+Math.round(f*100)+'%)':OFF)+'"></span>';}return '<span class="mtr" aria-hidden="true">'+o+'</span>';}
+function minus(s){return String(s).replace(/(^|\s|\()-(?=\$?\d)/g,'$1−');}
+function get(u){return fetch(u+'?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});}
+function errBox(msg){var e=document.getElementById('errs');e.insertAdjacentHTML('beforeend','<div class="err" role="alert">'+msg+'</div>');}
+function todayIso(){return iso(new Date());}
+
+var SHORT={'8 trades or fewer':'8 trades max','No entry against the 20-min candle':'With the 20-min candle','Max 2 entries per 20-min candle':'2 per candle','Never add to a loser':'No adding to losers','Stops $0.15–0.20':'Stops $0.15–0.20','Done after 3 losses in a row or −$75':'Daily stop','No chasing ($0.10+ past entry)':'No chasing','Waited for a setup (no open whiplash)':'Calm open','Held a winner (8+ min)':'Held a winner','Size 2 contracts or less':'Size ≤ 2','Logged the day':'Logged','Sat out on time (+$60 on a flipping tape)':'Sat out on time'};
+function shortRule(r){return SHORT[r]||r;}
+
+/* ======================= LIGHT (history.js, realized − implied) — what it measures is unchanged from notebook.html ======================= */
+var LIGHTS=[[-1e9,-5,'⚫','OFF','Sit out. Mornings run about 30% smaller than priced.','#A3A3A3'],
+            [-5,3.5,'🟡','SMALL','1 contract, 2–3 trades, no punching.','#F5A623'],
+            [3.5,15,'🟢','GO','Full plan: probe, punch at +0.30, ladder + 2.00.','#4ADE80'],
+            [15,1e9,'🔥','CAREFUL','Full plan, but it can whipsaw. Respect every ladder step.','#FF8A3D']];
+function lightOf(v){for(var i=0;i<LIGHTS.length;i++)if(v>=LIGHTS[i][0]&&v<LIGHTS[i][1])return LIGHTS[i];return null;}
+function readings(){var H=window.MARKET_DASH_HISTORY||[],out=[];H.forEach(function(x){if(!x||x.partial||!x.quant||!x.quant.realized_vs_implied)return;var v=Number(x.quant.realized_vs_implied.spread_pct);if(!isFinite(v))return;out.push({d:x.entry_date,s:x.session,t:x.fetched_pt,v:v});});return out;}
+function spreadBefore(d,incl){var best=null;readings().forEach(function(x){if(x.d<d||(incl&&x.d===d)){if(!best||x.d>best.d||(x.d===best.d&&String(x.t)>String(best.t)))best=x;}});return best;}
+
+/* ======================= state ======================= */
+var J=null,HD=null,YA=null,TL=null,DEC={},DECW={},HIST='loading';
+
+Promise.all([
+  get('journal_log.json').catch(function(e){return {__err:e};}),
+  get('hard_days.json').catch(function(e){return {__err:e};}),
+  get('you_agent.json').catch(function(e){return {__err:e};}),
+  get('my_trades_list.json').catch(function(e){return {__err:e};}),
+  get('journal_notes.json').catch(function(e){return {__err:e};})
+]).then(function(r){
+  var bad=[];
+  if(r[0].__err||!r[0].entries||!r[0].entries.length){errBox('<b>Could not load journal_log.json</b> ('+esc(r[0].__err?r[0].__err.message:'no days in the file')+'). The banners, weeks and day cards need it. Your Trading Notebook below still works.');}
+  else J=r[0];
+  if(r[1].__err)bad.push('hard_days.json — hard days show without their story');else HD=r[1];
+  if(r[2].__err)bad.push('you_agent.json — no YOU AGENT boxes');else YA=r[2];
+  if(r[3].__err||!Array.isArray(r[3]))bad.push('my_trades_list.json — win/loss counts fall back to entries, not decisions');else TL=r[3];
+  var NOTES=r[4].__err?{}:r[4];
+  if(bad.length)errBox('Some files did not load: '+bad.map(esc).join(' · ')+'.');
+  if(J){J.entries.forEach(function(e){var n=NOTES[e.date];if(n){if(!e.summary&&n.summary)e.summary=n.summary;if(!e.right&&n.right)e.right=n.right;if(!e.fix&&n.fix)e.fix=n.fix;}});}
+  if(TL)buildDecisions();
+  render();
+  loadHistory();
+});
+
+function loadHistory(){
+  if(window.MARKET_DASH_HISTORY&&window.MARKET_DASH_HISTORY.length){HIST='ok';fillLights();return;}
+  var sc=document.createElement('script');sc.src='history.js?t='+Math.floor(Date.now()/600000);
+  sc.onload=function(){HIST=(window.MARKET_DASH_HISTORY&&window.MARKET_DASH_HISTORY.length)?'ok':'fail';fillLights();};
+  sc.onerror=function(){HIST='fail';fillLights();};
+  document.head.appendChild(sc);
+}
+
+/* one decision = same day, side and strike bought within 5 minutes (trading-performance _decisions rule) */
+function sec(t){var p=String(t||'').split(':');return (+p[0]||0)*3600+(+p[1]||0)*60+(+p[2]||0);}
+function buildDecisions(){
+  var a=TL.slice().sort(function(x,y){return (x.date+(x.tin||'')).localeCompare(y.date+(y.tin||''))||x.m-y.m;}),D=[];
+  a.forEach(function(t){var s=t.tin?sec(t.tin):Math.round(t.m*60),g=D[D.length-1];
+    if(g&&g.date===t.date&&g.side===t.side&&g.strike===t.strike&&s-g.t0<=300){g.pnl+=t.pnl;}
+    else D.push({date:t.date,side:t.side,strike:t.strike,t0:s,pnl:t.pnl});});
+  D.forEach(function(d){var x=DEC[d.date]=DEC[d.date]||{n:0,w:0,l:0,pnl:0},wk=monday(d.date),y=DECW[wk]=DECW[wk]||{n:0,w:0,l:0};
+    x.n++;y.n++;x.pnl+=d.pnl;if(d.pnl>0){x.w++;y.w++;}else{x.l++;y.l++;}});
+}
+function wl(e){var x=DEC[e.date];return x?{n:x.n,w:x.w,l:x.l,unit:'decisions'}:{n:e.trades,w:e.wins,l:e.losses,unit:'entries'};}
+
+/* ======================= render ======================= */
+function render(){
+  var h='';
+  if(J){
+    h+='<section class="g" id="today" style="scroll-margin-top:12px">'+lightCard()+exitCard()+'</section>';
+    h+='<section class="g">'+budgetCard()+weekCard()+'</section>';
+    h+='<section class="g">'+weeksCard()+'</section>';
+    h+='<section class="g">'+stripCard()+'</section>';
+    var last=J.entries[0].date;document.getElementById('hdr-sync').textContent='3v3 · QQQ 0DTE · journal · logged through '+md(last);
+  }
+  h+='<section class="g"><div class="s8 col" style="gap:16px;min-width:0">'+(J?daysBlock()+hardBlock():'')+'</div><div class="s4 col" style="gap:16px;min-width:0" id="notebook-col">'+notebookHtml()+'</div></section>';
+  document.getElementById('log').innerHTML=h;
+  renderPast();renderLegacy();
+  bind();
+  var sb=document.querySelector('.sbx');if(sb)sb.scrollLeft=sb.scrollWidth;
+  if(location.hash&&/^#day-/.test(location.hash))openDay(location.hash.slice(5),false);
+}
+
+/* ---------- LIGHT banner ---------- */
+function lightCard(){
+  return '<div class="card s5 col ban" id="light" style="gap:12px;border-left-color:var(--line2)"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">The light · realized − implied</span><span class="chip y">testing, not proven</span></div><div id="light-body"><span class="sub">Reading the light from history.js (6 MB)…</span></div></div>';
+}
+function lightBody(){
+  if(HIST==='loading')return '<span class="sub">Reading the light from history.js (6 MB)…</span>';
+  if(HIST==='fail')return '<div class="err" role="alert">Could not load history.js, so the light can’t be shown. The exit rule beside it still applies.</div>';
+  var sb=spreadBefore('9999-12-31',true),L=sb&&lightOf(sb.v);
+  if(!L)return '<span class="sub">No realized − implied reading in history.js yet.</span>';
+  var lo=Math.min(-12,Math.floor(sb.v-4)),hi=Math.max(30,Math.ceil(sb.v+4)),P=function(v){return (Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*100;};
+  var z=LIGHTS.map(function(x){var a=Math.max(lo,x[0]),b=Math.min(hi,x[1]);return '<span style="width:'+(P(b)-P(a))+'%;background:'+(x===L?x[5]:'#262626')+';box-shadow:inset 0 -3px 0 '+x[5]+'"></span>';}).join('');
+  /* Dec 6: the old disclaimer said "every green evening so far was in November" — now computed from the data, so it can't go stale */
+  var since=TL&&TL.length?TL.reduce(function(m,t){return t.date<m?t.date:m;},'9999'):'2026-09-04';
+  var hot=readings().filter(function(x){return x.d>=since&&x.v>=3.5;}),dates=hot.map(function(x){return x.d;}).sort();
+  var disc='Testing, not proven. What it measures hasn’t changed (Nov 25 backtest). '+(dates.length?'Since your trading started ('+md(since)+'), every 🟢 GO or 🔥 CAREFUL reading has come from '+md(dates[0])+' on — '+hot.length+' reading'+(hot.length===1?'':'s')+' through '+md(dates[dates.length-1])+', one stretch of market, so treat it as a lean, not a rule.':'No 🟢 GO or 🔥 CAREFUL readings since your trading started ('+md(since)+') yet.');
+  var sess=sb.s==='pm'?'evening':sb.s==='am'?'morning':(sb.s||'');
+  return '<div class="col" style="gap:12px">'
+    +'<div class="row" style="gap:14px;flex-wrap:wrap"><span style="font-size:44px;line-height:48px" aria-hidden="true">'+L[2]+'</span><div class="col" style="gap:2px"><span style="font-size:30px;line-height:34px;font-weight:800;color:'+L[5]+'">'+L[3]+'</span><span class="n sub">'+(sb.v>0?'+':sb.v<0?'−':'')+Math.abs(sb.v).toFixed(1)+' · '+esc(day(sb.d))+' '+esc(sess)+' pull'+(sb.t?' · '+esc(String(sb.t).replace(/^\d{4}-\d\d-\d\d\s*/,'')):'')+'</span></div></div>'
+    +'<div style="font-size:17px;line-height:24px;font-weight:600">'+esc(L[4])+'</div>'
+    +'<div class="col" style="gap:4px"><div style="position:relative;margin:6px 0 2px"><div class="zone" role="img" aria-label="Scale from off to careful, reading '+sb.v.toFixed(1)+'">'+z+'</div><span class="mark" style="left:'+P(sb.v)+'%"></span></div>'
+    +'<div class="n" style="position:relative;height:16px;font-size:11px;color:var(--mut)"><span style="position:absolute;left:'+P(-5)+'%;transform:translateX(-50%)">−5</span><span style="position:absolute;left:'+P(3.5)+'%;transform:translateX(-50%)">3.5</span><span style="position:absolute;left:'+P(15)+'%;transform:translateX(-50%)">15</span></div></div>'
+    +'<div class="sub" style="line-height:18px">⚫ under −5 off · 🟡 −5 to 3.5 small · 🟢 3.5 to 15 go · 🔥 15+ careful</div>'
+    +'<div class="sub" style="line-height:18px;color:var(--mut)">'+esc(disc)+'</div></div>';
+}
+function fillLights(){
+  var b=document.getElementById('light-body');if(b){b.innerHTML=lightBody();var sb=HIST==='ok'&&spreadBefore('9999-12-31',true),L=sb&&lightOf(sb.v),c=document.getElementById('light');if(c&&L)c.style.borderLeftColor=L[5];}
+  document.querySelectorAll('[data-light]').forEach(function(el){
+    var d=el.getAttribute('data-light');
+    if(HIST!=='ok'){el.innerHTML=HIST==='fail'?'<span class="sub">LIGHT · history.js did not load</span>':'';return;}
+    var sb=spreadBefore(d,false),L=sb&&lightOf(sb.v);
+    el.innerHTML=L?'<span style="color:'+L[5]+';font-weight:700">'+L[2]+' LIGHT '+L[3]+'</span> <span class="sub">evening before '+(sb.v>0?'+':sb.v<0?'−':'')+Math.abs(sb.v).toFixed(1)+' · '+esc(L[4])+'</span>':'';
+  });
+}
+
+/* ---------- EXIT RULE banner ---------- */
+function ruleLines(t){
+  var s=String(t||'').replace(/\. (?=[A-Z])/g,'.\n').split('\n').map(function(x){return x.trim();}).filter(Boolean);
+  return s;
+}
+function exitCard(){
+  var x=J.exit_rule;
+  if(!x)return '<div class="card s7"><span class="lb">Exit rule</span><div class="sub" style="margin-top:8px">No exit rule in journal_log.json.</div></div>';
+  var lines=ruleLines(x.text),head='',body=lines;
+  var m=/^(TESTING, NOT PROVEN)\s*(\(.*)$/.exec(lines[0]||'');
+  if(m){head='<div class="warn"><b>TESTING, NOT PROVEN</b> '+esc(m[2])+'</div>';body=lines.slice(1);}
+  return '<div class="card s7 col ban" style="gap:12px;border-left-color:'+AMB+'"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb" style="color:'+AMB+'">Exit rule</span><span class="sub">since '+esc(day(x.since))+'</span></div>'+head
+    +'<ul class="steps">'+body.map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul></div>';
+}
+
+/* ---------- LOSS BUDGET $150 / 2 weeks, stacking ---------- */
+function dailyPnl(){
+  var o={};
+  if(TL)TL.forEach(function(t){if(t.date>='2026-11-02')o[t.date]=(o[t.date]||0)+t.pnl;});
+  else J.entries.forEach(function(e){o[e.date]=e.pnl;});
+  return o;
+}
+function budgetBlocks(){
+  var P=dailyPnl(),today=todayIso(),start='2026-11-02',out=[],carry=0;
+  for(var b=0;b<200;b++){
+    var s=addDays(start,14*b),e=addDays(s,11);if(s>today)break;
+    var net=0,n=0;Object.keys(P).forEach(function(d){if(d>=s&&d<=e){net+=P[d];n++;}});
+    var tdays=0;for(var i=0;i<12;i++){var d=addDays(s,i),w=dt(d).getDay();if(w>0&&w<6&&d<=today)tdays++;}
+    var avail=carry+150,used=Math.max(0,-net),left=avail-used;
+    out.push({s:s,e:e,net:Math.round(net),n:n,tdays:tdays,carryIn:carry,avail:avail,used:used,left:left,done:today>e});
+    carry=Math.max(0,left);
+  }
+  return out;
+}
+function budgetCard(){
+  var B=budgetBlocks();
+  if(!B.length)return '<div class="card s5" id="budget"><span class="lb">Loss budget</span><div class="sub">Starts Mon Nov 2 2026.</div></div>';
+  var c=B[B.length-1],sc=Math.max(c.avail,c.used,150),P=function(v){return Math.max(0,Math.min(100,v/sc*100));};
+  var bricks='';for(var k=0;k*150<c.avail;k++){var w=Math.min(150,c.avail-k*150);bricks+='<span style="width:'+P(w)+'%;border-right:2px solid var(--card);background:'+(k===Math.floor(c.avail/150-1e-9)?'#166534':'#14532D')+'"></span>';}
+  var usedW=P(Math.min(c.used,c.avail)),over=c.used>c.avail;
+  var bar='<div class="bud" role="img" aria-label="'+dollars(c.left)+' left of '+dollars(c.avail)+'">'+bricks
+    +(c.used?'<span style="position:absolute;right:0;top:0;bottom:0;width:'+usedW+'%;background:repeating-linear-gradient(135deg,'+RD+' 0 5px,#7F1D1D 5px 10px)"></span>':'')+'</div>';
+  var ticks='';for(k=0;k*150<=c.avail;k++)ticks+='<span style="position:absolute;left:'+P(k*150)+'%;transform:translateX('+(k===0?'0':P(k*150)>94?'-100%':'-50%')+')">$'+k*150+'</span>';
+  var rows=B.map(function(b,i){var cur=i===B.length-1;
+    return '<div class="row" style="gap:10px;padding:7px 0;border-bottom:1px solid #1C1C1C;flex-wrap:wrap'+(cur?';font-weight:600':'')+'"><span class="n" style="min-width:108px">'+span(b.s,b.e)+'</span>'
+      +'<span class="n" style="min-width:60px;color:'+pc(b.net)+'">'+money(b.net)+'</span>'
+      +'<span class="sub" style="flex:1;min-width:150px">'+(cur&&!b.done?'so far · '+b.tdays+' of 10 days · ':'')+(b.used?'used '+dollars(b.used)+' of '+dollars(b.avail):'+$150 → ')+(b.done?' kept '+dollars(Math.max(0,b.left)):b.used?'':' '+dollars(b.avail)+' available')+(b.left<0?' · <span class="neg">over by '+dollars(-b.left)+'</span>':'')+'</span></div>';}).join('');
+  return '<div class="card s5 col" id="budget" style="gap:12px;scroll-margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">Loss budget · $150 per 2 weeks</span><span class="chip o">stacks</span></div>'
+    +'<div class="row" style="gap:8px 14px;flex-wrap:wrap;align-items:baseline"><span class="n" style="font-size:44px;line-height:46px;font-weight:800;letter-spacing:-.02em;color:'+(c.left>0?G:R2)+'">'+(c.left<0?'−':'')+dollars(c.left)+'</span><span style="font-size:15px;font-weight:600">'+(c.left>=0?'left':'over')+'</span><span class="sub">of '+dollars(c.avail)+' available · '+span(c.s,c.e)+'</span></div>'
+    +'<div class="col" style="gap:4px">'+bar+'<div class="n" style="position:relative;height:16px;font-size:11px;color:var(--mut)">'+ticks+'</div></div>'
+    +'<div class="row" style="gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)"><span class="row" style="gap:5px"><span style="width:12px;height:10px;border-radius:2px;background:#14532D"></span>$150 per block</span><span class="row" style="gap:5px"><span style="width:12px;height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,'+RD+' 0 3px,#7F1D1D 3px 6px)"></span>lost this block '+(over?'(over the budget)':'')+'</span></div>'
+    +'<div class="col">'+rows+'</div>'
+    +'<span class="sub" style="line-height:18px">Blocks of two trading weeks from Mon Nov 2. Each block adds $150 of loss cushion; what a block doesn’t lose carries forward; profits never add more than the $150.'+(TL?'':' (Day P&L from journal_log.json.)')+'</span></div>';
+}
+
+/* ---------- THIS WEEK at a glance ---------- */
+function delta(val,prev,fmt,goodUp,note){
+  if(prev==null||Math.abs(val-prev)<1e-9)return '<span class="d mut">'+(note||'&nbsp;')+'</span>';
+  var d=val-prev,better=goodUp?d>0:d<0;
+  return '<span class="d" style="font-variant-numeric:tabular-nums;color:'+(better?G:R2)+'">'+(d>0?'▲ ':'▼ ')+fmt(Math.abs(d),true)+' vs last week'+(note?' <span class="mut">· '+note+'</span>':'')+'</span>';
+}
+function weekCard(){
+  var W=J.weeks||[];if(!W.length)return '<div class="card s7" id="week"><span class="lb">This week</span><div class="sub">No weeks in journal_log.json.</div></div>';
+  var a=W[0],b=W[1]||null,tpd=function(w){return w.days?w.trades/w.days:0;},kp=function(w){return w.of?Math.round(100*w.kept/w.of):0;};
+  var mon=function(v,abs){return abs?dollars(v):money(v);};
+  var t=tpd(a),tc=t<=8?G:t<=11?AMB:R2,k=kp(a);
+  var chips=''
+   +'<div class="wchip"><span class="lb">P&amp;L</span><span class="v n" style="color:'+pc(a.pnl)+'">'+money(a.pnl)+'</span>'+delta(a.pnl,b&&b.pnl,mon,true)+'</div>'
+   +'<div class="wchip"><span class="lb">Trades / day</span><span class="v n" style="color:'+tc+'">'+t.toFixed(1)+'</span><div style="position:relative;height:6px;border-radius:3px;background:#161616;margin:2px 0"><div style="height:6px;border-radius:3px;width:'+Math.min(100,t/16*100)+'%;background:'+tc+'"></div><span style="position:absolute;left:50%;top:-3px;width:2px;height:12px;background:var(--cream)" title="goal 8"></span></div>'+delta(t,b&&tpd(b),function(v){return v.toFixed(1);},false,'goal 8')+'</div>'
+   +'<div class="wchip"><span class="lb">Avg score</span><span class="row" style="gap:8px"><span class="v n">'+(a.score==null?'–':a.score.toFixed(1))+'</span>'+meter(a.score,18)+'</span>'+delta(a.score||0,b&&b.score,function(v){return v.toFixed(1);},true)+'</div>'
+   +'<div class="wchip"><span class="lb">Rules kept</span><span class="v n">'+Math.round(k)+'%</span><div style="height:6px;border-radius:3px;background:#161616;margin:2px 0"><div style="height:6px;border-radius:3px;width:'+k+'%;background:'+(k>=80?G:k>=40?AMB:R2)+'"></div></div>'+delta(k,b&&kp(b),function(v){return Math.round(v)+'%';},true,a.kept+' of '+a.of)+'</div>'
+   +'<div class="wchip"><span class="lb">Trades #9+</span><span class="v n" style="color:'+pc(a.after8)+'">'+money(a.after8)+'</span>'+delta(a.after8,b&&b.after8,mon,true,'after your 8th')+'</div>';
+  var rs=Object.keys(a.rules||{}).map(function(x){return [x,a.rules[x][0],a.rules[x][1]];}).filter(function(r){return r[2];});
+  var never=rs.filter(function(r){return r[1]===0;}),always=rs.filter(function(r){return r[1]===r[2];});
+  var chipList=function(L,c){return L.map(function(r){return '<span class="chip '+c+'">'+esc(shortRule(r[0]))+' <span style="opacity:.7">'+r[1]+'/'+r[2]+'</span></span>';}).join(' ');};
+  var mx=Math.max(Math.abs(a.best2),Math.abs(a.rest),1),dv=function(v){return '<div class="row" style="height:12px"><div class="row" style="flex:1;justify-content:flex-end;border-right:1px solid var(--line2)"><div style="width:'+(v<0?Math.round(-v/mx*100):0)+'%;height:12px;background:'+RD+';border-radius:3px 0 0 3px"></div></div><div class="row" style="flex:1"><div style="width:'+(v>0?Math.round(v/mx*100):0)+'%;height:12px;background:'+G+';border-radius:0 3px 3px 0"></div></div></div>';};
+  var carried='<div class="col" style="gap:5px"><div class="row" style="gap:8px;justify-content:space-between"><span>best 2 trades</span><b class="n" style="color:'+pc(a.best2)+'">'+money(a.best2)+'</b></div>'+dv(a.best2)+'<div class="row" style="gap:8px;justify-content:space-between"><span>the other '+(a.trades-2)+'</span><b class="n" style="color:'+pc(a.rest)+'">'+money(a.rest)+'</b></div>'+dv(a.rest)+'</div>';
+  var sized='';
+  if(a.sized){var s=a.sized,o=a.single||{n:0,pnl:0,wins:0},pr=function(lab,x){var w=x.n?Math.round(100*x.wins/x.n):0;return '<div class="col" style="gap:3px;padding:8px 10px;background:var(--card2);border:1px solid var(--line);border-radius:8px;min-width:0"><span class="sub">'+lab+'</span><span class="n" style="font-weight:700;color:'+pc(x.pnl)+'">'+(x.n?money(x.pnl):'none')+'</span><span class="n sub">'+x.n+' entr'+(x.n===1?'y':'ies')+' · '+w+'% won</span><div style="height:5px;border-radius:3px;background:#161616"><div style="height:5px;border-radius:3px;width:'+w+'%;background:'+G+'"></div></div></div>';};
+    sized='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+pr('Sized up · 2+ contracts',s)+pr('1 contract',o)+'</div>';}
+  return '<div class="card s7 col" id="week" style="gap:14px;scroll-margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><span class="lb">This week · '+wkLab(a.week)+'</span><span class="sub">'+(a.days<5?a.days+' of 5 days so far':'all 5 days')+' · '+a.green+' green</span></div>'
+    +'<div class="chips">'+chips+'</div>'
+    +'<div class="tw">'
+    +'<span class="k" style="color:'+(never.length?R2:G)+'">'+(never.length?'Never kept':'Every rule')+'</span><div>'+(never.length?chipList(never,'r'):'<span class="pos">kept at least once this week.</span>')+'</div>'
+    +(always.length?'<span class="k pos">Kept every day</span><div>'+chipList(always,'gr')+'</div>':'')
+    +'<span class="k">Carried by</span>'+carried
+    +(sized?'<span class="k">Sized up</span>'+sized:'')
+    +'</div></div>';
+}
+
+/* ---------- ALL WEEKS table + rule grid ---------- */
+function miniBars(w){
+  var mx=Math.max.apply(0,w.daily.map(function(d){return Math.abs(d.pnl);}).concat([50])),BW=11,H=30,mid=H/2,s='',by={};
+  w.daily.forEach(function(d){by[dt(d.date).getDay()]=d;});
+  for(var i=1;i<=5;i++){var d=by[i],x=(i-1)*(BW+3);
+    if(!d){s+='<rect x="'+x+'" y="'+(mid-.5)+'" width="'+BW+'" height="1" fill="'+GOLD+'" opacity=".3"/>';continue;}
+    var h=Math.max(1.5,Math.abs(d.pnl)/mx*(mid-1));s+='<rect x="'+x+'" y="'+(d.pnl>=0?mid-h:mid)+'" width="'+BW+'" height="'+h.toFixed(1)+'" rx="1.5" fill="'+(d.pnl>=0?G:RD)+'"/>';}
+  return '<svg viewBox="0 0 '+(5*BW+12)+' '+H+'" width="'+(5*BW+12)+'" height="'+H+'" aria-hidden="true" style="display:block"><line x1="0" x2="'+(5*BW+12)+'" y1="'+mid+'" y2="'+mid+'" stroke="'+GOLD+'" opacity=".25"/>'+s+'</svg>';
+}
+function tone(v){var a=Math.abs(v);if(a<10)return['#141414','#A3A3A3'];return v>0?(a>200?['#166534','#DCFCE7']:a>=100?['#14532D','#BBF7D0']:['#0F2A1A',G]):(a>=300?['#7F1D1D','#FECACA']:a>=100?['#4A1414','#FCA5A5']:['#2A1010',R2]);}
+function weeksCard(){
+  var W=J.weeks||[];if(!W.length)return '';
+  var tpd=function(w){return w.days?w.trades/w.days:0;},kp=function(w){return w.of?Math.round(100*w.kept/w.of):0;};
+  var unit=TL?'decisions':'entries';
+  var th='<tr><th>WEEK</th><th>MON–FRI</th><th>P&amp;L</th><th>GREEN</th><th>TRADES/DAY</th><th>WIN % · '+unit.toUpperCase()+'</th><th>SCORE</th><th>RULES</th><th>SIZED UP</th><th>BEST 2 / REST</th><th>FIRST 20 MIN</th><th>TRADES #9+</th><th>LOW POINT</th></tr>';
+  var rows=W.map(function(w,i){
+    var t=tpd(w),tn=tone(w.pnl),k=kp(w),dw=DECW[w.week],wr=dw&&dw.n?Math.round(100*dw.w/dw.n):(w.trades?Math.round(100*w.wins/w.trades):0);
+    var sub='<tr class="sub" id="wk-'+w.week+'" hidden><td colspan="13"><div class="row" style="gap:6px;flex-wrap:wrap;padding:4px 0">'+w.daily.map(function(d){return '<button class="btn" data-goto-day="'+esc(d.date)+'" style="font-family:Inter,sans-serif;font-size:12px;gap:6px"><span>'+esc(day(d.date))+'</span><b class="n" style="color:'+pc(d.pnl)+'">'+money(d.pnl)+'</b><span class="mut">'+d.trades+' trades · '+(d.score==null?'–':d.score.toFixed(1))+'/10</span></button>';}).join('')+'</div></td></tr>';
+    return '<tr'+(i===0?' class="cur"':'')+'><td><button class="wkb" data-wk="'+w.week+'" aria-expanded="false" aria-controls="wk-'+w.week+'"><span style="font-weight:600">'+wkLab(w.week)+'</span>'+(w.days<5?'<span class="mut">('+w.days+'d)</span>':'')+'<span class="mut" aria-hidden="true">▸</span></button></td>'
+      +'<td><button class="wkb" data-wk="'+w.week+'" aria-label="Show the days of '+wkLab(w.week)+'" style="float:right">'+miniBars(w)+'</button></td>'
+      +'<td><span class="cellt" style="background:'+tn[0]+';color:'+tn[1]+'">'+money(w.pnl)+'</span></td>'
+      +'<td><span class="pip" style="background:'+G+'"></span>'+w.green+'/'+w.days+'</td>'
+      +'<td style="color:'+(t<=8?G:t<=11?AMB:R2)+';font-weight:700">'+t.toFixed(1)+'</td>'
+      +'<td>'+wr+'%'+(dw?' <span class="mut">'+dw.w+'/'+dw.n+'</span>':'')+'</td>'
+      +'<td><span class="cellt" style="background:'+scol(w.score)+'26;color:'+scol(w.score)+'">'+(w.score==null?'–':w.score.toFixed(1))+'</span></td>'
+      +'<td>'+w.kept+'/'+w.of+' <span style="color:'+(k>=80?G:k>=40?AMB:R2)+'">'+k+'%</span></td>'
+      +'<td>'+(w.sized&&w.sized.n?w.sized.n+' · <span style="color:'+pc(w.sized.pnl)+'">'+money(w.sized.pnl)+'</span> · '+Math.round(100*w.sized.wins/w.sized.n)+'%':'<span class="mut">–</span>')+'</td>'
+      +'<td><span style="color:'+pc(w.best2)+'">'+money(w.best2)+'</span> / <span style="color:'+pc(w.rest)+'">'+money(w.rest)+'</span></td>'
+      +'<td style="color:'+pc(w.first20)+'">'+money(w.first20)+'</td><td style="color:'+pc(w.after8)+'">'+money(w.after8)+'</td><td style="color:'+pc(w.worst_low)+'">'+money(w.worst_low)+'</td></tr>'+sub;
+  }).join('');
+  var legend='<div class="legend"><span><b>WEEK</b> tap it (or the bars) to list that week’s days</span><span><b>MON–FRI</b> each day’s P&amp;L, up = green</span><span><b>TRADES/DAY</b> goal: 8 or fewer (green ≤ 8 · amber ≤ 11 · red above)</span><span><b>WIN %</b> by '+unit+(TL?' — lots of the same side + strike bought within 5 min count once':'')+'</span><span><b>SIZED UP</b> entries with 2+ contracts: count · P&amp;L · % won</span><span><b>BEST 2 / REST</b> your two biggest winners vs every other trade</span><span><b>FIRST 20 MIN</b> entries 6:30–6:49 PT</span><span><b>TRADES #9+</b> P&amp;L of every trade after your 8th each day</span><span><b>LOW POINT</b> deepest the day went red</span></div>';
+  var rules=[];W.forEach(function(w){Object.keys(w.rules||{}).forEach(function(r){if(rules.indexOf(r)<0)rules.push(r);});});
+  var grid='<div class="tbx"><table class="wt"><tr><th>RULE</th>'+W.map(function(w){return '<th style="text-align:center">'+wkLab(w.week).toUpperCase()+'</th>';}).join('')+'</tr>'
+    +rules.map(function(r){return '<tr><td>'+esc(shortRule(r))+'</td>'+W.map(function(w){var x=w.rules&&w.rules[r];if(!x||!x[1])return '<td style="text-align:center" class="mut">–</td>';var f=x[0]/x[1],c=f>=.8?G:f>=.4?AMB:R2;return '<td style="text-align:center"><span class="cellt" style="background:'+c+'22;color:'+c+';min-width:46px;text-align:center">'+x[0]+'/'+x[1]+'</span></td>';}).join('')+'</tr>';}).join('')
+    +'</table></div><div class="sub" style="margin-top:6px">days kept / days checked · mint 80%+ · amber 40%+ · red below</div>';
+  var wo=pref('j2:weeksOpen','1')==='1',ro=pref('j2:rulesOpen','0')==='1';
+  return '<div class="card s12 col" id="weeks" style="gap:10px;scroll-margin-top:12px">'
+    +'<details class="fold" data-pref="j2:weeksOpen"'+(wo?' open':'')+'><summary><span class="lb">Week by week · '+W.length+' weeks</span><span class="sub hph">current week highlighted</span><span class="chev" aria-hidden="true">▸</span></summary><div class="col" style="gap:10px;padding-top:6px"><div class="tbx"><table class="wt">'+th+rows+'</table></div>'+legend+'</div></details>'
+    +'<details class="fold" data-pref="j2:rulesOpen"'+(ro?' open':'')+' style="border-top:1px solid var(--line)"><summary><span class="lb">Rule by rule, week by week</span><span class="chev" aria-hidden="true">▸</span></summary><div style="padding-top:6px">'+grid+'</div></details></div>';
+}
+function pref(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
+
+/* ---------- SCORE STRIP ---------- */
+function stripCard(){
+  var es=J.entries,a=es.slice().reverse();
+  var avg=function(x){var v=x.filter(function(e){return e.score!=null;});return v.length?(v.reduce(function(s,e){return s+e.score;},0)/v.length).toFixed(1):'–';};
+  var cut=new Date();cut.setDate(cut.getDate()-7);var wk=es.filter(function(e){return dt(e.date)>=cut;});
+  var lastM='';
+  var bars=a.map(function(e){var v=e.score||0,m=e.date.slice(0,7),ml=m!==lastM?MN[+m.slice(5)-1]:'';lastM=m;
+    return '<button class="bar" data-goto-day="'+esc(e.date)+'" aria-label="'+esc(day(e.date)+', score '+(e.score==null?'none':e.score)+' of 10, '+money(e.pnl)+(e.ramble?', logged':', no ramble')+'. Open this day.')+'">'
+      +'<span class="bv" style="color:'+(e.ramble?'var(--cream)':MUT)+'">'+(e.score==null?'–':e.score.toFixed(1))+'</span>'
+      +'<span class="bt"><span class="bf" style="height:'+(v/10*100)+'%;'+(e.ramble?'background:'+scol(e.score):'background:repeating-linear-gradient(135deg,'+scol(e.score)+' 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px '+scol(e.score))+'"></span></span>'
+      +'<span class="bp" style="background:'+(e.pnl>0?G:e.pnl<0?RD:'#3A3A3A')+'" aria-hidden="true"></span>'
+      +'<span class="bd">'+(+e.date.slice(8))+'</span><span class="sub" style="font-size:10px;line-height:12px;height:12px">'+ml+'</span></button>';}).join('');
+  /* goal line at 8/10: bar track is 96px tall, starting 20px below the top of each button (2 pad + 15 label + 3 gap) */
+  return '<div class="card s12 col" id="strip" style="gap:10px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><span class="lb">Score per day · tap a bar to open that day</span><span class="n" style="font-size:13px">last 7 days <b>'+avg(wk)+'</b>/10 · all <b>'+avg(es)+'</b>/10</span></div>'
+    +'<div class="sbx"><div class="strip"><span class="goal" style="top:'+(2+15+3+96*0.2)+'px"></span>'+bars+'</div></div>'
+    +'<div class="row" style="gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--mut)"><span class="row" style="gap:6px">score '+meter(10,14)+' 1 → 10</span><span class="row" style="gap:5px"><span style="width:16px;border-top:1px dashed #2F9E55"></span>8 / 10</span><span class="row" style="gap:5px"><span class="bp" style="width:8px;height:8px;border-radius:2px;background:'+G+'"></span><span class="bp" style="width:8px;height:8px;border-radius:2px;background:'+RD+'"></span>green / red day</span><span class="row" style="gap:5px"><span style="width:10px;height:12px;border-radius:2px;background:repeating-linear-gradient(135deg,#A3A3A3 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1.5px #A3A3A3"></span>striped = no ramble (scored from trades only)</span></div>'
+    +'<span class="sub">Rules written '+esc(day(J.rules_since))+' — earlier days scored against them for reference. P&amp;L shown, not scored. Striped bars = no ramble.</span></div>';
+}
+
+/* ---------- DAY CARDS ---------- */
+function summaryHtml(t){
+  t=String(t||'');var parts=t.split('"');
+  if(parts.length<3||parts.length%2===0)return '<p class="para">'+esc(t)+'</p>';
+  var h='';
+  parts.forEach(function(p,i){
+    if(i%2===1){h+='<blockquote class="q">“'+esc(p)+'”</blockquote>';return;}
+    var s=p.trim();if(!s||/^[.,;:!?]+$/.test(s))return;
+    var m=/^(.*?)([A-Z][^.!?]{0,40}:)\s*$/.exec(s);   // trailing lead-in like "In my words:" / "That evening:" / "And:"
+    if(m&&i<parts.length-1){if(m[1].trim())h+='<p class="para">'+esc(m[1].trim())+'</p>';h+='<span class="qlab">'+esc(m[2].replace(/:$/,''))+'</span>';}
+    else h+='<p class="para"'+(i?' style="margin-top:8px"':'')+'>'+esc(s)+'</p>';
+  });
+  return h;
+}
+function fixHtml(t){
+  t=String(t||'');var re=/(^|\s)(\d{1,2})\)\s/g,m,idx=[],want=1;
+  while((m=re.exec(t))){if(+m[2]===want){idx.push({at:m.index+m[1].length,body:m.index+m[0].length});want++;}}
+  if(idx.length<2)return '<div>'+esc(t)+'</div>';
+  var pre=t.slice(0,idx[0].at).trim(),items=idx.map(function(x,i){return t.slice(x.body,i+1<idx.length?idx[i+1].at:t.length).trim();});
+  return (pre?'<div>'+esc(pre)+'</div>':'')+'<ol>'+items.map(function(s){return '<li>'+esc(s)+'</li>';}).join('')+'</ol>';
+}
+var WHY={fast:'under 3 min after your last entry',candle:'2nd entry in this 20-min candle',flip:'flipped calls ↔ puts within 5 min',add_above:'added above your fill while holding'};
+function youAgent(d){
+  if(!YA)return '';
+  var Y=YA.days&&YA.days[d],N=YA.notes||{};if(!Y)return '';
+  var C=Y.churn||{pings:0,by:{},items:[]},K=Y.chase||{n:0,items:[],ok:false},W=Y.drawdown||{},A=Y.account,h='';
+  var parts=[['fast','under 3 min'],['candle','2nd in a candle'],['flip','flip'],['add_above','add above fill']].filter(function(p){return C.by&&C.by[p[0]]&&C.by[p[0]].n;}).map(function(p){return C.by[p[0]].n+' '+p[1]+(C.by[p[0]].n>1&&p[0]==='flip'?'s':'');});
+  var row=function(k,v,note){return '<div><b style="color:var(--gold)">'+k+'</b> '+v+(note?'<div class="note">'+esc(note)+'</div>':'')+'</div>';};
+  h+=row('Churn',C.pings?'<b>'+C.pings+'</b> ping'+(C.pings===1?'':'s')+' · those trades <b class="n" style="color:'+pc(C.pnl)+'">'+money(C.pnl)+'</b> <span class="mut">('+esc(parts.join(' · '))+')</span>':'<span class="mut">none</span>',C.pings?N.churn:'');
+  h+=row('Chase / failed-break fade',!K.ok?'<span class="mut">no QQQ candles for this day</span>':K.n?'<b>'+K.n+'</b> entr'+(K.n===1?'y':'ies')+' · <b class="n" style="color:'+pc(K.pnl)+'">'+money(K.pnl)+'</b> <span class="mut">('+K.wins+' of '+K.n+' won)</span>':'<span class="mut">none</span>',K.n?N.chase:'');
+  var pips='';for(var i=0;i<Math.min(12,W.max_ct||0);i++)pips+='<span class="pip" style="background:'+(W.max_ct>=2?AMB:G)+'"></span>';
+  h+=row('Drawdown','worst <b class="n">'+dollars(W.dd||0)+'</b>'+(W.high>0?' down from the day high <span class="mut">(high '+money(W.high)+(W.high_t?' at '+esc(W.high_t):'')+')</span>':' down from the start <span class="mut">(never green)</span>')
+    +'<br>most held at once '+pips+' <b style="color:'+(W.max_ct>=2?AMB:'var(--cream)')+'">'+W.max_ct+' contract'+(W.max_ct===1?'':'s')+'</b>'+(W.max_ct_t?' <span class="mut">at '+esc(W.max_ct_t)+'</span>':''),W.max_ct>=2?N.size:'');
+  if(A)h+=row('Account',A.dd>0.5?'<b class="n">'+dollars(A.dd)+'</b> below its peak <span class="mut">(peak '+money(A.peak)+(A.peak_date?' on '+esc(day(A.peak_date)):'')+' · now '+money(A.cum)+')</span>':'<span class="pos">at its peak</span> <span class="mut">('+money(A.cum)+')</span>');
+  var tm=function(t){var p=String(t).split(':'),hh=+p[0];return (hh<6?hh+12:hh)*60+(+p[1]);};
+  var L=(C.items||[]).map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.why.map(function(w){return WHY[w]||w;}).join(' · ')+(it.paid?' ('+it.paid.toFixed(2)+' over '+it.over.toFixed(2)+')':'')];})
+    .concat((K.items||[]).map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.cls==='chase'?'chase (QQQ already ran your way 15 min)':'failed-break fade (bought back into the box)'];}))
+    .sort(function(a,b){return tm(a[0])-tm(b[0]);});
+  if(L.length)h+='<details class="fold"><summary><span style="font-size:13px;color:var(--gold);font-weight:600">Which trades ('+L.length+')</span><span class="chev" aria-hidden="true">▸</span></summary>'
+    +L.map(function(r){return '<div class="wtr"><span class="n mut">'+esc(r[0])+'</span><span class="n">'+esc(r[1])+'</span><b class="n" style="text-align:right;color:'+pc(r[2])+'">'+money(r[2])+'</b><span class="why">'+esc(r[3])+'</span></div>';}).join('')+'</details>';
+  return '<div class="ya"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="lb" style="color:'+AMB+'">You agent</span><span class="sub">soft pings, not in your score · testing</span></div>'+h+'</div>';
+}
+function sizedHtml(e){
+  if(!e.sized||!e.sized.n)return '';
+  var items=e.sized.list.map(function(s){var m=/(-?\+?\d+(?:\.\d+)?)\s*$/.exec(s),v=m?+m[1]:0;return '<span class="chip '+(v>0?'gr':v<0?'r':'o')+' n" style="font-weight:500">'+esc(minus(s))+'</span>';}).join(' ');
+  return '<div class="box col" style="gap:8px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">Sized up · 2+ contracts</span><span class="sub">'+e.sized.n+' entr'+(e.sized.n===1?'y':'ies')+' = <b class="n" style="color:'+pc(e.sized.pnl)+'">'+money(e.sized.pnl)+'</b>'+(e.sized.wins!=null?' · '+e.sized.wins+' won':'')+'</span></div><div class="row" style="flex-wrap:wrap;gap:5px">'+items+'</div></div>';
+}
+function dayCard(e,open,nested){
+  var c=scol(e.score),x=wl(e),X=J.exit_rule;
+  var words=e.ramble
+    ?'<div class="col" style="gap:4px">'+summaryHtml(e.summary)+'</div>'
+     +(e.right?'<div class="rf ok"><span class="lb pos">Right</span><div style="margin-top:4px">'+esc(e.right)+'</div></div>':'')
+     +(e.fix?'<div class="rf fx"><span class="lb neg">Fix</span><div style="margin-top:4px">'+fixHtml(e.fix)+'</div></div>':'')
+    :'<div class="box mut">No ramble — scored from trades only'+(e.best?' · best: <span class="n" style="color:var(--cream)">'+esc(e.best)+'</span>':'')+'</div>';
+  var exitLine=X&&e.date>=X.since?'<details class="fold box" style="padding:0 12px"><summary><span><b style="color:'+AMB+'">EXIT RULE</b> <span class="sub">in force since '+esc(md(X.since))+' · read it</span></span><span class="chev" aria-hidden="true">▸</span></summary><div style="font-size:13px;line-height:20px;padding-bottom:10px">'+esc(X.text)+'</div></details>':'';
+  var lightLine=X&&e.date>=X.since?'<div data-light="'+esc(e.date)+'" style="font-size:13px;line-height:19px"></div>':'';
+  var checks=(e.checks||[]).map(function(k){var ic=k.ok===true?'✓':k.ok===false?'✕':'–',kc=k.ok===true?G:k.ok===false?RD:'#A3A3A3';
+    return '<div class="ck"><span style="color:'+kc+';font-weight:800" aria-label="'+(k.ok===true?'kept':k.ok===false?'broken':'not checked')+'">'+ic+'</span><span style="'+(k.ok===null?'color:var(--mut)':'')+'">'+esc(k.rule)+'</span><span class="why">'+esc(k.why)+'</span></div>';}).join('');
+  var kp=e.of?e.kept/e.of:0;
+  var side='<div class="col" style="gap:10px">'+lightLine+exitLine+sizedHtml(e)+youAgent(e.date)
+    +'<div class="col"><div class="row" style="justify-content:space-between;gap:8px;margin-bottom:4px"><span class="lb">Rule checks</span><span class="n sub">'+e.kept+' of '+e.of+' kept</span></div>'+checks
+    +'<div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap"><div style="flex:1;min-width:80px;height:6px;border-radius:3px;background:#161616"><div style="height:6px;border-radius:3px;width:'+Math.round(kp*100)+'%;background:'+(kp>=.8?G:kp>=.4?AMB:R2)+'"></div></div><span class="n sub">'+e.kept+' of '+e.of+' rules kept'+(e.first?' · '+esc(e.first)+'–'+esc(e.last)+' PT':'')+'</span></div></div></div>';
+  return '<details class="dcard"'+(nested?'':' id="day-'+e.date+'"')+(open?' open':'')+' style="border-left:4px solid '+c+'">'
+    +'<summary><span class="col" style="align-items:center;gap:3px"><span class="dsc n" style="color:'+c+'">'+(e.score==null?'–':e.score.toFixed(1))+'</span>'+meter(e.score,12)+'</span>'
+    +'<span class="col" style="gap:2px;min-width:0"><span style="font-weight:700;font-size:15px">'+esc(day(e.date))+(e.ramble?' <span class="chip gr" style="font-size:11px;padding:0 6px;vertical-align:1px">● logged</span>':'')+(e.pnl<=hardMin()?' <span class="chip r" style="font-size:11px;padding:0 6px;vertical-align:1px">⚠ hard</span>':'')+'</span>'
+    +'<span class="sub" style="font-variant-numeric:tabular-nums">'+'<span class="n">'+e.trades+' trades</span> · '+(x.unit==='decisions'?'<span class="n">'+x.n+' decisions</span> · ':'')+'<span class="n">'+x.w+'W '+x.l+'L</span></span></span>'
+    +'<span class="n" style="font-size:19px;font-weight:800;color:'+(e.pnl>=0?G:R2)+'">'+money(e.pnl)+'</span><span class="chev" aria-hidden="true">▸</span></summary>'
+    +'<div class="dbody"><div class="col" style="gap:12px;min-width:0">'+words+'</div>'+side+'</div></details>';
+}
+function hardMin(){return HD&&HD.threshold!=null?HD.threshold:-300;}
+function daysBlock(){
+  var es=J.entries,more=es.length>5;
+  return '<div class="col" id="days" style="gap:10px;scroll-margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><span class="lb">Day by day · newest first</span><span class="sub">'+es.length+' days logged · '+(TL?'W/L by decision':'W/L by entry')+'</span></div>'
+    +'<div>'+es.slice(0,5).map(function(e,i){return dayCard(e,i===0);}).join('')+'</div>'
+    +(more?'<details class="fold card" id="older" style="padding:0 16px"><summary><span class="lb">Older days ('+(es.length-5)+')</span><span class="sub">'+esc(md(es[es.length-1].date))+' – '+esc(md(es[5].date))+'</span><span class="chev" aria-hidden="true">▸</span></summary><div style="padding-bottom:16px">'+es.slice(5).map(function(e){return dayCard(e,false);}).join('')+'</div></details>':'')
+    +'</div>';
+}
+
+/* ---------- HARD DAYS in full ---------- */
+function hardBlock(){
+  var X=(HD&&HD.days)||{},th=hardMin();
+  var list=J.entries.filter(function(e){return e.pnl<=th||X[e.date];}).sort(function(a,b){return a.pnl-b.pnl;});
+  var open=pref('nb:hardOpen','1')!=='0';
+  var items=list.map(function(e){var x=X[e.date]||{},w=wl(e);
+    return '<article class="hd"><div class="row" style="gap:6px 14px;flex-wrap:wrap;align-items:baseline"><span class="n" style="font-size:32px;line-height:36px;font-weight:800;color:'+R2+'">'+money(e.pnl)+'</span><span style="font-weight:800;font-size:17px;color:var(--gold)">'+esc(x.title||'Hard day')+'</span><span class="sub">'+esc(day(e.date))+'</span></div>'
+      +'<div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip o">score <b style="color:'+scol(e.score)+'">'+(e.score==null?'–':e.score.toFixed(1))+'</b></span><span class="chip o">'+e.trades+' trades</span><span class="chip o">'+(w.unit==='decisions'?w.n+' decisions · ':'')+w.w+' won</span></div>'
+      +(x.what?'<div class="col" style="gap:4px"><span class="lb">What happened</span><p class="para">'+esc(x.what)+'</p></div>':'')
+      +(x.words?'<div class="col" style="gap:2px"><span class="lb">In your words</span><blockquote class="q" style="border-left-color:'+R2+'">“'+esc(x.words)+'”</blockquote></div>':'')
+      +(x.rules&&x.rules.length?'<div class="col" style="gap:6px"><span class="lb">Rules from this day · '+x.rules.length+'</span><ol>'+x.rules.map(function(r){return '<li>'+esc(r)+'</li>';}).join('')+'</ol></div>':'')
+      +'<details class="fold"><summary><span style="font-size:13px;font-weight:600;color:var(--gold)">The full day log</span><span class="chev" aria-hidden="true">▸</span></summary>'+dayCard(e,true,true)+'</details></article>';}).join('');
+  return '<details class="fold card" id="hard" data-pref="nb:hardOpen"'+(open?' open':'')+' style="scroll-margin-top:12px;border-color:#5A1A1A"><summary><span class="lb" style="color:'+R2+'">Hard days · '+list.length+'</span><span class="sub" style="flex:1;min-width:0">the days that cost the most, and the rules they paid for · '+money(th)+' or worse</span><span class="chev" aria-hidden="true">▸</span></summary>'
+    +'<div class="col" style="gap:12px;padding-top:10px">'+(items||'<span class="sub">None yet.</span>')+'</div></details>';
+}
+
+/* ======================= TRADING NOTEBOOK (device-only; same localStorage keys as notebook.html) ======================= */
+var NB_KEY='gshinrje-notebook-v1-shared',NOTEBOOK_ARCHIVE_KEY='gshinrje-notebook-archive-v1';
+var SCORES=['Waited for setup','Followed thesis','Sized correctly','Managed risk','No revenge trades','Accepted outcome'];
+function nbTime(v){return v&&isFinite(Date.parse(v))?new Date(v).toLocaleString():'';}
+var draft=(function(){
+  var d;try{d=JSON.parse(localStorage.getItem(NB_KEY));}catch(e){}
+  if(!d||typeof d!=='object'||Array.isArray(d))d={};
+  if(!d.fields||typeof d.fields!=='object')d.fields={};
+  if(!d.scores||typeof d.scores!=='object')d.scores={};
+  if(!d.entryDate)d.entryDate=todayIso();
+  try{
+    if(d.fields.notes==null)d.fields.notes=localStorage.getItem('gshinrje-quicknotes')||'';
+    /* Dec 6 fix: notebook.html read 'gshinrje-notes-today' (the literal word), so per-date notes never came in. Read the entry date's key. */
+    if(d.fields.observations==null)d.fields.observations=localStorage.getItem('gshinrje-notes-'+d.entryDate)||'';
+  }catch(e){}
+  return d;
+})();
+function saveDraft(){
+  var st=document.querySelector('[data-nb-status]');
+  try{var at=new Date().toISOString();localStorage.setItem(NB_KEY,JSON.stringify(Object.assign({},draft,{updatedAt:at})));draft.updatedAt=at;if(st)st.textContent='Draft saved on this device · '+nbTime(at);}
+  catch(e){if(st)st.textContent='Could not save. Copy your text before leaving this page.';}
+}
+function nbStatus(m){var st=document.querySelector('[data-nb-status]');if(st)st.textContent=m;}
+function archive(){var raw=localStorage.getItem(NOTEBOOK_ARCHIVE_KEY);if(!raw)return [];var a=JSON.parse(raw);if(!Array.isArray(a))throw new Error('Invalid notebook archive');return a;}
+function notebookHtml(){
+  var sc=SCORES.map(function(n){var b='';for(var s=1;s<=5;s++)b+='<button type="button" data-nb-score="'+esc(n)+'" data-score="'+s+'" aria-pressed="'+(draft.scores[n]===s)+'" aria-label="'+esc(n)+': '+s+' of 5">'+s+'</button>';
+    return '<div class="sc" role="group" aria-label="'+esc(n)+'"><span class="nm">'+esc(n)+'</span><div class="bs">'+b+'</div></div>';}).join('');
+  return '<div class="card col" id="notebook" style="gap:14px;scroll-margin-top:12px"><div class="col" style="gap:4px"><span class="lb">Trading notebook</span><span class="sub">Only on this device. Drafts autosave as you type. Save entry keeps a dated copy of your notebook. Each save adds a new copy.</span></div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><label class="row" style="gap:8px;font-size:13px">Entry date <input class="dti" type="date" data-nb-date value="'+esc(draft.entryDate)+'"></label></div>'
+    +'<div class="col" style="gap:6px"><label class="lb" for="nb-notes">Notes</label><textarea class="ta" id="nb-notes" data-nb-field="notes" placeholder="Scratch pad..." style="height:170px">'+esc(draft.fields.notes||'')+'</textarea></div>'
+    +'<div class="col" style="gap:2px"><span class="lb">Scorecard</span><span class="sub" style="margin-bottom:4px">Rate your process (not your P/L) · 1 to 5</span>'+sc+'</div>'
+    +'<div class="col" style="gap:6px"><label class="lb" for="nb-obs">Observations</label><textarea class="ta" id="nb-obs" data-nb-field="observations" placeholder="What do you notice?" style="height:150px">'+esc(draft.fields.observations||'')+'</textarea></div>'
+    +'<div id="legacy"></div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-nb-save>Save entry</button><button type="button" class="btn" data-nb-export>Export backup</button></div>'
+    +'<div class="col" style="gap:4px"><div data-nb-last class="sub" style="color:var(--cream)">'+(draft.lastEntrySavedAt?'Last entry saved: '+esc(nbTime(draft.lastEntrySavedAt)):'No dated entry saved from this notebook yet.')+'</div>'
+    +'<div data-nb-status role="status" class="sub">'+(draft.updatedAt?'Draft saved on this device · '+esc(nbTime(draft.updatedAt)):'Drafts save automatically on this device')+'</div>'
+    +'<div class="sub">Stored in this browser website data. No automatic sync between devices. Export a backup before clearing website data.</div></div>'
+    +'<section id="past-entries" class="col" style="gap:10px;border-top:1px solid var(--line);padding-top:14px"></section></div>';
+}
+function fmtEntryHeader(savedAt,date){var d=new Date(savedAt);if(!isFinite(d.getTime()))return String(date||'');var days=['SUN','MON','TUE','WED','THU','FRI','SAT'],mons=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];return days[d.getDay()]+' · '+d.getDate()+' '+mons[d.getMonth()]+' '+d.getFullYear()+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function renderPast(){
+  var host=document.getElementById('past-entries');if(!host)return;
+  var head='<span class="lb">Past entries</span>',entries;
+  try{entries=archive();}catch(e){host.innerHTML=head+'<div class="err">Could not read saved entries. Export a backup to preserve the stored data.</div>';return;}
+  if(!entries.length){host.innerHTML=head+'<span class="sub">No saved entries yet. Write above and hit Save entry.</span>';return;}
+  entries.sort(function(a,b){return String(b.savedAt).localeCompare(String(a.savedAt));});
+  host.innerHTML=head+'<span class="sub">'+entries.length+' saved · newest first</span>'+entries.map(function(en){
+    var h='<article class="pe"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div class="col" style="gap:2px"><b class="lb" style="font-size:12px">'+esc(fmtEntryHeader(en.savedAt,en.date))+'</b>'+(en.date?'<span class="sub">entry for '+esc(/^\d{4}-\d\d-\d\d$/.test(en.date)?day(en.date):en.date)+'</span>':'')+'</div>'
+      +'<span data-del-zone="'+esc(en.id)+'"><button type="button" class="btn dng" data-nb-del="'+esc(en.id)+'" aria-label="Delete the entry saved '+esc(fmtEntryHeader(en.savedAt,en.date))+'">DELETE</button></span></div>';
+    Object.keys(en.fields||{}).forEach(function(f){var v=en.fields[f];if(v!=null&&String(v).trim())h+='<div class="col" style="gap:2px"><span class="lb" style="color:var(--mut);font-size:10px">'+esc(f)+'</span><div class="txt">'+esc(String(v))+'</div></div>';});
+    var sk=Object.keys(en.scores||{});
+    if(sk.length)h+='<div class="row" style="flex-wrap:wrap;gap:6px">'+sk.map(function(n){var v=+en.scores[n],p='';for(var i=1;i<=5;i++)p+='<span style="display:inline-block;width:6px;height:10px;border-radius:1px;margin-left:1px;background:'+(i<=v?GOLD:'#3A3A3A')+'"></span>';return '<span class="chip o" style="font-weight:500">'+esc(n)+': '+esc(String(en.scores[n]))+'/5 '+p+'</span>';}).join('')+'</div>';
+    return h+'</article>';}).join('');
+}
+function renderLegacy(){
+  var host=document.getElementById('legacy');if(!host)return;var L=[];
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^gshinrje-notes-/.test(k)){var v=localStorage.getItem(k);if(v&&v.trim())L.push([k.slice(15),v]);}}}catch(e){}
+  if(!L.length){host.innerHTML='';return;}
+  L.sort(function(a,b){return b[0].localeCompare(a[0]);});
+  var obs=draft.fields.observations||'';
+  host.innerHTML='<details class="fold box" style="padding:0 12px"><summary><span style="font-size:13px"><b style="color:var(--gold)">Older notes on this device ('+L.length+')</b> <span class="sub">from the old per-day notebook</span></span><span class="chev" aria-hidden="true">▸</span></summary><div class="col" style="gap:10px;padding-bottom:12px">'
+    +L.map(function(x){var has=obs.indexOf(x[1].trim())>=0;return '<div class="pe"><span class="lb" style="font-size:10px">'+esc(/^\d{4}-\d\d-\d\d$/.test(x[0])?day(x[0])+' '+x[0].slice(0,4):x[0])+'</span><div class="txt">'+esc(x[1])+'</div>'+(has?'<span class="sub">already in Observations</span>':'<button type="button" class="btn" data-legacy-add="'+esc(x[0])+'" style="align-self:flex-start">Add to Observations</button>')+'</div>';}).join('')+'</div></details>';
+}
+function saveEntry(){
+  var date=draft.entryDate;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')){nbStatus('Choose an entry date before saving.');return;}
+  if(!Object.values(draft.fields).some(function(v){return String(v||'').trim();})&&!Object.keys(draft.scores).length){nbStatus('Write a note or add a score before saving an entry.');return;}
+  var now=new Date().toISOString();
+  try{var entries=archive();entries.push({id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():now+'-'+Math.random().toString(36).slice(2),date:date,savedAt:now,sourceWidget:NB_KEY,fields:JSON.parse(JSON.stringify(draft.fields)),scores:JSON.parse(JSON.stringify(draft.scores))});localStorage.setItem(NOTEBOOK_ARCHIVE_KEY,JSON.stringify(entries));}
+  catch(e){nbStatus('Entry could not be saved. Export a backup before leaving this page.');return;}
+  draft.lastEntrySavedAt=now;saveDraft();
+  var l=document.querySelector('[data-nb-last]');if(l)l.textContent='Last entry saved: '+nbTime(now);
+  nbStatus('Entry saved for '+date+' · '+nbTime(now));renderPast();
+}
+function exportNb(){
+  try{
+    var stored={};
+    for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k===NOTEBOOK_ARCHIVE_KEY||k==='gshinrje-quicknotes'||k.indexOf('gshinrje-notebook-v1-')===0||k.indexOf('gshinrje-notes-')===0)stored[k]=localStorage.getItem(k);}
+    var cur={};cur[NB_KEY]=draft;
+    var backup={format:'gshinrje-notebook-backup',version:1,exportedAt:new Date().toISOString(),stored:stored,currentDrafts:cur};
+    var url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
+    var a=document.createElement('a');a.href=url;a.download='trading-notebook-'+todayIso()+'.json';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},60000);
+    nbStatus('Backup download started. Keep the JSON file in a safe place.');
+  }catch(e){nbStatus('Could not export. Copy your notes before leaving this page.');}
+}
+function deleteEntry(id){
+  try{var entries=archive().filter(function(e){return e.id!==id;});localStorage.setItem(NOTEBOOK_ARCHIVE_KEY,JSON.stringify(entries));nbStatus('Entry deleted.');}
+  catch(e){nbStatus('Could not delete the entry.');}
+  renderPast();
+}
+
+/* ======================= events ======================= */
+function openDay(d,scroll){
+  var el=document.getElementById('day-'+d);if(!el)return;
+  var older=document.getElementById('older');if(older&&older.contains(el))older.open=true;
+  el.open=true;if(scroll!==false)el.scrollIntoView({behavior:'smooth',block:'start'});else el.scrollIntoView({block:'start'});
+}
+var bound=false;
+function bind(){
+  if(bound)return;bound=true;
+  document.addEventListener('click',function(ev){
+    var t=ev.target.closest('[data-goto-day],[data-wk],[data-nb-score],[data-nb-save],[data-nb-export],[data-nb-del],[data-nb-del-yes],[data-nb-del-no],[data-legacy-add]');if(!t)return;
+    if(t.dataset.gotoDay){openDay(t.dataset.gotoDay);try{history.replaceState(null,'','#day-'+t.dataset.gotoDay);}catch(e){}return;}
+    if(t.dataset.wk){var r=document.getElementById('wk-'+t.dataset.wk);if(!r)return;r.hidden=!r.hidden;document.querySelectorAll('[data-wk="'+t.dataset.wk+'"]').forEach(function(b){b.setAttribute('aria-expanded',String(!r.hidden));});return;}
+    if(t.dataset.nbScore){var n=t.dataset.nbScore;draft.scores[n]=Number(t.dataset.score);t.parentElement.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b===t));});saveDraft();return;}
+    if(t.hasAttribute('data-nb-save')){saveEntry();return;}
+    if(t.hasAttribute('data-nb-export')){exportNb();return;}
+    if(t.dataset.nbDel){var z=document.querySelector('[data-del-zone="'+CSS.escape(t.dataset.nbDel)+'"]');z.innerHTML='<span class="row" style="gap:6px;flex-wrap:wrap"><span class="sub" style="color:var(--r2)">Delete this entry for good? No undo.</span><button type="button" class="btn dng" data-nb-del-yes="'+esc(t.dataset.nbDel)+'">Yes, delete</button><button type="button" class="btn" data-nb-del-no="'+esc(t.dataset.nbDel)+'">Keep it</button></span>';var k=z.querySelector('[data-nb-del-no]');if(k)k.focus();return;}
+    if(t.dataset.nbDelYes){deleteEntry(t.dataset.nbDelYes);return;}
+    if(t.dataset.nbDelNo){renderPast();return;}
+    if(t.dataset.legacyAdd){var key='gshinrje-notes-'+t.dataset.legacyAdd,v='';try{v=localStorage.getItem(key)||'';}catch(e){}
+      var ta=document.getElementById('nb-obs'),cur=draft.fields.observations||'',lab=/^\d{4}-\d\d-\d\d$/.test(t.dataset.legacyAdd)?t.dataset.legacyAdd:'older note';
+      draft.fields.observations=(cur.trim()?cur.replace(/\s+$/,'')+'\n\n':'')+'['+lab+'] '+v;if(ta)ta.value=draft.fields.observations;saveDraft();renderLegacy();return;}
+  });
+  document.addEventListener('input',function(ev){var f=ev.target.closest('[data-nb-field]');if(!f)return;draft.fields[f.dataset.nbField]=f.value;saveDraft();});
+  document.addEventListener('change',function(ev){if(ev.target.matches('[data-nb-date]')){draft.entryDate=ev.target.value;saveDraft();}});
+  document.addEventListener('toggle',function(ev){var d=ev.target;if(d&&d.dataset&&d.dataset.pref){try{localStorage.setItem(d.dataset.pref,d.open?'1':'0');}catch(e){}}},true);
+}
+})();
+</script>
+</body>
+</html>

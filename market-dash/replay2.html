@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My trades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* base patterns from performance.html; black + white palette (Dec 6 user request) */
+:root{--bg:#000000;--card:#0E0E0E;--card2:#161616;--line:#262626;--line2:#3A3A3A;--lab:#D4D4D4;--fg:#FFFFFF;--mut:#A3A3A3;--dim:#737373;--g:#4ADE80;--r:#EF4444;--r2:#F87171;--amb:#F5A623;--trail:#E879F9}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/20px Inter,system-ui,sans-serif;overflow-x:hidden}
+a{color:var(--fg)}a:hover{color:var(--lab)}
+button{font:inherit}
+.wrap{max-width:1360px;margin:0 auto;padding:24px clamp(14px,3vw,32px) 56px;display:flex;flex-direction:column;gap:16px}
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.lb{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--lab);text-transform:uppercase}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mut{color:var(--mut)}.pos{color:var(--g)}.neg{color:var(--r2)}
+.sub{font-size:12px;color:var(--mut)}
+.col{display:flex;flex-direction:column}
+.row{display:flex;align-items:center}
+.big{font-size:30px;line-height:34px;font-weight:700}
+@media (max-width:1100px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+@media (max-width:640px){.g{gap:12px}.card{padding:14px}}
+
+/* this page */
+.between{justify-content:space-between}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:6px;font:600 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.04em;padding:8px 12px;border-radius:8px;color:var(--lab);background:var(--card2);border:1px solid var(--line2)}
+.btn[aria-pressed=true]{color:#000;background:#fff;border-color:#fff}
+.btn:focus-visible,.tb:focus-visible,.mrow:focus-visible,canvas:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+.btn .c{color:var(--mut);font-weight:500}
+.btn[aria-pressed=true] .c{color:#404040}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tb{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;min-width:96px;padding:6px 12px;border-radius:8px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.tb b{font-size:13px;line-height:17px;font-weight:600;color:var(--fg)}
+.tb small{font:500 11.5px/15px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tb[aria-pressed=true]{background:#fff!important;border-color:#fff!important}.tb[aria-pressed=true] *{color:#000!important}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.days .tb{min-width:0;min-height:62px;align-items:center;text-align:center;padding:6px 4px}
+.days .empty{border:1px dashed var(--line);border-radius:8px;min-height:62px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:11px}.days .out{min-height:62px}
+.pkrow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:start}
+.pkrow>.lb{padding-top:15px;color:var(--mut);font-size:10px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:start}
+.verdict{font-size:44px;line-height:48px;font-weight:800;letter-spacing:-.03em}
+.sent{margin:0;font-size:15px;line-height:23px;color:var(--fg);max-width:820px}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.fact{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:flex;flex-direction:column;gap:1px;min-width:84px}
+.fact>span:first-child{font:600 10px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.fact>span:last-child{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stepper{display:flex;gap:6px}
+.ttl{margin:0;font-size:16px;line-height:22px;font-weight:700;color:var(--fg)}
+canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;background:#000;border-radius:8px}
+#cv-main{height:440px}
+#cv-opt{height:220px}
+#cv-opt30{height:150px}
+.ro{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;flex-direction:column;gap:6px;min-height:58px}
+.ro .top{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;font-variant-numeric:tabular-nums}
+.ro .top span{white-space:nowrap}
+.ro .top i{font-style:normal;color:var(--mut);font-size:11px;margin-right:3px}
+.ro .ln{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--mut)}
+.ro .ln span{white-space:nowrap}
+.sw{display:inline-block;width:14px;height:0;border-top:2.5px solid;margin-right:5px;vertical-align:middle}
+.dotk{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut)}
+.legend>span{white-space:nowrap}.legend>span.lw{white-space:normal}
+.lchip .sw{width:12px}
+.note{margin:0;font-size:12.5px;line-height:19px;color:var(--mut)}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 20px;font-size:13.5px;line-height:19px}
+.rule{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:baseline}
+.rules .k{font-weight:800;text-align:center}
+.rules .d{display:block;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.pips{display:flex;gap:4px;flex-wrap:wrap}
+.pips span{width:18px;height:10px;border-radius:3px}
+.mrow{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:40px max-content minmax(36px,1fr) 58px;gap:8px;align-items:center;min-height:44px;padding:4px 8px;border-radius:7px;border-left:3px solid transparent;font-size:13px}
+.mrow:hover{background:var(--card2)}
+.mrow[aria-current=true]{background:#1F1F1F;border-left-color:#fff}
+.mrow .bar{position:relative;height:10px}
+.mrow .bar i{position:absolute;top:0;bottom:0;border-radius:2px}
+.mrow .bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--line2)}
+.cmp{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:13px}
+.cmp .neg-half{display:flex;justify-content:flex-end;height:14px;border-right:1px solid var(--line2)}
+.cmp .pos-half{display:flex;height:14px}
+.split{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--card2)}
+.errc{border-color:var(--amb);background:var(--card2);color:var(--fg)}
+.sumh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.exrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 72px;gap:10px;align-items:center;min-height:36px;font-size:13px}
+.exrow .bar{height:14px;background:var(--card2);border-radius:3px;position:relative;overflow:hidden}
+.exrow .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+@media (max-width:640px){
+  .verdict{font-size:34px;line-height:38px}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  #cv-main{height:360px}
+  #cv-opt{height:200px}
+  .tb{min-width:0;flex:1 1 calc(50% - 6px)}
+  .days .tb{flex:none}
+  .pkrow{grid-template-columns:minmax(0,1fr);gap:6px}
+  .pkrow>.lb{padding-top:0}
+  .mrow{grid-template-columns:38px max-content minmax(30px,1fr) 56px;gap:6px;padding:4px 4px}
+  .cmp{grid-template-columns:48px minmax(0,1fr) minmax(0,1fr) 62px}
+  .exrow{grid-template-columns:minmax(0,1fr) 64px;row-gap:4px}
+  .exrow .bar{grid-column:1/-1;grid-row:2}
+}
+</style>
+<script src="readable.js"></script>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="col" style="gap:4px">
+    <span class="lb" id="hdr-lb">3v3 · QQQ 0DTE · My trades</span>
+    <h1 style="margin:0;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.02em">My trades</h1>
+    <span class="sub">Every trade you took (QQQ options, from your Webull orders), replayed on the 1-minute chart · P&amp;L before fees</span>
+  </header>
+  <div class="card errc" id="err" role="alert" hidden></div>
+  <div class="card mut" id="loading">Loading your trades…</div>
+  <div id="main" class="col" style="gap:16px" hidden>
+
+    <section class="card col" style="gap:12px" aria-label="Pick a trade">
+      <div class="row between" style="flex-wrap:wrap;gap:6px 12px"><span class="lb">Pick a trade</span><span class="sub">filter, then month → week → day</span></div>
+      <div class="chips" id="filters" role="group" aria-label="Filter trades"></div>
+      <div class="pkrow"><span class="lb">Month</span><div class="tabs" id="months" role="group" aria-label="Month"></div></div>
+      <div class="pkrow"><span class="lb">Week</span><div class="tabs" id="weeks" role="group" aria-label="Week"></div></div>
+      <div class="pkrow"><span class="lb">Day</span><div class="days" id="days" role="group" aria-label="Day"></div></div>
+      <p class="sub" id="dayhint" style="margin:0"></p>
+    </section>
+
+    <section class="card hero" id="hero" aria-live="polite"></section>
+
+    <section class="g">
+      <div class="card s8 col" style="gap:12px">
+        <div class="row between" style="flex-wrap:wrap;gap:6px 12px;align-items:baseline"><span class="lb">QQQ · 1-minute · your trade on the chart</span><span class="sub">tap or drag the chart to read a minute</span></div>
+        <p class="ttl" id="main-t"></p>
+        <div class="chips" id="lchips" role="group" aria-label="Lines on the chart"></div>
+        <canvas id="cv-main" tabindex="0" role="img" aria-label="QQQ 1-minute chart"></canvas>
+        <div class="ro" id="ro-main" aria-live="polite"></div>
+        <div class="legend" id="legend"></div>
+        <p class="note" id="main-n"></p>
+      </div>
+      <div class="card s4 col" style="gap:12px">
+        <span class="lb">The contract</span>
+        <p class="ttl" id="opt-t"></p>
+        <canvas id="cv-opt" tabindex="0" role="img" aria-label="Option price chart"></canvas>
+        <div class="ro" id="ro-opt" aria-live="polite" style="min-height:0"></div>
+        <p class="note" id="opt-n"></p>
+        <span class="lb" style="margin-top:4px">20-min candles · 6:30 →</span>
+        <canvas id="cv-opt30" role="img" aria-label="20-minute candles of this contract"></canvas>
+        <p class="note" id="opt30-n"></p>
+      </div>
+    </section>
+
+    <section class="g">
+      <div class="s8 col" style="gap:16px">
+        <div class="card col" style="gap:12px" id="trail"></div>
+        <div class="card col" style="gap:12px" id="check"></div>
+      </div>
+      <div class="card s4 col" style="gap:10px" id="morning"></div>
+    </section>
+
+    <section class="col" style="gap:12px" aria-label="All your trades">
+      <div class="sumh"><span class="lb">All your trades</span><span class="sub" id="sum-sub"></span></div>
+      <div class="g">
+        <div class="card s4 col" style="gap:12px" id="sum-trail"></div>
+        <div class="card s4 col" style="gap:12px" id="sum-dd"></div>
+        <div class="card s4 col" style="gap:12px" id="sum-end"></div>
+      </div>
+      <p class="sub" id="built" style="margin:0"></p>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  // tell the page around this one (performance.html MY TRADES tab) how tall this is, so it shows without a scroll box inside a scroll box
+  function tellHeight() { try { parent.postMessage({ myReplayHeight: document.documentElement.scrollHeight }, '*'); } catch (e) {} }
+  window.addEventListener('load', tellHeight); setInterval(tellHeight, 1500);
+  function fail(msg) { var e = document.getElementById('err'); e.textContent = msg; e.hidden = false; document.getElementById('loading').hidden = true; tellHeight(); }
+  var s = document.createElement('script'); s.src = 'my_replay.js?t=' + Date.now();
+  s.onload = function () {
+    if (!window.MYREPLAY || !window.MYREPLAY.cards) { fail('Your trade file (my_replay.js) loaded but has no trades in it.'); return; }
+    try { init(window.MYREPLAY); } catch (e) { console.error('replay2', e && e.stack); fail('Could not draw your trades: ' + (e && e.message)); }
+  };
+  s.onerror = function () { fail('Your trade file (my_replay.js) is missing or could not be loaded. Nothing below can be drawn without it.'); };
+  document.head.appendChild(s);
+
+  function init(R) {
+    var $ = function (id) { return document.getElementById(id); };
+    var G = '#4ADE80', RD = '#EF4444', R2 = '#F87171', AMB = '#F5A623', TRL = '#E879F9', LAB = '#D4D4D4', WHITE = '#FFFFFF', MUT = '#A3A3A3', DIM = '#737373', CARD = '#000000', CARD2 = '#161616';
+    var K = { up: G, down: RD, vwap: '#60A5FA', cw: '#F4A99A', pw: '#7FBFA0', gf: '#A78BFA', yd: '#9CA3AF', trap: WHITE, grid: '#1F1F1F', held: 'rgba(255,255,255,0.07)', va: 'rgba(163,163,163,0.10)' };
+    var MONO = "'JetBrains Mono',ui-monospace,monospace", SANS = 'Inter,system-ui,sans-serif';
+    var money = function (v) { v = Math.round(v || 0); return (v > 0 ? '+$' : v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US'); };
+    var cls = function (v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : 'mut'; };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var pt = function (m) { var t = 390 + Math.floor(m), h = Math.floor(t / 60); return ((h - 1) % 12 + 1) + ':' + String(t % 60).padStart(2, '0'); };
+    var q2 = function (v) { return v == null || !isFinite(v) ? '—' : Number(v).toFixed(2); };
+    var sq2 = function (v) { return v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2); };
+    var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], MF = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var mmdd = function (d) { return MN[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8, 10)); };
+    var addDays = function (d, n) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+    var wkOf = function (d) { var t = new Date(d + 'T12:00:00Z'), dow = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - dow); return t.toISOString().slice(0, 10); };
+    var sumP = function (L) { return L.reduce(function (a, c) { return a + (c.pnl || 0); }, 0); };
+    // same tints as the performance calendar
+    function tone(v) { var a = Math.abs(v); if (a < 10) return ['#111111', '#262626', '#A3A3A3']; return v > 0 ? (a > 200 ? ['#0F2E1A', G, '#86EFAC'] : a >= 100 ? ['#0C2414', '#166534', G] : ['#0A1A10', '#14532D', G]) : (a >= 300 ? ['#3B0D0D', RD, '#FCA5A5'] : a >= 100 ? ['#2A0B0B', '#7F1D1D', R2] : ['#1C0A0A', '#5C1A1A', R2]); }
+    var whyTxt = function (c) { return c.why === 'expired' ? 'expired worthless' : c.why === 'sold' ? 'sold' : c.why === 'open' ? 'open' : (c.why || ''); };
+
+    var DAYS = R.days, DAILY = (R.daily || []).slice();
+    var C = R.cards.slice();
+    C.forEach(function (c, i) { c._i = i; c.weekday = (DAYS[c.date] || {}).weekday || new Date(c.date + 'T12:00:00Z').toUTCString().slice(0, 3); });
+    C = C.filter(function (c) { return DAYS[c.date] && DAYS[c.date].candles && DAYS[c.date].candles.length; });
+    var byDate = {}; C.forEach(function (c) { (byDate[c.date] = byDate[c.date] || []).push(c); });
+    Object.keys(byDate).forEach(function (d) { byDate[d].sort(function (a, b) { return a.m - b.m || a._i - b._i; }); });
+    var CHRON = C.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.m - b.m || a._i - b._i; });
+
+    // ---- his 9 lines, rebuilt from each morning's seed (the EMA after the 3 prior sessions) — same as my-replay.html ----
+    var LINES = [[8, '#7CFF6B'], [14, '#4FD44A'], [35, '#2E9B3A'], [52, '#F5E663'], [80, '#C9B840'], [120, '#FF9A3C'], [250, '#FF8A80'], [304, '#FF4D4D'], [400, '#B23A36']];
+    function linesOf(D) { if (D.L) return D.L; D.L = {}; LINES.forEach(function (q) { var n = q[0], a = 2 / (n + 1), e = D.seed && D.seed[n] != null ? D.seed[n] : null;
+      D.L[n] = D.candles.map(function (k) { e = e === null ? k[3] : a * k[3] + (1 - a) * e; return e; }); }); return D.L; }
+    var LT = { core: true, g: false, y: false, o: false, r: false, va: true, gex: true };
+    try { var sv = JSON.parse(localStorage.getItem('rp-lines') || 'null'); if (sv) Object.keys(LT).forEach(function (k) { if (typeof sv[k] === 'boolean') LT[k] = sv[k]; }); } catch (e) {}
+    var LCH = [['core', 'Green 8 + red 304', '#7CFF6B'], ['g', 'Green 14 / 35', '#4FD44A'], ['y', 'Yellow 52 / 80', '#F5E663'], ['o', 'Orange 120', '#FF9A3C'], ['r', 'Red 250 / 400', '#FF8A80'], ['va', 'Value area', '#A3A3A3'], ['gex', 'GEX walls', K.cw]];
+    var lineOn = function (n) { return n === 8 || n === 304 ? LT.core : n === 14 || n === 35 ? LT.g : n === 52 || n === 80 ? LT.y : n === 120 ? LT.o : LT.r; };
+
+    // yesterday green / red = yesterday's close vs the close the day before (the v9.2 card's rule). my_replay.js has no colour field,
+    // so it is read from the previous morning in this file, only when that morning really is yesterday's session (same close and high).
+    function ydColor(date) {
+      var ks = Object.keys(DAYS).sort(), i = ks.indexOf(date), D = DAYS[date], y = D.yday || {};
+      if (D.map && D.map.yesterday) return D.map.yesterday;
+      if (i < 1 || y.close == null) return null;
+      var P = DAYS[ks[i - 1]], cs = P.candles, last = cs[cs.length - 1], hi = Math.max.apply(null, cs.map(function (k) { return k[1]; }));
+      if (!last || Math.abs(last[3] - y.close) > 0.02 || Math.abs(hi - y.high) > 0.02 || !P.yday || P.yday.close == null) return null;
+      return y.close > P.yday.close ? 'green' : 'red';
+    }
+    function trapLine(D, date) { var mp = D.map || {}; if (mp.yday_low == null) return null; var col = ydColor(date); if (!col) return null; return col === 'green' ? mp.yday_low - 1 : mp.yday_high + 1; }
+
+    // ---------- filters ----------
+    var FILT = [['all', 'All'], ['win', 'Wins'], ['loss', 'Losses'], ['call', 'Calls'], ['put', 'Puts'], ['expired', 'Expired'], ['am', 'Before 9:00'], ['pm', 'After 9:00']];
+    var filter = 'all';
+    var fOk = function (c, f) { f = f || filter; return f === 'all' || (f === 'win' ? c.pnl > 0 && c.why !== 'open' : f === 'loss' ? c.pnl <= 0 && c.why !== 'open' :
+      f === 'call' || f === 'put' ? c.side === f : f === 'expired' ? c.why === 'expired' : f === 'am' ? c.m < 150 : f === 'pm' ? c.m >= 150 : false); };
+    function chips() {
+      $('filters').innerHTML = FILT.map(function (f) { var n = C.filter(function (c) { return fOk(c, f[0]); }).length;
+        return '<button class="btn" data-f="' + f[0] + '" aria-pressed="' + (f[0] === filter) + '"' + (n || f[0] === 'all' ? '' : ' hidden') + '>' + f[1] + ' <span class="c n">' + n + '</span></button>'; }).join('');
+    }
+    $('filters').addEventListener('click', function (e) { var b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f;
+      $('filters').querySelectorAll('[data-f]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      strip(); if (!sel.card || !fOk(sel.card)) openFirst(); else hero(); tellHeight(); });
+
+    // ---------- month → week → day ----------
+    var monthSel = null, weekSel = null, daySel = null, dayFirst = null;
+    function tb(attr, val, on, label, L) { var t = sumP(L), tn = tone(t);
+      return '<button class="tb" ' + attr + '="' + val + '" aria-pressed="' + on + '" style="background:' + tn[0] + ';border:1px solid ' + tn[1] + '"><b>' + label + '</b><small><span class="mut">' + L.length + ' trade' + (L.length === 1 ? '' : 's') + ' · </span><span style="color:' + tn[2] + ';font-weight:700">' + money(t) + '</span></small></button>'; }
+    function strip() {
+      var months = {};
+      C.filter(function (c) { return fOk(c); }).forEach(function (c) { (months[c.date.slice(0, 7)] = months[c.date.slice(0, 7)] || []).push(c); });
+      var keys = Object.keys(months).sort().reverse();
+      if (!keys.length) { $('months').innerHTML = $('weeks').innerHTML = $('days').innerHTML = ''; $('dayhint').textContent = 'No trades for this filter.'; dayFirst = null; return; }
+      if (!months[monthSel]) monthSel = keys[0];
+      var ML = months[monthSel], weeks = {}; ML.forEach(function (c) { (weeks[wkOf(c.date)] = weeks[wkOf(c.date)] || []).push(c); });
+      var wk = Object.keys(weeks).sort();
+      if (!weeks[weekSel]) weekSel = wk[wk.length - 1];
+      var days = {}; weeks[weekSel].forEach(function (c) { (days[c.date] = days[c.date] || []).push(c); });
+      var dk = Object.keys(days).sort();
+      if (!days[daySel]) daySel = dk[dk.length - 1];
+      var L = days[daySel].slice().sort(function (a, b) { return a.m - b.m || a._i - b._i; }); dayFirst = L[0];
+      var wlab = function (w, i) { var L2 = weeks[w].map(function (c) { return c.date; }).sort(); return 'Week ' + (i + 1) + ' · ' + mmdd(L2[0]) + (L2[L2.length - 1] !== L2[0] ? '–' + (+L2[L2.length - 1].slice(8, 10)) : ''); };
+      $('months').innerHTML = keys.map(function (m) { return tb('data-m', m, m === monthSel, MF[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4), months[m]); }).join('');
+      $('weeks').innerHTML = wk.map(function (w, i) { return tb('data-w', w, w === weekSel, wlab(w, i), weeks[w]); }).join('');
+      var cells = '';
+      for (var i = 0; i < 5; i++) { var d = addDays(weekSel, i), wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][i];
+        if (days[d]) { var t = sumP(days[d]), tn = tone(t);
+          cells += '<button class="tb" data-d="' + d + '" aria-pressed="' + (d === daySel) + '" aria-label="' + esc(wd + ' ' + mmdd(d) + ', ' + days[d].length + ' trades, ' + money(t)) + '" style="background:' + tn[0] + ';border:1px solid ' + tn[1] + '"><small class="mut">' + wd + ' ' + (+d.slice(8, 10)) + '</small><b class="n" style="color:' + tn[2] + '">' + money(t) + '</b><small class="mut">' + days[d].length + ' tr</small></button>';
+        } else if (d.slice(0, 7) !== monthSel) cells += '<div class="out" aria-hidden="true"></div>';
+        else cells += '<div class="empty" aria-hidden="true">' + wd + ' ' + (+d.slice(8, 10)) + '</div>'; }
+      $('days').innerHTML = cells;
+      $('dayhint').innerHTML = esc(L[0].weekday + ' ' + mmdd(daySel)) + ' · ' + L.length + ' trade' + (L.length === 1 ? '' : 's') + (filter !== 'all' ? ' (' + esc(FILT.filter(function (f) { return f[0] === filter; })[0][1].toLowerCase()) + ')' : '') + ' · <b class="n ' + cls(sumP(L)) + '">' + money(sumP(L)) + '</b> · tap a trade in “That morning” to open it';
+    }
+    function openFirst() { if (dayFirst && sel.card !== dayFirst) select(dayFirst, false); }
+    $('months').addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; monthSel = b.dataset.m; weekSel = daySel = null; strip(); openFirst(); tellHeight(); });
+    $('weeks').addEventListener('click', function (e) { var b = e.target.closest('[data-w]'); if (!b) return; weekSel = b.dataset.w; daySel = null; strip(); openFirst(); tellHeight(); });
+    $('days').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (!b) return; daySel = b.dataset.d; strip(); openFirst(); tellHeight(); });
+
+    // ---------- canvas helpers (aware of readable.js zoom: drawing in CSS px, pointer mapped back from zoomed px) ----------
+    function setup(cv) { var r = cv.getBoundingClientRect(), w = cv.clientWidth, h = cv.clientHeight, z = w ? (r.width / w) || 1 : 1, dpr = (window.devicePixelRatio || 1) * z;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h]; }
+    function localX(cv, e) { var r = cv.getBoundingClientRect(); return (e.clientX - r.left) * (cv.clientWidth / (r.width || 1)); }
+    function hookPick(cv, pick, nudge) {
+      var down = false;
+      cv.addEventListener('pointerdown', function (e) { down = true; pick(localX(cv, e)); });
+      cv.addEventListener('pointermove', function (e) { if (down || e.pointerType === 'mouse') pick(localX(cv, e)); });
+      ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function () { down = false; }); });
+      cv.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); nudge(e.key === 'ArrowLeft' ? -1 : 1); } });
+    }
+    var exitOf = function (c) { var D = DAYS[c.date]; return c.exit_m == null ? D.candles.length - 1 : Math.min(c.exit_m, D.candles.length - 1); };
+
+    // ---------- main QQQ chart (drawing logic from my-replay.html, restyled) ----------
+    var hoverM = null, sel = { card: null };
+    function drawMain() {
+      var c = sel.card; if (!c) return; var D = DAYS[c.date], cv = $('cv-main'), S = setup(cv), g = S[0], w = S[1], h = S[2], n = D.candles.length;
+      var a = Math.max(0, Math.floor(c.m) - 40), z = Math.min(n - 1, Math.ceil(Math.max(exitOf(c), (c.trail && c.trail.out) || 0)) + 20);
+      var narrow = w < 480, padL = 6, padR = narrow ? 72 : 84, top = 8, ph = Math.round(h * 0.74), vTop = ph + 20, vh = h - vTop - 18;
+      var vis = D.candles.slice(a, z + 1);
+      var lo = Math.min.apply(null, vis.map(function (x) { return x[2]; })), hi = Math.max.apply(null, vis.map(function (x) { return x[1]; }));
+      var pd = (hi - lo) * 0.1 || 0.2; lo -= pd; hi += pd;
+      var pw = w - padL - padR, cw = pw / (z - a + 1);
+      var X = function (i) { return padL + (i - a + 0.5) * cw; }, Y = function (v) { return top + (hi - v) / (hi - lo) * (ph - top); };
+      var inR = function (v) { return v != null && v >= lo && v <= hi; }, labels = [], notes = [];
+      var LBF = '600 ' + (narrow ? 10 : 10.5) + 'px ' + SANS, AXF = '500 10.5px ' + MONO;
+      // held period
+      g.fillStyle = K.held; g.fillRect(X(Math.max(a, c.m)) - cw / 2, top, X(Math.min(z, exitOf(c))) - X(Math.max(a, c.m)) + cw, vTop + vh - top);
+      // yesterday's value area
+      if (LT.va) { if (D.va && D.va.length === 2) { var v0 = Math.max(lo, D.va[0]), v1 = Math.min(hi, D.va[1]); if (v1 > v0) { g.fillStyle = K.va; g.fillRect(padL, Y(v1), pw, Y(v0) - Y(v1)); labels.push([Y(v1), 'VA high ' + D.va[1].toFixed(2), MUT], [Y(v0), 'VA low ' + D.va[0].toFixed(2), MUT]); } }
+        else notes.push('No value area was saved for this morning, so none is shaded.'); }
+      // price grid
+      var step = [0.25, 0.5, 1, 2, 2.5, 5].find(function (s) { return (hi - lo) / s <= 7; }) || 5;
+      g.font = AXF; g.textBaseline = 'middle';
+      for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) { g.strokeStyle = K.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(w - padR, Y(v)); g.stroke(); g.fillStyle = MUT; g.fillText(v.toFixed(2), w - padR + 6, Y(v)); }
+      g.textBaseline = 'alphabetic';
+      var tstep = [5, 10, 15, 30, 60, 90].find(function (s) { return (z - a) / s * 46 <= pw; }) || 90;
+      for (var m = Math.ceil(a / tstep) * tstep; m <= z; m += tstep) { g.fillStyle = MUT; g.fillText(pt(m), X(m) - 14, h - 4); }
+      // yesterday high / low / close + trap line
+      var yd = D.yday || {}; g.setLineDash([4, 4]); g.lineWidth = 1; g.font = LBF;
+      [['high', 'Y high'], ['low', 'Y low'], ['close', 'Y close']].forEach(function (p) { if (!inR(yd[p[0]])) return; g.strokeStyle = K.yd; g.beginPath(); g.moveTo(padL, Y(yd[p[0]])); g.lineTo(w - padR, Y(yd[p[0]])); g.stroke(); g.fillStyle = K.yd; g.fillText(p[1] + ' ' + yd[p[0]].toFixed(2), padL + 4, Y(yd[p[0]]) - 3); });
+      var tl = trapLine(D, c.date); if (tl == null && (D.map || {}).yday_low != null) notes.push('Trap line not drawn: this file does not say whether yesterday was green or red for this morning.');
+      if (inR(tl)) { g.strokeStyle = K.trap; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(padL, Y(tl)); g.lineTo(w - padR, Y(tl)); g.stroke(); g.globalAlpha = 1; labels.push([Y(tl), 'TRAP ' + tl.toFixed(2), K.trap]); }
+      g.setLineDash([]);
+      // GEX walls + flip (minute step lines)
+      if (LT.gex) [['call_wall', K.cw, 'Call wall'], ['put_wall', K.pw, 'Put wall'], ['gamma_flip', K.gf, 'Flip']].forEach(function (q) {
+        var s = D.levels && D.levels[q[0]]; if (!s) return; g.strokeStyle = q[1]; g.lineWidth = 1.3; g.globalAlpha = 0.9; g.beginPath(); var on = false, lv = null;
+        for (var i = a; i <= z; i++) { var v2 = s[i]; if (!inR(v2)) { on = false; continue; } var y = Y(v2); if (!on || v2 !== lv) { g.moveTo(X(i) - cw / 2, y); on = true; } g.lineTo(X(i) + cw / 2, y); lv = v2; }
+        g.stroke(); g.globalAlpha = 1; var last = s[z]; if (inR(last)) labels.push([Y(last), q[2] + ' ' + last.toFixed(0), q[1]]);
+      });
+      // VWAP
+      g.strokeStyle = K.vwap; g.lineWidth = 2; g.beginPath(); for (var i = a; i <= z; i++) { var y = Y(D.candles[i][5]); i === a ? g.moveTo(X(i), y) : g.lineTo(X(i), y); } g.stroke(); if (inR(D.candles[z][5])) labels.push([Y(D.candles[z][5]), 'VWAP', K.vwap]);
+      // his lines
+      var LL = linesOf(D), labelsC = []; LINES.forEach(function (q) { if (!lineOn(q[0])) return; var s = LL[q[0]]; g.strokeStyle = q[1]; g.lineWidth = q[0] === 8 || q[0] === 304 ? 1.7 : 1.2; g.beginPath(); var st = false;
+        for (var i = a; i <= z; i++) { var v3 = s[i]; if (v3 == null || !inR(v3)) { st = false; continue; } st ? g.lineTo(X(i), Y(v3)) : g.moveTo(X(i), Y(v3)); st = true; } g.stroke(); if (inR(s[z])) labelsC.push([Y(s[z]), String(q[0]), q[1]]); });
+      // candles + volume
+      var vmax = Math.max.apply(null, vis.map(function (x) { return x[4]; })) || 1;
+      for (var i2 = a; i2 <= z; i2++) {
+        var k = D.candles[i2], col = k[3] >= k[0] ? K.up : K.down; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(X(i2), Y(k[1])); g.lineTo(X(i2), Y(k[2])); g.stroke();
+        var bw = Math.max(1, cw * 0.62), y1 = Y(Math.max(k[0], k[3])), y2 = Y(Math.min(k[0], k[3])); g.fillRect(X(i2) - bw / 2, y1, bw, Math.max(1, y2 - y1));
+        g.globalAlpha = 0.45; var vhh = k[4] / vmax * vh; g.fillRect(X(i2) - bw / 2, vTop + vh - vhh, bw, vhh); g.globalAlpha = 1;
+      }
+      g.strokeStyle = '#262626'; g.beginPath(); g.moveTo(padL, vTop - 6); g.lineTo(w - padR, vTop - 6); g.stroke();
+      g.fillStyle = MUT; g.font = AXF; g.fillText('VOLUME', padL + 2, vTop + 8);
+      var px = function (m) { var j = Math.max(0, Math.min(n - 1, Math.floor(m))); return D.candles[j][3]; };
+      // other trades that morning: rings coloured by result
+      (byDate[c.date] || []).forEach(function (o) { if (o === c || o.m < a || o.m > z) return; g.strokeStyle = o.pnl > 0 ? G : R2; g.lineWidth = 2; g.fillStyle = CARD; g.beginPath(); g.arc(X(o.m), Y(px(o.m)), 4.5, 0, 7); g.fill(); g.stroke(); });
+      // +$0.30 trail on the same entry — amber step line = the 3-min break level it watched after +$0.30, ◆ = trail on, ▽ = trail sell
+      var TR = c.trail;
+      if (TR && TR.arm != null && TR.line && TR.line.length) {
+        g.strokeStyle = TRL; g.lineWidth = 1.6; g.setLineDash([5, 3]); g.beginPath(); var st2 = false;
+        TR.line.forEach(function (q) { if (q[0] < a || q[0] > z || !inR(q[1])) { st2 = false; return; } var y = Y(q[1]); if (!st2) { g.moveTo(X(q[0]) - cw / 2, y); st2 = true; } else g.lineTo(X(q[0]) - cw / 2, y); g.lineTo(X(Math.min(z, q[0] + 3)) - cw / 2, y); });
+        g.stroke(); g.setLineDash([]); var lq = TR.line[TR.line.length - 1]; if (inR(lq[1])) labels.push([Y(lq[1]), '3-min break ' + lq[1].toFixed(2), TRL]);
+      }
+      g.font = LBF;
+      if (TR && TR.arm != null && TR.arm >= a && TR.arm <= z) { var xa = X(TR.arm), ya = Y(px(TR.arm)); g.fillStyle = TRL; g.beginPath(); g.moveTo(xa, ya - 7); g.lineTo(xa + 6, ya); g.lineTo(xa, ya + 7); g.lineTo(xa - 6, ya); g.closePath(); g.fill();
+        var t1 = 'TRAIL ON +0.30 · ' + pt(TR.arm); g.fillStyle = TRL; g.fillText(t1, Math.max(padL, Math.min(xa + 8, w - padR - g.measureText(t1).width - 4)), ya - 10); }
+      if (TR && TR.out != null && TR.out >= a && TR.out <= z && TR.why !== 'stop') { var xo = X(TR.out), yo = Y(px(TR.out)); g.strokeStyle = TRL; g.lineWidth = 2; g.beginPath(); g.moveTo(xo, yo + 8); g.lineTo(xo - 7, yo - 5); g.lineTo(xo + 7, yo - 5); g.closePath(); g.stroke();
+        g.fillStyle = TRL; var tt = 'TRAIL SELL ' + q2(TR.px) + ' · ' + pt(TR.out) + ' · ' + money(TR.pnl); g.fillText(tt, Math.max(padL, Math.min(xo + 8, w - padR - g.measureText(tt).width - 4)), yo + 20); }
+      // BUY / SELL markers
+      var tri = function (m, up, col, txt, row) {
+        var x = X(Math.floor(m)), y = Y(px(m)); g.strokeStyle = col; g.globalAlpha = 0.6; g.setLineDash([3, 3]); g.lineWidth = 1; g.beginPath(); g.moveTo(x, top); g.lineTo(x, vTop + vh); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+        g.fillStyle = CARD; g.beginPath(); up ? (g.moveTo(x, y - 10), g.lineTo(x - 9, y + 7), g.lineTo(x + 9, y + 7)) : (g.moveTo(x, y + 10), g.lineTo(x - 9, y - 7), g.lineTo(x + 9, y - 7)); g.closePath(); g.fill();
+        g.fillStyle = col; g.beginPath(); up ? (g.moveTo(x, y - 7), g.lineTo(x - 6, y + 5), g.lineTo(x + 6, y + 5)) : (g.moveTo(x, y + 7), g.lineTo(x - 6, y - 5), g.lineTo(x + 6, y - 5)); g.closePath(); g.fill();
+        g.font = '700 11px ' + SANS; var tw = g.measureText(txt).width, tx = Math.max(padL, Math.min(x + 6, w - padR - tw - 4)), ty = top + 13 + row * 16;
+        g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(tx - 3, ty - 11, tw + 6, 15); g.fillStyle = col; g.fillText(txt, tx, ty);
+      };
+      // right-hand labels
+      labels.sort(function (p, q) { return p[0] - q[0]; }); var prevY = -99; g.font = LBF;
+      labels.forEach(function (L) { var yy = Math.max(L[0], prevY + 13); prevY = yy; g.fillStyle = CARD; g.fillRect(w - padR + 2, yy - 7, padR - 2, 14); g.fillStyle = L[2]; g.fillText(L[1], w - padR + 5, yy + 4); });
+      labelsC.sort(function (p, q) { return p[0] - q[0]; }); var py2 = -99; g.font = '700 10px ' + MONO; labelsC.forEach(function (L) { var yy = Math.max(L[0], py2 + 11); py2 = yy; g.fillStyle = L[2]; g.fillText(L[1], w - padR - 24, yy + 4); });
+      // BUY / SELL markers last, on top of everything
+      tri(c.m, true, WHITE, 'BUY ' + c.ct + '× ' + (c.side === 'call' ? 'C' : 'P') + c.strike + ' @ ' + q2(c.paid) + ' · ' + pt(c.m), 0);
+      if (c.why !== 'open' && c.exit_m != null && c.exit_m <= z + 1) tri(Math.min(c.exit_m, n - 1), false, c.pnl > 0 ? G : R2, 'SELL · ' + whyTxt(c) + ' · ' + pt(c.exit_m) + ' · ' + money(c.pnl), 1);
+      // crosshair for the readout
+      if (hoverM != null && hoverM >= a && hoverM <= z) { g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(hoverM), top); g.lineTo(X(hoverM), vTop + vh); g.stroke();
+        g.fillStyle = WHITE; g.beginPath(); g.arc(X(hoverM), Y(D.candles[hoverM][3]), 3, 0, 7); g.fill(); }
+      cv._map = { a: a, z: z, padL: padL, cw: cw };
+      if (!(D.levels && D.levels.gamma_flip && D.levels.gamma_flip.some(function (x) { return x != null; })) && LT.gex) notes.push('No gamma flip was logged this morning.');
+      $('main-n').textContent = notes.join(' ');
+      cv.setAttribute('aria-label', 'QQQ 1-minute chart ' + pt(a) + ' to ' + pt(z) + ' PT with your buy at ' + pt(c.m) + (c.exit_m != null ? ' and sell at ' + pt(c.exit_m) : ''));
+    }
+    function readMain(m) {
+      var c = sel.card; if (!c) return; var D = DAYS[c.date], k = D.candles[m], LL = linesOf(D); if (!k) return;
+      var tag = m === Math.floor(c.m) ? ' <b style="color:' + WHITE + '">· your buy</b>' : m === c.exit_m ? ' <b class="' + cls(c.pnl) + '">· your sell</b>' : '';
+      $('ro-main').innerHTML = '<div class="top"><span><b>' + pt(m) + ' PT</b>' + tag + '</span><span><i>O</i>' + q2(k[0]) + '</span><span><i>H</i>' + q2(k[1]) + '</span><span><i>L</i>' + q2(k[2]) + '</span><span><i>C</i><b style="color:' + (k[3] >= k[0] ? G : R2) + '">' + q2(k[3]) + '</b></span><span><i>VWAP</i><span style="color:' + K.vwap + '">' + q2(k[5]) + '</span></span><span><i>VOL</i>' + (k[4] || 0).toLocaleString('en-US') + '</span></div>'
+        + '<div class="ln">' + LINES.map(function (q) { return '<span><span class="sw" style="border-color:' + q[1] + ';width:10px"></span>' + q[0] + ' ' + q2(LL[q[0]][m]) + '</span>'; }).join('') + '</div>';
+    }
+    function pickMain(x) { var mp = $('cv-main')._map; if (!mp || !sel.card) return; var m = Math.round(mp.a + (x - mp.padL) / mp.cw - 0.5); m = Math.max(mp.a, Math.min(mp.z, m)); if (m === hoverM) return; hoverM = m; drawMain(); readMain(m); }
+    hookPick($('cv-main'), pickMain, function (d) { var mp = $('cv-main')._map; if (!mp) return; hoverM = Math.max(mp.a, Math.min(mp.z, (hoverM == null ? Math.floor(sel.card.m) : hoverM) + d)); drawMain(); readMain(hoverM); });
+
+    $('lchips').innerHTML = LCH.map(function (q) { return '<button class="btn lchip" data-k="' + q[0] + '" aria-pressed="' + LT[q[0]] + '"><span class="sw" style="border-color:' + q[2] + '"></span>' + q[1] + '</button>'; }).join('');
+    $('lchips').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; LT[b.dataset.k] = !LT[b.dataset.k]; b.setAttribute('aria-pressed', String(LT[b.dataset.k])); try { localStorage.setItem('rp-lines', JSON.stringify(LT)); } catch (er) {} drawMain(); });
+    $('legend').innerHTML = [
+      '<span><span class="sw" style="border-color:' + K.vwap + '"></span>VWAP</span>',
+      '<span class="lw">Your lines: <b style="color:#7CFF6B">green</b> 8/14/35 · <b style="color:#F5E663">yellow</b> 52/80 · <b style="color:#FF9A3C">orange</b> 120 · <b style="color:#FF8A80">red</b> 250/304/400</span>',
+      '<span><span class="sw" style="border-color:' + K.cw + '"></span>Call wall</span>', '<span><span class="sw" style="border-color:' + K.pw + '"></span>Put wall</span>', '<span><span class="sw" style="border-color:' + K.gf + '"></span>Gamma flip</span>',
+      '<span><span class="sw" style="border-color:' + K.yd + ';border-top-style:dashed"></span>Yesterday high / low / close</span>', '<span><span class="sw" style="border-color:' + WHITE + ';border-top-style:dashed"></span>Trap line</span>',
+      '<span><span class="dotk" style="background:' + K.va + ';border:1px solid #3A3A3A;border-radius:2px"></span>Yesterday\'s value area</span>', '<span><span class="dotk" style="background:rgba(255,255,255,0.2);border-radius:2px"></span>While you held</span>',
+      '<span style="color:' + WHITE + '">▲ your buy</span>', '<span>▼ your sell</span>', '<span><span class="dotk" style="border:2px solid ' + G + '"></span>your other trades that morning</span>',
+      '<span class="lw" style="color:' + TRL + '">◆ trail on · ▽ trail sell · - - 3-min break line (+$0.30 trail)</span>'].join('');
+
+    // ---------- contract chart (my-replay.html drawOpt, restyled) ----------
+    var optPts = [], optMap = null, optHover = null;
+    function drawOpt() {
+      var c = sel.card, cv = $('cv-opt'), S = setup(cv), g = S[0], w = S[1], h = S[2], P = c.path || {};
+      $('opt-t').textContent = (c.side === 'call' ? 'Call ' : 'Put ') + c.strike + ' · ' + c.ct + '×';
+      var O = c.opt || [], a = Math.floor(c.m) - 10, z = Math.ceil(Math.max(c.why === 'open' || c.exit_m == null ? (O.length ? O[O.length - 1][0] : c.m + 10) : c.exit_m, (c.trail && c.trail.out) || 0)) + 15, entry = c.paid;
+      var pts = O.filter(function (o) { return o[0] >= a && o[0] <= z; }); optPts = pts;
+      var lines = c.trail ? [[entry - 0.15, R2, 'trail plan: stop −0.15', true], [entry + 0.30, TRL, '+0.30 → trail on', true]] : [];
+      var sold = c.sold != null ? c.sold : (c.per != null ? entry + (c.per + 2.6) / 100 : null);
+      var vals = pts.map(function (o) { return o[1]; }).concat(pts.map(function (o) { return o[2]; }), [entry], sold != null ? [sold] : [], lines.map(function (l) { return l[0]; }).filter(function (v) { return v <= Math.max(entry + 1.0, (pts.length ? Math.max.apply(null, pts.map(function (o) { return o[1]; })) : entry) + 0.4); }));
+      var lo = Math.max(0, Math.min.apply(null, vals) - 0.05), hi = Math.max.apply(null, vals) + 0.1;
+      var padL = 6, padR = 44, top = 8, bot = 20, X = function (m) { return padL + (m - a) / Math.max(1, z - a) * (w - padL - padR); }, Y = function (v) { return top + (hi - v) / (hi - lo) * (h - top - bot); };
+      var st = [0.1, 0.25, 0.5, 1].find(function (s) { return (hi - lo) / s <= 6; }) || 1;
+      g.font = '500 10.5px ' + MONO;
+      for (var v = Math.ceil(lo / st) * st; v <= hi; v += st) { g.strokeStyle = K.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(w - padR, Y(v)); g.stroke(); g.fillStyle = MUT; g.fillText(v.toFixed(2), w - padR + 4, Y(v) + 4); }
+      var ts = [5, 10, 15, 20, 30, 60].find(function (k) { return (z - a) / k * 44 <= w - padL - padR; }) || 60;
+      for (var m = Math.ceil(a / ts) * ts; m <= z; m += ts) { g.fillStyle = MUT; g.fillText(pt(m), X(m) - 14, h - 5); }
+      if (c.exit_m != null) { g.fillStyle = K.held; g.fillRect(X(c.m), top, X(Math.min(z, c.exit_m)) - X(c.m), h - top - bot); }
+      var hl = function (v, col, labx, dash, below) { if (v < lo || v > hi) return; g.strokeStyle = col; g.setLineDash(dash ? [5, 4] : []); g.lineWidth = 1.2; g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(w - padR, Y(v)); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.font = '600 10.5px ' + SANS; g.fillText(labx, padL + 4, below ? Y(v) + 12 : Y(v) - 4); g.font = '500 10.5px ' + MONO; };
+      hl(entry, WHITE, 'paid ' + entry.toFixed(2), false); lines.forEach(function (l) { hl(l[0], l[1], l[2], l[3], l[0] < entry); });
+      if (pts.length) {
+        g.strokeStyle = MUT; g.globalAlpha = 0.6; g.lineWidth = 1; g.beginPath(); pts.forEach(function (o, i) { i ? g.lineTo(X(o[0]), Y(o[2])) : g.moveTo(X(o[0]), Y(o[2])); }); g.stroke(); g.globalAlpha = 1;
+        g.strokeStyle = WHITE; g.lineWidth = 2; g.beginPath(); pts.forEach(function (o, i) { i ? g.lineTo(X(o[0]), Y(o[1])) : g.moveTo(X(o[0]), Y(o[1])); }); g.stroke();
+        [[3, '#FF4D4D', 'EMA 11'], [4, '#3fd3ff', 'EMA 18']].forEach(function (q) { var P2 = pts.filter(function (o) { return o[q[0]] != null && o[q[0]] >= lo && o[q[0]] <= hi; }); if (!P2.length) return;
+          g.strokeStyle = q[1]; g.lineWidth = 1.2; g.setLineDash([3, 2]); g.beginPath(); P2.forEach(function (o, i) { i ? g.lineTo(X(o[0]), Y(o[q[0]])) : g.moveTo(X(o[0]), Y(o[q[0]])); }); g.stroke(); g.setLineDash([]);
+          g.fillStyle = q[1]; g.font = '600 10px ' + SANS; var lp = P2[P2.length - 1]; g.fillText(q[2], Math.min(X(lp[0]) + 3, w - padR - 38), Y(lp[q[0]]) - 3); g.font = '500 10.5px ' + MONO; });
+      }
+      var dot = function (m, v, col) { g.fillStyle = CARD; g.beginPath(); g.arc(X(m), Y(v), 7, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(X(m), Y(v), 5, 0, 7); g.fill(); };
+      dot(c.m, entry, WHITE); if (c.why !== 'open' && sold != null && c.exit_m != null) dot(Math.min(c.exit_m, z), sold, c.pnl > 0 ? G : R2);
+      if (c.trail && c.trail.out != null && c.trail.px != null && c.trail.px >= lo && c.trail.px <= hi) { g.strokeStyle = TRL; g.lineWidth = 2.5; g.beginPath(); g.arc(X(c.trail.out), Y(c.trail.px), 6, 0, 7); g.stroke();
+        g.fillStyle = TRL; g.font = '600 10px ' + SANS; g.fillText('trail ' + q2(c.trail.px), Math.min(X(c.trail.out) + 8, w - padR - 50), Y(c.trail.px) - 8); g.font = '500 10.5px ' + MONO; }
+      if (optHover != null && optHover >= a && optHover <= z) { g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(optHover), top); g.lineTo(X(optHover), h - bot); g.stroke(); }
+      optMap = { a: a, z: z, padL: padL, pw: w - padL - padR };
+      var QN = c.qsrc === 'bars' ? ' The logger’s quotes froze for this strike, so this line is Alpaca’s real 1-min TRADE prices (no bid/ask; minutes with no trade are gaps).' : c.qsrc === 'frozen' ? ' The logger’s quotes froze for this strike (same bid/ask while QQQ moved), so those minutes are hidden instead of drawing a fake line. Real trade prices are being backfilled.' : '';
+      $('opt-n').innerHTML = (pts.length ? '<span style="color:' + WHITE + '">— mid</span> · <span>— bid</span> · <span style="color:#FF4D4D">- - option EMA 11</span> · <span style="color:#3fd3ff">- - EMA 18</span>. Best bid while you held <b class="n ' + cls(P.best) + '">' + sq2(P.best) + '</b> · worst <b class="n ' + cls(P.worst) + '">' + sq2(P.worst) + '</b> a contract vs what you paid.' : 'No usable quotes for this strike.') + (QN ? '<br><span style="color:' + AMB + '">Data note:</span>' + esc(QN) : '');
+      if (optHover == null) readOpt(null);
+      drawOpt30(c);
+    }
+    function readOpt(m) {
+      var c = sel.card, el = $('ro-opt');
+      if (m == null || !optPts.length) { el.innerHTML = '<span class="sub">' + (optPts.length ? 'Tap or drag the price chart to read a minute.' : 'No quotes to read.') + '</span>'; return; }
+      var best = null; optPts.forEach(function (o) { if (best == null || Math.abs(o[0] - m) < Math.abs(best[0] - m)) best = o; });
+      var o = best, d = o[1] - c.paid;
+      el.innerHTML = '<div class="top"><span><b>' + pt(o[0]) + ' PT</b></span><span><i>MID</i><b>' + q2(o[1]) + '</b></span><span><i>BID</i>' + q2(o[2]) + '</span><span><i>EMA 11</i><span style="color:#FF4D4D">' + q2(o[3]) + '</span></span><span><i>EMA 18</i><span style="color:#3fd3ff">' + q2(o[4]) + '</span></span><span><i>VS PAID</i><b class="' + cls(d) + '">' + sq2(d) + '</b></span></div>';
+    }
+    hookPick($('cv-opt'), function (x) { if (!optMap) return; var m = Math.round(optMap.a + (x - optMap.padL) / optMap.pw * (optMap.z - optMap.a)); m = Math.max(optMap.a, Math.min(optMap.z, m)); if (m === optHover) return; optHover = m; drawOpt(); readOpt(m); },
+      function (d) { if (!optMap) return; optHover = Math.max(optMap.a, Math.min(optMap.z, (optHover == null ? Math.floor(sel.card.m) : optHover) + d)); drawOpt(); readOpt(optHover); });
+
+    // the contract's 20-min candles for the morning, with your buy ▲ and sell ▼ inside their candle (my-replay.html drawOpt30)
+    function drawOpt30(c) {
+      var cv = $('cv-opt30'), note = $('opt30-n'), S = setup(cv), g = S[0], w = S[1], h = S[2], KK = c.c30;
+      if (!KK || !KK.length) {
+        var b = {}; (c.opt || []).forEach(function (o) { var k = Math.floor(o[0] / 20); if (k < 0 || o[1] == null) return; (b[k] = b[k] || []).push(o[1]); });
+        KK = []; var tp = Math.max.apply(null, Object.keys(b).map(Number).concat([-1]));
+        for (var k = 0; k <= tp; k++) { var v = b[k]; KK.push(v && v.length ? [v[0], Math.max.apply(null, v), Math.min.apply(null, v), v[v.length - 1]] : null); }
+      }
+      if (!KK.length) { note.textContent = 'No quotes were logged for this strike.'; return; }
+      var n = Math.max(KK.length, Math.min(17, Math.ceil(((c.exit_m != null ? c.exit_m : c.m) + 1) / 20))), padL = 4, padR = 40, top = 8, bot = 18;
+      var sold = c.sold != null ? c.sold : (c.per != null && c.paid != null ? c.paid + (c.per + 2.6) / 100 : null);
+      var vals = []; KK.forEach(function (k) { if (k) vals.push(k[1], k[2]); }); if (c.paid != null) vals.push(c.paid); if (sold != null) vals.push(sold);
+      var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pd = (hi - lo) * 0.08 || 0.05; lo -= pd; hi += pd;
+      var cw = (w - padL - padR) / n, X = function (i) { return padL + i * cw; }, Y = function (v) { return top + (hi - v) / (hi - lo) * (h - top - bot); };
+      g.font = '500 10px ' + MONO;
+      var st = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2].find(function (s) { return (hi - lo) / s <= 5; }) || 5;
+      for (var v2 = Math.ceil(lo / st) * st; v2 <= hi; v2 += st) { g.strokeStyle = K.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, Y(v2)); g.lineTo(w - padR, Y(v2)); g.stroke(); g.fillStyle = MUT; g.fillText(v2.toFixed(2), w - padR + 4, Y(v2) + 3); }
+      var every = Math.max(1, Math.ceil(n * 40 / (w - padL - padR)));
+      for (var i = 0; i < n; i += every) { g.fillStyle = MUT; g.fillText(pt(i * 20), X(i) + 1, h - 4); }
+      var fw = Math.floor(c.m / 20); g.fillStyle = K.held; g.fillRect(X(fw), top, cw * (Math.floor(((c.exit_m != null ? c.exit_m : c.m)) / 20) - fw + 1), h - top - bot);
+      KK.forEach(function (k, i) { if (!k) return; var up = k[3] >= k[0], col = up ? G : RD, cx = X(i) + cw / 2, bw = Math.max(3, cw * 0.55);
+        g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx, Y(k[1])); g.lineTo(cx, Y(k[2])); g.stroke();
+        g.fillStyle = col; var y1 = Y(Math.max(k[0], k[3])), y2 = Y(Math.min(k[0], k[3])); g.fillRect(cx - bw / 2, y1, bw, Math.max(1.5, y2 - y1)); });
+      function mark(m, p, buy) { if (m == null || p == null) return; var x = X(Math.floor(m / 20)) + (m % 20) / 20 * cw, y = Y(p);
+        g.fillStyle = buy ? WHITE : (c.pnl > 0 ? G : R2); g.strokeStyle = CARD; g.lineWidth = 1.5; g.beginPath();
+        if (buy) { g.moveTo(x, y + 1); g.lineTo(x - 6, y + 11); g.lineTo(x + 6, y + 11); } else { g.moveTo(x, y - 1); g.lineTo(x - 6, y - 11); g.lineTo(x + 6, y - 11); } g.closePath(); g.stroke(); g.fill(); }
+      mark(c.m, c.paid, true); if (c.why !== 'open') mark(Math.min(c.exit_m, 389), sold, false);
+      var bk = KK[fw]; note.textContent = 'Each candle = 20 min of this contract (mid). ▲ bought ' + q2(c.paid) + ' at ' + pt(c.m) + (bk ? ' (that candle opened ' + q2(bk[0]) + ', high ' + q2(bk[1]) + ', low ' + q2(bk[2]) + ')' : '') + (c.why !== 'open' && sold != null ? ' · ▼ ' + (c.why === 'expired' ? 'expired at ' + q2(sold) : 'sold ' + q2(sold)) + ' at ' + pt(c.exit_m) : '') + '.';
+    }
+
+    // ---------- your checklist (from your own stats) — my-replay.html rulesOf for your trades ----------
+    function rulesOf(c) {
+      var D = DAYS[c.date], P = c.path || {}, R2s = [], ok = function (v, l, d) { R2s.push({ ok: v, label: l, d: d || '' }); };
+      var sg = c.side === 'call' ? 1 : -1, mi = Math.floor(c.m), g8 = D.g8 || [], hold = (c.exit_m - c.m);
+      var turn = g8[mi] != null && g8[mi - 1] != null ? sg * (g8[mi] - g8[mi - 1]) > 0 : null;
+      ok(turn, 'Green 8 already turning your way', turn == null ? 'no line' : 'green 8 ' + (g8[mi] - g8[mi - 1] >= 0 ? 'rising' : 'falling') + ' at ' + pt(c.m));
+      var w = Math.floor(c.m / 20), O = (c.opt || []).filter(function (o) { return o[0] >= w * 20 && o[0] <= mi; }), pos = null;
+      if (O.length >= 2) { var lo = Math.min.apply(null, O.map(function (o) { return o[1]; })), hi = Math.max.apply(null, O.map(function (o) { return o[1]; })); if (hi > lo) pos = (c.paid - lo) / (hi - lo); }
+      ok(pos == null ? null : pos < 0.67, 'Not chasing the top of the 20-min candle', pos == null ? 'no quotes' : 'bought at ' + Math.round(Math.max(0, Math.min(1, pos)) * 100) + '% of that candle\'s range so far');
+      ok(hold >= 2, 'Held 2+ minutes', Math.round(hold * 10) / 10 + ' min');
+      ok(c.m < 150, 'Before 9:00 PT', pt(c.m));
+      var dayC = C.filter(function (o) { return o.date === c.date && o.m < c.m; }), run = 0, pk = 0; dayC.forEach(function (o) { run += o.pnl; pk = Math.max(pk, run); });
+      ok(dayC.length < 3, 'Trade 1–3 of the day', 'trade ' + (dayC.length + 1) + ' of the day');
+      ok(pk - run < 30, 'Inside your $30 giveback cap', (Math.round(pk - run) <= 0 ? 'at your day high' : '$' + Math.round(pk - run) + ' below your day high') + ' before this trade');
+      var prevL = dayC.filter(function (o) { return o.pnl < 0; }).slice(-1)[0];
+      ok(prevL ? (c.m - prevL.exit_m) >= 5 : true, 'Waited 5+ min after a loss', prevL ? Math.round((c.m - prevL.exit_m) * 10) / 10 + ' min after the last loss' : 'no loss before it');
+      if (P.best != null) ok(null, 'Best while you held', sq2(P.best) + ' a contract');
+      if (P.after != null) ok(null, 'After you sold', 'the bid reached ' + sq2(P.after) + ' vs your buy within 30 min');
+      if (P.worst != null) ok(null, 'Worst while held', sq2(P.worst) + ' a contract');   // old page computed this but returned before showing it
+      return R2s;
+    }
+
+    // ---------- hero: verdict + plain-English sentence ----------
+    function dayList(c) { return byDate[c.date] || [c]; }
+    function holdTxt(c) {
+      var s = null; if (c.tin && c.tout && c.why !== 'expired') { var p = function (t) { var x = t.split(':'); return +x[0] * 3600 + +x[1] * 60 + +x[2]; }; s = p(c.tout) - p(c.tin); }
+      if (s == null || s < 0) s = (c.exit_m - c.m) * 60;
+      return s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (Math.floor(s / 3600) + ' h ' + Math.round(s % 3600 / 60) + ' min');
+    }
+    function hero() {
+      var c = sel.card, L = dayList(c), idx = L.indexOf(c), list = CHRON.filter(function (o) { return fOk(o); }), li = list.indexOf(c);
+      var verdict = c.why === 'open' ? 'Open · ' + money(c.pnl) : c.pnl > 0 ? 'Won · ' + money(c.pnl) : c.pnl < 0 ? 'Lost · ' + money(c.pnl) : 'Even · $0';
+      var ex = c.why === 'expired' ? ' and held it to the close — it <b>expired worthless</b> (' + pt(c.exit_m) + ' PT)' : c.why === 'open' ? ', still open' : ' and <b>sold</b> at ' + q2(c.sold) + ' (' + pt(c.exit_m) + ' PT)';
+      var sent = 'You bought ' + c.ct + ' ' + c.side + (c.ct > 1 ? 's' : '') + ' ' + c.strike + ' at ' + q2(c.paid) + ' (' + pt(c.m) + ' PT)' + ex + ' · exit: ' + whyTxt(c) + ' · <b class="n ' + cls(c.pnl) + '">' + money(c.pnl) + '</b>.';
+      var per = c.sold != null ? c.sold - c.paid : null;
+      var facts = [['Paid', q2(c.paid)], [c.why === 'expired' ? 'Expired' : 'Sold', q2(c.sold)], ['Per contract', '<span class="' + cls(per) + '">' + sq2(per) + '</span>'], ['Size', c.ct + '×'], ['Held', holdTxt(c)], ['Time', pt(c.m) + ' → ' + pt(c.exit_m)]];
+      $('hero').innerHTML = '<div class="col" style="gap:10px;min-width:0"><span class="lb">' + esc(c.weekday + ' ' + mmdd(c.date)) + ' · your trade ' + (idx + 1) + ' of ' + L.length + ' that day</span>'
+        + '<div class="row" style="flex-wrap:wrap;gap:6px 16px;align-items:baseline"><span class="verdict n ' + cls(c.pnl) + '">' + verdict + '</span><span class="sub" style="font-size:13px">' + (c.side === 'call' ? '<span class="pos">↗ CALL</span>' : '<span class="neg">↘ PUT</span>') + ' ' + c.strike + ' · ' + c.ct + '×</span></div>'
+        + '<p class="sent">' + sent + '</p>'
+        + '<div class="facts">' + facts.map(function (f) { return '<div class="fact"><span>' + f[0] + '</span><span>' + f[1] + '</span></div>'; }).join('') + '</div></div>'
+        + '<div class="col" style="gap:6px;align-items:flex-end"><div class="stepper"><button class="btn" data-step="-1" aria-label="Earlier trade"' + (li <= 0 ? ' disabled style="opacity:.4;cursor:default"' : '') + '>‹ Earlier</button><button class="btn" data-step="1" aria-label="Later trade"' + (li < 0 || li >= list.length - 1 ? ' disabled style="opacity:.4;cursor:default"' : '') + '>Later ›</button></div><span class="sub n">' + (li >= 0 ? (li + 1) + ' of ' + list.length + (filter === 'all' ? ' trades' : ' in this filter') : 'not in this filter') + '</span></div>';
+      $('main-t').innerHTML = esc(c.weekday + ' ' + mmdd(c.date) + ' · ' + pt(c.m) + ' PT · ' + (c.side === 'call' ? 'Call ' : 'Put ') + c.strike + ' · ' + c.ct + '× · ') + '<span class="' + cls(c.pnl) + '">' + money(c.pnl) + '</span>';
+    }
+    $('hero').addEventListener('click', function (e) { var b = e.target.closest('[data-step]'); if (!b || b.disabled) return; var list = CHRON.filter(function (o) { return fOk(o); }), i = list.indexOf(sel.card) + (+b.dataset.step); if (list[i]) select(list[i], false); });
+
+    // ---------- trail vs you (this trade) ----------
+    function trailCard() {
+      var c = sel.card, T2 = c.trail, h = '<span class="lb" style="color:' + TRL + '">+$0.30 trail · same entry</span>';
+      if (!T2) { $('trail').innerHTML = h + '<p class="note">No quotes for this strike, so the trail can’t be replayed for this trade.</p>'; return; }
+      var how = T2.why === 'stop' ? 'Stopped $0.15 under what you paid at ' + pt(T2.out) + ' (' + q2(T2.px) + ').' : T2.arm != null ? 'Trail turned on at ' + pt(T2.arm) + ', sold at ' + q2(T2.px) + ' at ' + pt(T2.out) + ' (' + (T2.why === 'trail' ? '3-min candle broke' : 'time limit') + ').' : 'Never reached +$0.30; out at ' + q2(T2.px) + ' at ' + pt(T2.out) + '.';
+      var mx = Math.max(Math.abs(T2.pnl), Math.abs(c.pnl), 1), bar = function (lab, v, col) { var p = Math.round(Math.abs(v) / mx * 100);
+        return '<div class="cmp"><span class="sub" style="font-weight:600;color:' + col + '">' + lab + '</span><div class="neg-half"><div style="width:' + (v < 0 ? p : 0) + '%;background:' + RD + ';border-radius:3px 0 0 3px"></div></div><div class="pos-half"><div style="width:' + (v > 0 ? p : 0) + '%;background:' + G + ';border-radius:0 3px 3px 0"></div></div><b class="n ' + cls(v) + '" style="text-align:right">' + money(v) + '</b></div>'; };
+      var d = T2.pnl - c.pnl, verdict = Math.abs(d) < 1 ? 'Same result as you.' : d > 0 ? 'The trail would have made ' + money(d).replace('+', '') + ' more.' : 'You did ' + money(-d).replace('+', '') + ' better than the trail.';
+      $('trail').innerHTML = h + '<div class="col" style="gap:8px">' + bar('You', c.pnl, WHITE) + bar('Trail', T2.pnl, TRL) + '</div>'
+        + '<p style="margin:0;font-size:14px;line-height:21px"><b>' + verdict + '</b> ' + esc(how) + (c.qsrc === 'bars' ? ' <span class="mut">(trade prices, not bid)</span>' : '') + '</p>'
+        + '<p class="note">The plan: a stop $0.15 under what you paid; at +$0.30 the trail turns on; then sell when a 3-minute QQQ candle closes past the one before it (a call: under its low, a put: over its high). Sold at the bid, at most 2 hours, your size, before fees. Testing, not proven.</p>';
+    }
+
+    // ---------- checklist card ----------
+    function checkCard() {
+      var c = sel.card, rs = rulesOf(c), kept = rs.filter(function (r) { return r.ok === true; }).length, broke = rs.filter(function (r) { return r.ok === false; }).length, graded = rs.filter(function (r) { return r.ok != null; });
+      var pips = graded.map(function (r) { return '<span style="background:' + (r.ok ? G : RD) + '"></span>'; }).join('');
+      $('check').innerHTML = '<div class="row between" style="gap:8px;align-items:baseline"><span class="lb">Your checklist</span><span class="sub">from your own stats</span></div>'
+        + '<div class="row" style="gap:12px;flex-wrap:wrap"><span class="big n">' + kept + '<span class="mut" style="font-size:18px"> / ' + graded.length + '</span></span><div class="col" style="gap:4px"><div class="pips" role="img" aria-label="' + kept + ' kept, ' + broke + ' missed">' + pips + '</div><span class="sub">' + kept + ' kept' + (broke ? ', <span class="neg">' + broke + ' missed</span>' : '') + '</span></div></div>'
+        + '<div class="rules">' + rs.map(function (r) { var k = r.ok === true ? '<span class="k pos" aria-label="kept">✓</span>' : r.ok === false ? '<span class="k neg" aria-label="missed">✗</span>' : '<span class="k mut" aria-label="for information">–</span>';
+          return '<div class="rule">' + k + '<span>' + esc(r.label) + '<span class="d">' + esc(r.d) + '</span></span></div>'; }).join('') + '</div>';
+    }
+
+    // ---------- that morning ----------
+    function morningCard() {
+      var c = sel.card, L = dayList(c), tot = sumP(L), mx = Math.max.apply(null, L.map(function (o) { return Math.abs(o.pnl); }).concat([1])), run = 0, low = 0, high = 0;
+      L.forEach(function (o) { run += o.pnl; low = Math.min(low, run); high = Math.max(high, run); });
+      $('morning').innerHTML = '<div class="row between" style="gap:8px;align-items:baseline;flex-wrap:wrap"><span class="lb">That morning · ' + esc(c.weekday + ' ' + mmdd(c.date)) + '</span><span class="sub">tap one to open it</span></div>'
+        + '<div class="row" style="gap:10px;align-items:baseline;flex-wrap:wrap"><span class="big n ' + cls(tot) + '">' + money(tot) + '</span><span class="sub">' + L.length + ' trade' + (L.length === 1 ? '' : 's') + ' · ' + L.filter(function (o) { return o.pnl > 0; }).length + ' won · best point <span class="n">' + money(high) + '</span> · low point <span class="n">' + money(low) + '</span></span></div>'
+        + '<div class="col" style="gap:2px">' + L.map(function (o) { var p = Math.round(Math.abs(o.pnl) / mx * 50);
+          return '<button class="mrow" data-i="' + o._i + '" aria-current="' + (o === c) + '" aria-label="' + esc(pt(o.m) + ' ' + o.side + ' ' + o.strike + ' times ' + o.ct + ', ' + money(o.pnl)) + '"><span class="n mut">' + pt(o.m) + '</span><span class="n" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (o.side === 'call' ? '<span class="pos">↗ C</span>' : '<span class="neg">↘ P</span>') + ' ' + o.strike + (o.ct > 1 ? ' <span class="mut">×' + o.ct + '</span>' : '') + (o.why === 'expired' ? ' <span class="mut">exp</span>' : '') + '</span>'
+            + '<span class="bar" aria-hidden="true"><i style="' + (o.pnl >= 0 ? 'left:50%;width:' + p + '%;background:' + G : 'right:50%;width:' + p + '%;background:' + RD) + '"></i></span><b class="n ' + cls(o.pnl) + '" style="text-align:right">' + money(o.pnl) + '</b></button>'; }).join('') + '</div>'
+        + '<div class="row between" style="border-top:1px solid var(--line);padding-top:8px"><span class="sub">Day total</span><b class="n ' + cls(tot) + '">' + money(tot) + '</b></div>';
+    }
+    $('morning').addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (!b) return; var o = C.filter(function (x) { return x._i === +b.dataset.i; })[0]; if (o) select(o, true); });
+
+    function select(card, scroll) {
+      sel.card = card; hoverM = null; optHover = null;
+      if (card.date !== daySel) { monthSel = card.date.slice(0, 7); weekSel = wkOf(card.date); daySel = card.date; strip(); }
+      hero(); drawMain(); readMain(Math.floor(card.m)); drawOpt(); trailCard(); checkCard(); morningCard();
+      if (scroll) $('hero').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      tellHeight();
+    }
+
+    // ---------- all your trades (the useful parts of the old hidden summary pane) ----------
+    function summary() {
+      var closed = C.filter(function (c) { return c.why !== 'open'; }), d0 = CHRON[0].date, d1 = CHRON[CHRON.length - 1].date;
+      $('sum-sub').textContent = C.length + ' trades · ' + mmdd(d0) + ' → ' + mmdd(d1) + ' · ' + Object.keys(byDate).length + ' mornings';
+      // +$0.30 trail vs you
+      var T3 = C.filter(function (q) { return q.trail; }), tp = T3.reduce(function (a, q) { return a + q.trail.pnl; }, 0), yp = sumP(T3);
+      var better = T3.filter(function (q) { return q.trail.pnl > q.pnl + 0.5; }).length, worse = T3.filter(function (q) { return q.pnl > q.trail.pnl + 0.5; }).length, same = T3.length - better - worse;
+      var mx = Math.max(Math.abs(tp), Math.abs(yp), 1), bar = function (lab, v, col) { var p = Math.round(Math.abs(v) / mx * 100);
+        return '<div class="cmp"><span class="sub" style="font-weight:600;color:' + col + '">' + lab + '</span><div class="neg-half"><div style="width:' + (v < 0 ? p : 0) + '%;background:' + RD + ';border-radius:3px 0 0 3px"></div></div><div class="pos-half"><div style="width:' + (v > 0 ? p : 0) + '%;background:' + G + ';border-radius:0 3px 3px 0"></div></div><b class="n ' + cls(v) + '" style="text-align:right">' + money(v) + '</b></div>'; };
+      var pc = function (k) { return (k / Math.max(1, T3.length) * 100).toFixed(1); };
+      $('sum-trail').innerHTML = '<span class="lb" style="color:' + TRL + '">+$0.30 trail vs you · same entries</span>'
+        + '<div class="col" style="gap:4px"><span class="big n ' + cls(tp - yp) + '">' + money(tp - yp) + '</span><span class="sub">' + (tp - yp >= 0 ? 'more with the trail' : 'less with the trail') + ' on the ' + T3.length + ' trades that have prices</span></div>'
+        + '<div class="col" style="gap:8px">' + bar('You', yp, WHITE) + bar('Trail', tp, TRL) + '</div>'
+        + '<div class="col" style="gap:6px"><div class="split" role="img" aria-label="Trail better on ' + better + ', you better on ' + worse + ', same on ' + same + '"><span style="width:' + pc(better) + '%;background:' + TRL + '"></span><span style="width:' + pc(same) + '%;background:#3A3A3A"></span><span style="width:' + pc(worse) + '%;background:' + WHITE + '"></span></div>'
+        + '<span class="sub"><b style="color:' + TRL + '">trail better on ' + better + '</b> · same on ' + same + ' · <b style="color:' + WHITE + '">you better on ' + worse + '</b></span></div>'
+        + (function () { var dif = T3.map(function (q) { return q.trail.pnl - q.pnl; }).sort(function (a, b) { return b - a; }), top = dif.slice(0, 10).reduce(function (a, v) { return a + v; }, 0), rest = (tp - yp) - top;
+            return '<p class="sub" style="margin:0;color:#E5E5E5"><b style="color:#F5A623">Read this before trusting it:</b> the trail usually does a little worse than you, but wins big on a few runners. Its 10 best trades alone add <b class="n">' + money(top) + '</b>. Without those 10, the trail is <b class="n">' + money(rest) + '</b> vs your exits. Several of them are different entries that hit the same trail exit on the same morning.</p>'; })();
+      // worst drawdown by morning
+      var eq = 0, pk = 0, pkD = null, dd = 0, ddA = null, ddB = null, series = [0], curPkD = null;
+      DAILY.forEach(function (d) { eq += (d.card || 0) + (d.opt || 0); series.push(eq); if (eq > pk) { pk = eq; curPkD = d.date; } if (pk - eq > dd) { dd = pk - eq; ddA = curPkD; ddB = d.date; } });
+      var n = series.length, lo = Math.min.apply(null, series), hi = Math.max.apply(null, series); if (hi === lo) hi = lo + 1;
+      var X = function (i) { return n < 2 ? 200 : i * 400 / (n - 1); }, Y = function (v) { return 6 + (hi - v) / (hi - lo) * 108; };
+      var iA = ddA ? DAILY.findIndex(function (d) { return d.date === ddA; }) + 1 : 0, iB = ddB ? DAILY.findIndex(function (d) { return d.date === ddB; }) + 1 : 0;
+      var path = series.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
+      var svg = '<svg viewBox="0 0 400 120" preserveAspectRatio="none" style="width:100%;height:120px;display:block" role="img" aria-label="Running total by morning; worst drawdown ' + money(-dd) + '">'
+        + (ddB ? '<rect x="' + X(iA).toFixed(1) + '" y="0" width="' + Math.max(2, X(iB) - X(iA)).toFixed(1) + '" height="120" fill="' + RD + '" fill-opacity=".12"/><line x1="0" x2="400" y1="' + Y(series[iA]).toFixed(1) + '" y2="' + Y(series[iA]).toFixed(1) + '" stroke="#D4D4D4" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>' : '')
+        + '<line x1="0" x2="400" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#3A3A3A" vector-effect="non-scaling-stroke"/><path d="' + path + '" fill="none" stroke="' + G + '" stroke-width="2" vector-effect="non-scaling-stroke"/>'
+        + (ddB ? '<path d="' + series.slice(iA, iB + 1).map(function (v, k) { return (k ? 'L' : 'M') + X(iA + k).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ') + '" fill="none" stroke="' + RD + '" stroke-width="2.5" vector-effect="non-scaling-stroke"/>' : '') + '</svg>';
+      $('sum-dd').innerHTML = '<span class="lb">Worst drawdown · by morning</span><div class="col" style="gap:4px"><span class="big n neg">' + money(-dd) + '</span><span class="sub">' + (ddB ? 'from your high on ' + mmdd(ddA) + ' to the low on ' + mmdd(ddB) : 'no drawdown yet') + ' · running total now <b class="n ' + cls(eq) + '">' + money(eq) + '</b></span></div>' + svg
+        + '<div class="row between sub n" style="font-size:11px"><span>' + mmdd(DAILY[0].date) + '</span><span><span style="color:' + RD + '">━</span> the drop · <span style="color:' + LAB + '">- - -</span> the high before it</span><span>' + mmdd(DAILY[DAILY.length - 1].date) + '</span></div>'
+        + (ddB ? '<button class="btn" data-open-day="' + ddB + '" style="align-self:flex-start">Open ' + esc(mmdd(ddB)) + ', the low ›</button>' : '');
+      // how trades ended
+      var ex = {}; closed.forEach(function (c) { var k = whyTxt(c); (ex[k] = ex[k] || { n: 0, pnl: 0, key: c.why }); ex[k].n++; ex[k].pnl += c.pnl; });
+      var mx2 = Math.max.apply(null, Object.keys(ex).map(function (k) { return Math.abs(ex[k].pnl); }).concat([1])), E = ex['expired worthless'];
+      $('sum-end').innerHTML = '<span class="lb">How trades ended · P&amp;L by exit</span>'
+        + Object.keys(ex).sort(function (a, b) { return ex[b].pnl - ex[a].pnl; }).map(function (k) { var e = ex[k];
+          return '<div class="exrow"><span>' + (k === 'sold' ? 'You sold' : k.charAt(0).toUpperCase() + k.slice(1)) + ' <span class="mut n">· ' + e.n + '</span></span><div class="bar"><i style="width:' + (100 * Math.abs(e.pnl) / mx2).toFixed(1) + '%;background:' + (e.pnl >= 0 ? G : RD) + '"></i></div><b class="n ' + cls(e.pnl) + '" style="text-align:right">' + money(e.pnl) + '</b></div>'; }).join('')
+        + (E ? '<p class="note">' + E.n + ' trade' + (E.n === 1 ? '' : 's') + ' held to the close and expired worthless: <b class="n neg">' + money(E.pnl) + '</b> (' + money(E.pnl / E.n) + ' each on average).</p><button class="btn" data-filter-to="expired" style="align-self:flex-start">Show the expired ones ›</button>' : '<p class="note">None of your trades expired worthless.</p>');
+      $('built').textContent = 'Built ' + R.built.slice(0, 16).replace('T', ' ') + ' UTC from your Webull orders, the 1-minute QQQ bars and the logger’s option quotes. P&L in dollars before fees; option prices 0.00 per contract.';
+      $('hdr-lb').textContent = '3v3 · QQQ 0DTE · My trades · through ' + mmdd(d1);
+    }
+    document.querySelector('[aria-label="All your trades"]').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-open-day],[data-filter-to]'); if (!b) return;
+      if (b.dataset.filterTo) { filter = b.dataset.filterTo; chips(); strip(); openFirst(); }
+      else { var d = b.dataset.openDay; if (filter !== 'all' && !C.some(function (c) { return c.date === d && fOk(c); })) { filter = 'all'; chips(); } monthSel = d.slice(0, 7); weekSel = wkOf(d); daySel = d; strip(); openFirst(); }
+      document.querySelector('[aria-label="Pick a trade"]').scrollIntoView({ behavior: 'smooth', block: 'start' }); tellHeight();
+    });
+
+    $('loading').hidden = true; $('main').hidden = false;
+    chips(); strip(); summary();
+    var last = C.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.m - a.m || b._i - a._i; })[0];
+    if (last) select(last, false); else fail('Your trade file has no trades with chart data.');
+    var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (sel.card) { drawMain(); drawOpt(); } tellHeight(); }, 150); });
+  }
+})();
+</script>
+</body>
+</html>
