@@ -53,6 +53,33 @@ table.tr td{padding:7px 8px;border-bottom:1px solid #EFEFEF;white-space:nowrap}
 .vt button:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
 .vf{max-width:1360px;margin:0 auto;padding:16px clamp(14px,3vw,32px) 40px}
 .vf iframe{width:100%;border:1px solid var(--line);border-radius:12px;display:block;background:#FFFFFF}
+/* Dec 6: sub-tab row (sticky, scrolls sideways on a phone, never wraps) */
+.stw{position:sticky;top:0;z-index:30;background:rgba(250,250,250,.97);border-bottom:1px solid var(--line);margin-top:12px}
+.st{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:1360px;margin:0 auto;padding:8px clamp(14px,3vw,32px)}
+.st::-webkit-scrollbar{display:none}
+.st.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.st.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+.st.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+.st button{all:unset;box-sizing:border-box;flex:0 0 auto;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:600 12px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;padding:0 14px;border-radius:8px;color:var(--gold);background:var(--card);border:1px solid var(--line)}
+.st button:hover{border-color:var(--line2)}
+.st button[aria-selected=true]{color:#FFFFFF;background:#0A0A0A;border-color:#0A0A0A}
+.st button:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+.stx{font-weight:500;opacity:.8}
+.stx:empty{display:none}
+.wrap{padding-top:16px}
+.gh{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
+.gh h2{margin:0;font-size:19px;line-height:24px;font-weight:800;letter-spacing:-.01em}
+.gh .tz{font-size:13px;color:var(--mut);flex:1 1 260px;min-width:0}
+.grp>.secb{padding-top:12px}
+#dayd{scroll-margin-top:72px}
+.dlk{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;font-size:13px;line-height:18px;color:#1E3A8A}
+.dlk:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+/* the "right now" strip: one line, tap for all */
+.al{background:#FFFBEB;border:1px solid #B45309;border-radius:10px;font-size:13px;line-height:18px}
+.al>summary{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 14px}
+.al .alp{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al[open] .alp{display:none}
+.al .alb{display:flex;flex-direction:column;gap:6px;padding:0 14px 10px}
 /* Dec 6: sections that came over from Classic stats */
 details>summary{list-style:none;cursor:pointer}
 details>summary::-webkit-details-marker{display:none}
@@ -114,6 +141,8 @@ table.wt tr.cur td{background:#EFF6FF}
 @media (max-width:640px){.sec>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}.sec>summary .tz{grid-column:1/-1;grid-row:2}.sec>summary .chev{grid-column:2;grid-row:1}.sec>summary h2{font-size:17px}.hbr{--lw:78px;grid-template-columns:var(--lw) minmax(0,1fr) minmax(0,1fr) 60px 58px;gap:4px;padding:2px 2px}.hbr.nw{grid-template-columns:var(--lw) minmax(0,1fr) minmax(0,1fr) 60px}.secb{gap:12px;padding-top:12px}.g2,.g3{gap:12px}.tr6{grid-template-columns:minmax(0,1fr)}.hab>summary,.hab>.hs{grid-template-columns:minmax(0,1fr) auto}.hab .hbx{grid-column:1/-1;grid-row:2}}
 @media (max-width:1100px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
 @media (max-width:640px){.kp{grid-template-columns:minmax(0,1fr);gap:12px}.g{gap:12px}.card{padding:14px}.cal{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.dk{display:none!important}.ph{display:block}.wk{display:none!important}.cell{min-height:50px;padding:4px}.hrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px!important;height:auto!important;row-gap:4px}.hrow>span:first-child{grid-column:1/-1}.strip{gap:4px}}
+/* Dec 6: on a phone the comparison tiles (Wins · Money used) sit two across, so PROGRESS is shorter */
+@media (max-width:640px){.kt{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kt .kti{padding:9px 10px}.kt .kti .v{font-size:18px}}
 </style>
 </head>
 <body>
@@ -122,6 +151,17 @@ table.wt tr.cur td{background:#EFF6FF}
 <button role="tab" data-view="trades">MY TRADES</button>
 <button role="tab" data-view="journal">JOURNAL</button>
 </nav>
+<!-- Dec 6: sub-tabs replace the long scroll (same idea as the dashboard's Today · QQQ Data · Options pills; remembered in tp2:sub; #sub=habits deep links) -->
+<div id="sttop" aria-hidden="true"></div>
+<div class="stw" id="stw" hidden><nav class="st" id="st" role="tablist" aria-label="Performance sections">
+<button role="tab" data-sub="overview" title="Net, tiles, calendar, equity · in DAY view: that day’s trades, rules and notes">OVERVIEW<span class="stx"></span></button>
+<button role="tab" data-sub="trades" title="Every trade dot, shape of trades, day × time, hold time, after a loss">TRADES</button>
+<button role="tab" data-sub="progress" title="Am I improving, money per day/week/month, loss budget">PROGRESS</button>
+<button role="tab" data-sub="month" title="Month report card">MONTH REPORT</button>
+<button role="tab" data-sub="habits" title="Habits, you agent, claims check, hard days, rules">HABITS</button>
+<button role="tab" data-sub="entries" title="Deep stats: strike zone, entry time, premium, trade #, day of week, calls/puts, size">ENTRIES</button>
+<button role="tab" data-sub="exits" title="Deep stats: minutes after a loss, hold time, edges &amp; leaks, expired, concentration, timing">EXITS &amp; RISK</button>
+</nav></div>
 <div class="wrap" id="app"><div class="card mut">Loading your trades…</div></div>
 <div class="vf" id="v-trades" hidden></div>
 <div class="vf" id="v-journal" hidden></div>
@@ -134,6 +174,7 @@ table.wt tr.cur td{background:#EFF6FF}
     try{localStorage.setItem('tp2:view',v);}catch(e){}
     document.querySelectorAll('.vt button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.view===v));});
     document.getElementById('app').hidden=v!=='perf';
+    var sw=document.getElementById('stw');sw.hidden=v!=='perf'||sw.dataset.ready!=='1';   // sub-tab row: Performance view only, once trades have loaded
     Object.keys(SRC).forEach(function(k){
       var w=document.getElementById('v-'+k);w.hidden=k!==v;
       if(k===v&&!w.firstChild){var f=document.createElement('iframe');f.src=SRC[k];f.title=TT[k];f.id='f-'+k;
@@ -144,6 +185,7 @@ table.wt tr.cur td{background:#EFF6FF}
   document.querySelector('.vt').addEventListener('click',function(e){var b=e.target.closest('[data-view]');if(b)setView(b.dataset.view);});
   window.addEventListener('message',function(e){var h=e&&e.data&&e.data.myReplayHeight;if(h>200){var f=document.getElementById('f-trades');if(f&&Math.abs(f.offsetHeight-h)>4)f.style.height=(h+4)+'px';}});
   var v0='perf';try{v0=localStorage.getItem('tp2:view')||'perf';}catch(e){}
+  if(/(^|[#&])sub=/.test(location.hash))v0='perf';   // a #sub= link always lands on Performance
   setView(v0);
 })();
 </script>
@@ -236,26 +278,68 @@ function afterLoss(tr,win){
   return out;
 }
 
+/* Dec 6: SUB-TABS instead of one long scroll. Grouped the way the old Classic stats page was (Performance = the glance + money + month,
+   Stats = habits + deep stats), split so each tab is about one screenful. The range (DAY / WEEK / MONTH / ALL + arrows) and the
+   "right now" strip sit above every tab. Only the open tab is built. Selected tab saved in tp2:sub; #sub=habits links straight to one. */
+var SUBS=['overview','trades','progress','month','habits','entries','exits'],SUBA={deep:'entries',stats:'entries',risk:'exits',day:'overview',report:'month'};   // aliases for links
+function subOk(v){v=SUBA[v]||v;return SUBS.indexOf(v)>=0?v:null;}
+function hashSub(){var m=/(?:^|[#&])sub=([a-z]+)/.exec(location.hash||'');return m?subOk(m[1]):null;}
+var SUB=hashSub()||subOk(pref('tp2:sub','overview'))||'overview';
+var SUBR={
+  overview:function(st,days){   // the glance; in DAY view the day itself (trades, rules, notes) comes first
+    var h='';
+    if(S.range==='day'){var d=S.anchor,e=D.eq[d],n=(D.byDay[d]||[]).length,dd=dt(d);
+      h+='<div class="gh" id="dayd"><h2>'+DN[dd.getDay()]+' '+MN[dd.getMonth()]+' '+dd.getDate()+' · day detail</h2><span class="tz">'+(e?'<b class="n '+cls(e.pnl)+'">'+money(e.pnl)+'</b> · ':'')+n+' trade'+(n===1?'':'s')+' · your trades, the rules you kept or broke, and your notes · ‹ › steps one day</span></div>'+dayDetail(d);}
+    h+='<section class="g">'+hero(st)+tiles(st)+'</section>';
+    h+='<section class="g">'+calendar(st)+'<div class="s4 col" style="gap:16px">'+equity(days)+'</div></section>';
+    return h;
+  },
+  trades:function(st,days){   // how each trade went: when, how big, how long, what came after a loss
+    var s6=function(x){return x.replace('card s4 col','card s6 col');};
+    return prints(days)+'<section class="g"><div class="s6">'+shape(st)+'</div>'+s6(heat(st))+s6(hold(st))+s6(loss(st))+'</section>';
+  },
+  progress:function(st,days){return improving(st)+'<section class="g">'+moneyChart(days)+budgetCard()+'</section>';},
+  month:function(){return monthReport();},
+  habits:function(st,days){return habitsSection(st,days)+'<section class="g">'+hard()+rulesCard()+'</section>';},
+  entries:function(st,days){return deepStats(st,days,'entries');},
+  exits:function(st,days){return deepStats(st,days,'exits');}
+};
+function paintSub(){
+  var nav=document.getElementById('st');if(!nav)return;
+  nav.querySelectorAll('[data-sub]').forEach(function(b){var on=b.dataset.sub===SUB;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
+    if(on&&(nav.scrollLeft>b.offsetLeft-12||nav.scrollLeft+nav.clientWidth<b.offsetLeft+b.offsetWidth+12))nav.scrollLeft=Math.max(0,b.offsetLeft-12);});
+  var x=nav.querySelector('.stx');if(x)x.textContent=S.range==='day'?'· DAY '+(dt(S.anchor).getMonth()+1)+'/'+dt(S.anchor).getDate():'';
+  edges();
+}
+function edges(){var nav=document.getElementById('st');if(!nav)return;nav.classList.toggle('fl',nav.scrollLeft>4);nav.classList.toggle('fr',nav.scrollLeft+nav.clientWidth<nav.scrollWidth-4);}
+function toTop(){var m=document.getElementById('sttop');if(m&&m.getBoundingClientRect().top<0)m.scrollIntoView();}   // like the dashboard: a new tab starts at its top
+function toDay(){var e=document.getElementById('dayd');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
+function setSub(v,scroll){
+  v=subOk(v)||'overview';SUB=v;
+  try{localStorage.setItem('tp2:sub',v);}catch(e){}
+  try{history.replaceState(null,'','#sub='+v);}catch(e){}
+  render();if(scroll)toTop();
+}
+(function(){
+  var nav=document.getElementById('st');if(!nav)return;
+  nav.addEventListener('click',function(e){var b=e.target.closest('[data-sub]');if(!b)return;if(b.dataset.sub===SUB){toTop();return;}setSub(b.dataset.sub,true);});
+  nav.addEventListener('keydown',function(e){if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;var i=SUBS.indexOf(SUB)+(e.key==='ArrowRight'?1:-1);if(i<0||i>=SUBS.length)return;e.preventDefault();setSub(SUBS[i],true);var b=nav.querySelector('[data-sub="'+SUB+'"]');if(b)b.focus();});
+  nav.addEventListener('scroll',edges,{passive:true});window.addEventListener('resize',edges);
+  window.addEventListener('hashchange',function(){var h=hashSub();if(h&&h!==SUB&&D.days&&D.days.length)setSub(h,true);});
+})();
+
 function render(){
   var days=periodDays();if(!days.length){S.anchor=D.days[D.days.length-1];days=periodDays();}
   var st=stats(days),h='';
   h+=header(days);
   h+=failBox();
   h+=alerts();
-  h+='<section class="g">'+hero(st)+tiles(st)+'</section>';
-  if(S.range==='week'||S.range==='all')h+='<section class="g">'+calendar(st).replace('card s8','card s12')+'</section><section class="g"><div class="s6">'+equity(days)+'</div><div class="s6">'+shape(st)+'</div></section>';
-  else h+='<section class="g">'+calendar(st)+'<div class="s4 col" style="gap:16px">'+equity(days)+shape(st)+'</div></section>';
-  if(S.range==='day')h+=dayDetail(S.anchor);
-  h+=prints(days);
-  h+='<section class="g">'+heat(st)+hold(st)+loss(st)+'</section>';
-  h+='<section class="g">'+moneyChart(days)+budgetCard()+'</section>';
-  h+='<section class="g">'+hard()+rulesCard()+'</section>';
-  // Dec 6: everything from the retired Classic stats tab, in four folds (open/closed remembered on this device)
-  h+=improving(st);
-  h+=monthReport();
-  h+=habitsSection(st,days);
-  h+=deepStats(st,days);
+  if(S.range==='day'&&SUB!=='overview'){var dd=dt(S.anchor);h+='<button class="dlk" data-sub="overview" data-dayjump="1"><span><b>'+DN[dd.getDay()]+' '+MN[dd.getMonth()]+' '+dd.getDate()+'</b> · this day’s trades, rules and notes are on <b>OVERVIEW</b></span><span style="margin-left:auto" aria-hidden="true">›</span></button>';}
+  var body=SUBR[SUB](st,days);
+  h+=body||'<div class="card col" style="gap:6px;align-items:center;text-align:center;padding:32px 20px"><span class="sub">Nothing to show here yet.</span></div>';
   document.getElementById('app').innerHTML=h;
+  var sw=document.getElementById('stw');if(sw){sw.dataset.ready='1';sw.hidden=document.getElementById('app').hidden;}
+  paintSub();
   bind();
 }
 
@@ -271,7 +355,9 @@ function alerts(){
   if(a.sizeup[0])items.push('<span><span style="color:#B91C1C">●</span> Size-up right after a loss: '+a.sizeup[1]+' win'+(a.sizeup[1]===1?'':'s')+' in '+a.sizeup[0]+'</span>');
   D.alerts.forEach(function(x){items.push('<span><span style="color:'+(x.level==='critical'?'#B91C1C':'#B45309')+'">●</span> '+esc(x.text)+'</span>');});
   if(!items.length)return '';
-  return '<div class="row" style="flex-wrap:wrap;gap:8px 18px;background:#FFFBEB;border:1px solid #B45309;border-radius:10px;padding:10px 16px;font-size:13px"><span class="lb" style="color:#B45309;font-weight:700">⚠ Right now</span>'+items.join('')+'</div>';
+  // Dec 6: small on every sub-tab — one line (first alert), tap to see them all; open/closed remembered
+  var o=pref('tp2:fold:alerts','0')==='1';
+  return '<details class="al" data-pref="tp2:fold:alerts"'+(o?' open':'')+'><summary><span class="lb" style="color:#B45309;font-weight:700;flex-shrink:0">⚠ Right now'+(items.length>1?' · '+items.length:'')+'</span><span class="alp">'+items[0]+'</span><span class="chev" aria-hidden="true" style="margin-left:0">▸</span></summary><div class="alb">'+items.join('')+'</div></details>';
 }
 
 function spark(vals,mark){
@@ -317,7 +403,8 @@ function tiles(st){
   var nd=st.dp.length,sz=nd<=25?11:6,gc=nd<=25?Math.min(5,nd||1):Math.max(10,Math.ceil(nd/6));
   var sq=st.dp.map(function(v){return '<span style="width:'+sz+'px;height:'+sz+'px;border-radius:2px;background:'+(v>0?G:v<0?RD:'#D4D4D4')+'"></span>';}).join('');
   var s=st.score,meter=RB.map(function(c,i){var f=s==null?0:Math.max(0,Math.min(1,s-i));return '<span style="flex:1;height:'+(14+i*4.6)+'px;border-radius:2px;background:'+(f>=1?c:f>0?'linear-gradient(90deg,'+c+' '+Math.round(f*100)+'%,'+OFF+' '+Math.round(f*100)+'%)':OFF)+'"></span>';}).join('');
-  var wr=st.dec.length?st.dw/st.dec.length*100:0,wf='';   // Dec 6: win rate = decisions (lots of one strike bought within 5 min = one)for(var i=0;i<100;i++)wf+='<span style="width:5px;height:5px;border-radius:50%;background:'+(i<Math.round(wr)?G:'#FECACA')+'"></span>';
+  var wr=st.dec.length?st.dw/st.dec.length*100:0,wf='';   // Dec 6: win rate = decisions (lots of one strike bought within 5 min = one)
+  for(var i=0;i<100;i++)wf+='<span style="width:5px;height:5px;border-radius:50%;background:'+(i<Math.round(wr)?G:'#FECACA')+'"></span>';
   var ratio=st.avgL?st.avgW/-st.avgL:0,hW=st.avgW>=-st.avgL?56:Math.round(56*st.avgW/-st.avgL),hL=st.avgW>=-st.avgL?Math.round(56*-st.avgL/(st.avgW||1)):56;
   var t='<div class="kp s7">';
   t+='<div class="card tile"><div class="col" style="gap:4px;min-width:0"><span class="lb">Green days</span><span class="n big">'+st.green+'<span class="mut" style="font-size:18px"> / '+st.days.length+'</span></span><span class="n sub">'+(st.days.length?Math.round(st.green/st.days.length*100):0)+'% of days green</span></div><div class="pic"><div style="display:grid;grid-template-columns:repeat('+gc+','+sz+'px);gap:'+(sz>6?3:2)+'px" role="img" aria-label="'+st.green+' green days of '+st.days.length+'">'+sq+'</div></div></div>';
@@ -480,9 +567,8 @@ function pref(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e
 function md(s){var d=dt(s);return MN[d.getMonth()]+' '+d.getDate();}
 function span(a,b){var x=dt(a),y=dt(b);if(a===b)return MN[x.getMonth()]+' '+x.getDate();return MN[x.getMonth()]+' '+x.getDate()+'–'+(x.getMonth()!==y.getMonth()?MN[y.getMonth()]+' ':'')+y.getDate();}
 function firstDay(s,e){return D.days.filter(function(d){return d>=s&&d<=e;})[0]||null;}
-function secFold(id,title,teaser,body,defOpen){
-  var o=pref('tp2:fold:'+id,defOpen?'1':'0')==='1';
-  return '<details class="sec" id="sec-'+id+'" data-pref="tp2:fold:'+id+'"'+(o?' open':'')+'><summary><h2>'+title+'</h2><span class="tz">'+teaser+'</span><span class="chev" aria-hidden="true">▸</span></summary><div class="secb">'+body+'</div></details>';
+function secFold(id,title,teaser,body){   // Dec 6: each of these now has its own sub-tab, so the fold is gone — title + one-line summary, then the cards
+  return '<section class="grp" id="sec-'+id+'"><div class="gh"><h2>'+title+'</h2><span class="tz">'+teaser+'</span></div><div class="secb">'+body+'</div></section>';
 }
 function cardH(title,sub,body,extra,id){return '<div class="card col'+(extra?' '+extra:'')+'"'+(id?' id="'+id+'"':'')+' style="gap:12px;min-width:0"><div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px"><span class="lb">'+title+'</span>'+(sub?'<span class="sub">'+sub+'</span>':'')+'</div>'+body+'</div>';}
 function wrm(wr,lab){return '<span class="wrm" role="img" aria-label="'+(wr==null?'no':Math.round(wr)+'%')+' '+(lab||'of decisions won')+'">'+(wr==null?'<span class="sub">—</span>':'<span class="wt"><i style="width:'+Math.round(wr)+'%"></i></span><span class="n">'+Math.round(wr)+'%</span>')+'</span>';}
@@ -647,7 +733,7 @@ function improving(){
   var body='<div class="card col" style="gap:14px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px 12px"><span class="lb">Trend · one point per '+unit+(u==='all'?' (all-time after each week)':u==='day'?' · last 20 days':'')+'</span><div class="lg"><span class="row" style="gap:5px"><span style="width:10px;height:10px;border-radius:50%;background:'+BL+'"></span>'+esc(plabel)+'</span><span>▲/▼ = vs the '+unit+' before · change the unit with DAY / WEEK / MONTH / ALL at the top</span></div></div><div class="tr6">'+charts+'</div>'+table+'</div>'
     +'<section class="g"><div class="card s7 col" style="gap:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px 10px"><span class="lb">Wins · '+esc(plabel)+'</span><span class="sub">'+(noCmp?(u==='all'?'all-time':'no '+unit+' before to compare'):'vs the '+unit+' before')+'</span></div><div class="kt">'+winsT+'</div>'+from+'</div>'
     +'<div class="card s5 col" style="gap:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px 10px"><span class="lb">Money used · '+esc(plabel)+'</span><span class="sub">price paid × 100 × contracts</span></div><div class="kt">'+moneyT+'</div></div></section>'
-    +'<span class="sub">From your trade log ('+D.dec.length+' decisions; lots bought within 5 min on the same day, side and strike count as one). Money used = price paid × 100 × contracts. Can differ from the tiles at the top by a few dollars of fees.</span>';
+    +'<span class="sub">From your trade log ('+D.dec.length+' decisions; lots bought within 5 min on the same day, side and strike count as one). Money used = price paid × 100 × contracts. Can differ from the tiles on OVERVIEW by a few dollars of fees.</span>';
   var tz=esc(plabel)+' · win rate '+(cur.wr==null?'—':cur.wr.toFixed(0)+'%')+' '+(arrows.wr||'')+' · payoff '+(cur.payoff==null?'—':cur.payoff.toFixed(2)+'×')+' '+(arrows.payoff||'')+' · net <b class="n '+cls(cur.net)+'">'+money(cur.net)+'</b>';
   return secFold('improving','Am I improving?',tz,body,true);
 }
@@ -764,7 +850,7 @@ function habitsSection(st,days){
 }
 
 /* ---------- DEEP STATS (decisions in the period unless marked all-time) ---------- */
-function deepStats(st,days){
+function deepStats(st,days,part){
   var L=st.dec,A=(window.PERF&&PERF.alpha)||{},cards=[];
   // strike zone (all-time; needs QQQ price at entry)
   var SZ=A.strike,strike='';
@@ -777,7 +863,7 @@ function deepStats(st,days){
   var B=[['0–2 min',0,2],['2–5 min',2,5],['5–10 min',5,10],['10–15 min',10,15],['15–30 min',15,30],['30+ min',30,1e9],['no loss yet',-1,-1]],bk=B.map(function(){return [];}),byD={};
   L.forEach(function(d){(byD[d.date]=byD[d.date]||[]).push(d);});
   Object.keys(byD).forEach(function(k){var le=null;byD[k].slice().sort(function(a,b){return a.t0-b.t0;}).forEach(function(d){var i;if(le===null||d.t0<le)i=6;else{var m=(d.t0-le)/60;for(i=0;i<6;i++)if(m>=B[i][1]&&m<B[i][2])break;}bk[i].push(d);if(!d.win)le=Math.max(le||0,d.t1);});});
-  var mins=cardH('After a loss · minutes since your last loser closed','',hbars(B.map(function(b,i){var s=agg(bk[i]);return {lab:b[0],pnl:s.pnl,n:s.n,wr:s.wr,shade:i<2?'#FEF2F2':null};}),{lw:'96px'})+hbl('red rows = under 5 minutes after a loss')+'<span class="sub">Same day only. “No loss yet” = no losing decision had closed yet that day (or you were still in it). The re-try / revenge split is in the “Within 15 min of a losing exit” card above.</span>');
+  var mins=cardH('After a loss · minutes since your last loser closed','',hbars(B.map(function(b,i){var s=agg(bk[i]);return {lab:b[0],pnl:s.pnl,n:s.n,wr:s.wr,shade:i<2?'#FEF2F2':null};}),{lw:'96px'})+hbl('red rows = under 5 minutes after a loss')+'<span class="sub">Same day only. “No loss yet” = no losing decision had closed yet that day (or you were still in it). The re-try / revenge split is in the “Within 15 min of a losing exit” card on TRADES.</span>');
   // hold time · winners up, losers down
   var HB=[['<1',0,1],['1–2',1,2],['2–5',2,5],['5–10',5,10],['10–20',10,20],['20–40',20,40],['40+',40,1e9]];
   var cnt=HB.map(function(b){var s=L.filter(function(d){return d.hold>=b[1]&&d.hold<b[2];});return {w:s.filter(function(d){return d.win;}).length,l:s.filter(function(d){return !d.win;}).length,p:s.reduce(function(a,d){return a+d.pnl;},0)};});
@@ -799,7 +885,7 @@ function deepStats(st,days){
   var etot=function(b){return st.tr.filter(function(t){return inE(t,null,b);}).reduce(function(a,t){return a+t.pnl;},0);};
   var edges=cardH('Edges &amp; leaks · calls / puts × hold time','','<div class="tbx" style="border:0"><table class="wt ed"><tr><th></th>'+EB.map(function(b){return '<th style="text-align:center">'+b[0]+'</th>';}).join('')+'</tr>'
     +['call','put'].map(function(s){return '<tr><td style="font-weight:600">'+(s==='call'?'Calls':'Puts')+'</td>'+EB.map(function(b){return cellE(s,b);}).join('')+'</tr>';}).join('')
-    +'<tr><td class="sub">total</td>'+EB.map(function(b){var v=etot(b);return '<td style="text-align:center;font-weight:700;color:'+pc(v)+'">'+money(v)+'</td>';}).join('')+'</tr></table></div><span class="sub">Each cell: net $ and trades (each entry with its own hold, same as the Hold time card) · % = of the decisions with a lot in that cell, how many won. Greener = edge, redder = leak.</span>');
+    +'<tr><td class="sub">total</td>'+EB.map(function(b){var v=etot(b);return '<td style="text-align:center;font-weight:700;color:'+pc(v)+'">'+money(v)+'</td>';}).join('')+'</tr></table></div><span class="sub">Each cell: net $ and trades (each entry with its own hold, same as the Hold time card on TRADES) · % = of the decisions with a lot in that cell, how many won. Greener = edge, redder = leak.</span>');
   // entry time of day, 15-min slots (PT)
   var slot=function(d){var m=Math.floor(d.t0/60)-180-390;return m<0?-1:Math.min(Math.floor(m/15),12);},bs={};L.forEach(function(d){var s=slot(d);(bs[s]=bs[s]||[]).push(d);});
   var slab=function(s){if(s<0)return 'pre 6:30';if(s>=12)return '9:30+';var t=390+s*15;return Math.floor(t/60)+':'+('0'+t%60).slice(-2);};
@@ -824,15 +910,20 @@ function deepStats(st,days){
   var RBk=[['$0 to $50',0,50],['$50 to $100',50,100],['$100 to $200',100,200],['$200 to $500',200,500],['$500+',500,1e9]],rb=RBk.map(function(b){var s=st.tr.filter(function(t){return t.pnl>b[1]&&t.pnl<=b[2];});return {b:b[0],n:s.length,p:s.reduce(function(a,t){return a+t.pnl;},0)};});
   var big=rb.filter(function(x){return x.p>0;}).sort(function(a,b){return b.p-a.p;})[0],conc='';
   if(big){var without=st.net-big.p,cm=Math.max(Math.abs(st.net),Math.abs(without),big.p)||1,bar=function(lab,v){return '<div style="display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) 72px;gap:8px;align-items:center;font-size:13px"><span>'+lab+'</span><div class="row" style="height:14px"><div class="row" style="flex:1;justify-content:flex-end;height:14px;border-right:1px solid #D4D4D4"><div style="width:'+dv(v,cm).neg+'%;height:14px;background:'+RD+';border-radius:3px 0 0 3px"></div></div><div class="row" style="flex:1;height:14px"><div style="width:'+dv(v,cm).pos+'%;height:14px;background:'+G+';border-radius:0 3px 3px 0"></div></div></div><b class="n" style="text-align:right;color:'+pc(v)+'">'+money(v)+'</b></div>';};
-    conc=cardH('P&amp;L concentration','','<span style="font-size:15px;line-height:22px">Edge lives in the fat tail — <b class="pos">'+big.n+' trade'+(big.n===1?'':'s')+' ('+big.b+') = '+money(big.p)+'</b>. Strip '+(big.n===1?'it':'them')+' and net is <b class="'+cls(without)+'">'+money(without)+'</b>.</span>'+bar('Net, '+rangeWord(),st.net)+bar('Those '+big.n,big.p)+bar('Without them',without)+'<span class="sub">Per trade (entry), same buckets as “The shape of your trades”.</span>');}
+    conc=cardH('P&amp;L concentration','','<span style="font-size:15px;line-height:22px">Edge lives in the fat tail — <b class="pos">'+big.n+' trade'+(big.n===1?'':'s')+' ('+big.b+') = '+money(big.p)+'</b>. Strip '+(big.n===1?'it':'them')+' and net is <b class="'+cls(without)+'">'+money(without)+'</b>.</span>'+bar('Net, '+rangeWord(),st.net)+bar('Those '+big.n,big.p)+bar('Without them',without)+'<span class="sub">Per trade (entry), same buckets as “The shape of your trades” on TRADES.</span>');}
   // timing facts (all-time)
   var Ho=A.hold||{},timing=T.n||Ho.median!=null?cardH('Timing '+ALLT,'',
     '<div class="kt" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">'+(Ho.median!=null?'<div class="kti"><span class="lb">Median hold</span><span class="v n">'+Ho.median+'m</span><span class="dl mut">winners '+Ho.median_win+'m · losers '+Ho.median_loss+'m</span></div>':'')
     +(T.close?'<div class="kti"><span class="lb">Close strikes drifted $1+ out</span><span class="v n neg">'+T.drifted+' <span class="mut" style="font-size:14px">of '+T.close+'</span></span><div style="height:6px;border-radius:3px;background:#E5E5E5"><div style="height:6px;border-radius:3px;width:'+(T.drifted/T.close*100).toFixed(0)+'%;background:'+RD+'"></div></div><span class="dl mut">of your close-to-the-money strikes drifted $1+ out of the money (first-10-min check)</span></div>':'')+'</div><span class="sub">From PERF.alpha (needs QQQ candles), not filtered by the range.</span>'):'';
-  var body='<div class="g2">'+strike+mins+'</div><div class="g2">'+holdC+edges+'</div><div class="g2">'+tod+'<div class="col" style="gap:16px;min-width:0">'+prem+expired+'</div></div><div class="g2">'+nth+per+'</div><div class="g3">'+dow+side+size+'</div><div class="g2">'+conc+timing+'</div>'
-    +'<span class="sub">'+L.length+' decisions '+(S.range==='all'?'in all':'in this '+S.range)+' (lots of the same strike bought within 5 min count as one). Times converted from the broker’s ET to PT. Cards marked all-time ignore the range.</span>';
-  var tz=L.length+' decisions · strike zone, minutes after a loss, hold, edges &amp; leaks, time of day, premium, expired, trade #, day of week, calls/puts, size, concentration';
-  return secFold('deep','Deep stats',tz,body,false);
+  // Dec 6: Deep stats is split over two sub-tabs so neither is an endless scroll — ENTRIES (what and when you bought) and EXITS & RISK (holding, after a loss, where the money sits)
+  var foot='<span class="sub">'+L.length+' decisions '+(S.range==='all'?'in all':'in this '+S.range)+' (lots of the same strike bought within 5 min count as one). Times converted from the broker’s ET to PT. Cards marked all-time ignore the range.</span>';
+  if(part==='exits'){
+    var bodyX='<div class="g2">'+mins+holdC+'</div><div class="g2">'+edges+expired+'</div><div class="g2">'+conc+timing+'</div>'+foot;
+    return secFold('exits','Deep stats · exits &amp; risk',L.length+' decisions · minutes after a loss, hold time, edges &amp; leaks (calls / puts × hold), expired worthless, P&amp;L concentration, timing',bodyX);
+  }
+  var body='<div class="g2">'+strike+tod+'</div><div class="g2">'+prem+nth+'</div><div class="g2">'+per+dow+'</div><div class="g2">'+side+size+'</div>'+foot;
+  var tz=L.length+' decisions · strike zone, entry time of day, premium paid, trade # of the day, decisions per day, day of week, calls vs puts, size';
+  return secFold('entries','Deep stats · entries',tz,body);
 }
 /* ---------- day notes: his words in full, quotes set apart (same reading as journal2.html) ---------- */
 function summaryHtml(t){
@@ -860,18 +951,25 @@ function fixHtml(t){
 function bind(){
   var app=document.getElementById('app');
   app.onclick=function(e){
+    var j=e.target.closest('[data-sub]');   // "this day's trades … are on OVERVIEW"
+    if(j){setSub(j.dataset.sub,false);if(j.dataset.dayjump)toDay();else toTop();return;}
     var x=e.target.closest('[data-eq],[data-mr],[data-week]');
     if(x){var y=window.scrollY;
       if(x.dataset.eq){try{localStorage.setItem('tp2:eq',x.dataset.eq);}catch(er){}render();window.scrollTo(0,y);return;}
       if(x.dataset.mr){var mk=x.dataset.mr;if(S.range==='month'){S.anchor=D.days.filter(function(d){return d.slice(0,7)===mk;})[0]||S.anchor;save();}else{try{localStorage.setItem('tp2:mrMonth',mk+'|'+(D.months[0]?D.months[0].month:''));}catch(er){}}render();window.scrollTo(0,y);return;}
-      if(x.dataset.week){S.range='week';S.anchor=x.dataset.week;save();render();window.scrollTo({top:0,behavior:'smooth'});return;}
+      // a tapped week opens that week on OVERVIEW (its calendar strip)
+      if(x.dataset.week){S.range='week';S.anchor=x.dataset.week;save();setSub('overview',false);window.scrollTo({top:0,behavior:'smooth'});return;}
     }
     var b=e.target.closest('[data-range],[data-step],[data-day],[data-month]');if(!b)return;
     if(b.dataset.range){S.range=b.dataset.range;}
     else if(b.dataset.step){step(+b.dataset.step);return;}
     else if(b.dataset.day){S.range='day';S.anchor=b.dataset.day;}
     else if(b.dataset.month){S.range='month';var k=b.dataset.month.slice(0,7);S.anchor=D.days.filter(function(d){return d.slice(0,7)===k;})[0]||S.anchor;}
-    save();render();if(b.dataset.day||b.closest('.sec,#money'))window.scrollTo({top:0,behavior:'smooth'});
+    save();
+    // Dec 6: a tapped day (calendar, dot timeline, hard day, money bar) always opens on OVERVIEW at its day detail — trades, rules, notes
+    if(b.dataset.day){if(SUB!=='overview')setSub('overview',false);else render();toDay();return;}
+    if(b.dataset.month&&b.closest('#money')){setSub('overview',false);window.scrollTo({top:0,behavior:'smooth'});return;}
+    render();
   };
 }
 // fold open/closed is remembered on this device (one listener for every <details data-pref>)
