@@ -28,16 +28,31 @@ button,input,textarea{font:inherit}
 .btn[aria-pressed=true]{color:#FAFAFA;background:#0A0A0A;border-color:#0A0A0A}
 .btn.pri{color:#FAFAFA;background:#0A0A0A;border-color:#0A0A0A}
 .btn.dng{color:var(--r2);border-color:#FCA5A5;background:#FEE2E2}
-.btn:focus-visible,summary:focus-visible,.bar:focus-visible,.jn a:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+.btn:focus-visible,summary:focus-visible,.bar:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
 .chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:5px;line-height:18px}
 .chip.r{background:#FEE2E2;color:var(--r2);border:1px solid #FCA5A5}
 .chip.gr{background:#DCFCE7;color:var(--g);border:1px solid #BBF7D0}
 .chip.y{background:#FFFBEB;color:var(--amb);border:1px solid #FDE68A}
 .chip.o{background:#F4F4F5;color:var(--mut);border:1px solid var(--line2)}
-/* jump nav */
-.jn{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
-.jn::-webkit-scrollbar{display:none}
-.jn a{flex:0 0 auto;text-decoration:none;font:600 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding:0 12px;min-height:44px;display:flex;align-items:center;border-radius:8px;color:var(--gold);background:#F4F4F5;border:1px solid var(--line2)}
+/* Dec 7: sub-tab row instead of the jump links (same as performance.html: sticky, scrolls sideways on a phone, never wraps) */
+.hdw{padding-bottom:0}
+.stw{position:sticky;top:0;z-index:30;background:rgba(250,250,250,.97);border-bottom:1px solid var(--line);margin-top:12px}
+.st{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:1360px;margin:0 auto;padding:8px clamp(14px,3vw,32px)}
+.st::-webkit-scrollbar{display:none}
+.st.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.st.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+.st.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+.st button{all:unset;box-sizing:border-box;flex:0 0 auto;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:600 12px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;padding:0 14px;border-radius:8px;color:var(--gold);background:var(--card);border:1px solid var(--line)}
+.st button:hover{border-color:var(--line2)}
+.st button[aria-selected=true]{color:#FFFFFF;background:#0A0A0A;border-color:#0A0A0A}
+.st button:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+.stx{font-weight:500;opacity:.8}
+.stx:empty{display:none}
+#app{padding-top:16px}
+.pan{display:flex;flex-direction:column;gap:16px;min-width:0}
+.pan:focus{outline:none}
+/* BEFORE YOU TRADE: phone order light → exit rule → budget; on a computer light + budget side by side (same height), exit rule full width under them */
+@media (min-width:1101px){.bt-exit{grid-row:2;grid-column:1/-1}}
 /* folds */
 details>summary{list-style:none;cursor:pointer}
 details>summary::-webkit-details-marker{display:none}
@@ -89,7 +104,7 @@ table.wt tr.sub td{background:#FAFAFA;white-space:normal}
 .bar .bp{width:8px;height:8px;border-radius:2px}
 .goal{position:absolute;left:0;right:0;border-top:1px dashed #15803D;pointer-events:none}
 /* day cards */
-.dcard{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0;container-type:inline-size;scroll-margin-top:12px}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0;container-type:inline-size;scroll-margin-top:72px}
 .dcard+.dcard{margin-top:10px}
 .dcard>summary{display:grid;grid-template-columns:56px minmax(0,1fr) auto 18px;gap:4px 12px;align-items:center;padding:14px 16px;min-height:64px}
 .dsc{font-size:26px;line-height:28px;font-weight:800;text-align:center}
@@ -133,13 +148,19 @@ table.wt tr.sub td{background:#FAFAFA;white-space:normal}
 <script src="readable.js"></script>
 </head>
 <body>
+<div class="wrap hdw">
+  <header class="col" style="gap:4px"><span class="lb" id="hdr-sync">3v3 · QQQ 0DTE · journal</span><h1 style="margin:0;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.02em">Journal</h1></header>
+</div>
+<!-- Dec 7: sub-tabs replace the long scroll (same pill row as performance.html; remembered in j2:sub; #sub=notebook deep links; #day-2026-12-04 opens DAILY LOG at that day) -->
+<div id="sttop" aria-hidden="true"></div>
+<div class="stw"><nav class="st" id="st" role="tablist" aria-label="Journal sections">
+<button role="tab" id="t-before" aria-controls="p-before" data-sub="before" title="The light, the exit rule and the loss budget">BEFORE YOU TRADE</button>
+<button role="tab" id="t-week" aria-controls="p-week" data-sub="week" title="This week vs last week, every week, rule by rule">WEEK BY WEEK</button>
+<button role="tab" id="t-days" aria-controls="p-days" data-sub="days" title="Score per day and every day card, newest open">DAILY LOG<span class="stx"></span></button>
+<button role="tab" id="t-hard" aria-controls="p-hard" data-sub="hard" title="The days that cost the most, and the rules they paid for">HARD DAYS<span class="stx"></span></button>
+<button role="tab" id="t-notebook" aria-controls="p-notebook" data-sub="notebook" title="Your notes, 1–5 ratings, observations and past entries (only on this device)">NOTEBOOK</button>
+</nav></div>
 <div class="wrap" id="app">
-  <header class="col" style="gap:12px">
-    <div class="col" style="gap:4px"><span class="lb" id="hdr-sync">3v3 · QQQ 0DTE · journal</span><h1 style="margin:0;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.02em">Journal</h1></div>
-    <nav class="jn" aria-label="Jump to a section">
-      <a href="#today">Before you trade</a><a href="#budget">Loss budget</a><a href="#week">This week</a><a href="#weeks">All weeks</a><a href="#days">Day by day</a><a href="#hard">Hard days</a><a href="#notebook">Notebook</a>
-    </nav>
-  </header>
   <div id="errs" class="col" style="gap:8px"></div>
   <div id="log"><div class="card mut">Loading your journal…</div></div>
 </div>
@@ -191,7 +212,7 @@ Promise.all([
   get('journal_notes.json').catch(function(e){return {__err:e};})
 ]).then(function(r){
   var bad=[];
-  if(r[0].__err||!r[0].entries||!r[0].entries.length){errBox('<b>Could not load journal_log.json</b> ('+esc(r[0].__err?r[0].__err.message:'no days in the file')+'). The banners, weeks and day cards need it. Your Trading Notebook below still works.');}
+  if(r[0].__err||!r[0].entries||!r[0].entries.length){errBox('<b>Could not load journal_log.json</b> ('+esc(r[0].__err?r[0].__err.message:'no days in the file')+'). The banners, weeks and day cards need it. Your Trading Notebook (NOTEBOOK tab) still works.');}
   else J=r[0];
   if(r[1].__err)bad.push('hard_days.json — hard days show without their story');else HD=r[1];
   if(r[2].__err)bad.push('you_agent.json — no YOU AGENT boxes');else YA=r[2];
@@ -225,26 +246,66 @@ function buildDecisions(){
 function wl(e){var x=DEC[e.date];return x?{n:x.n,w:x.w,l:x.l,unit:'decisions'}:{n:e.trades,w:e.wins,l:e.losses,unit:'entries'};}
 
 /* ======================= render ======================= */
+/* Dec 7: SUB-TABS instead of one long scroll. Grouped the way his old notebook.html was (Week by week → Daily Log with the
+   LIGHT / EXIT RULE / HARD DAYS → Trading Notebook + Past entries). Every tab is built once and only shown or hidden, so the
+   notebook is never re-drawn while he types. Selected tab saved in j2:sub; #sub=notebook links to one; #day-YYYY-MM-DD opens a day. */
+var SUBS=['before','week','days','hard','notebook'];
+var SUBA={today:'before',light:'before',exit:'before',budget:'before',weeks:'week',thisweek:'week',rules:'week',day:'days',log:'days',daily:'days',strip:'days',older:'days',notes:'notebook',nb:'notebook',past:'notebook'};   // aliases, incl. the old jump-link anchors
+function subOk(v){v=SUBA[v]||v;return SUBS.indexOf(v)>=0?v:null;}
+function hashSub(){var h=location.hash||'',m=/(?:^|[#&])sub=([a-z]+)/.exec(h);if(m)return subOk(m[1]);if(/^#day-\d{4}-\d\d-\d\d$/.test(h))return 'days';m=/^#([a-z]+)$/.exec(h);return m?subOk(m[1]):null;}
+var SUB=hashSub()||subOk(pref('j2:sub','before'))||'before',stripDone=false;
+function panel(id,inner){return '<section class="pan" role="tabpanel" id="p-'+id+'" aria-labelledby="t-'+id+'" tabindex="-1"'+(id===SUB?'':' hidden')+'>'+inner+'</section>';}
+function needLog(){return '<div class="card col" style="gap:8px;align-items:flex-start"><span class="sub">This tab needs journal_log.json, which did not load (see the red box above).</span><button type="button" class="btn" data-sub-go="notebook">Your notebook still works · NOTEBOOK ›</button></div>';}
 function render(){
   var h='';
   if(J){
-    h+='<section class="g" id="today" style="scroll-margin-top:12px">'+lightCard()+exitCard()+'</section>';
-    h+='<section class="g">'+budgetCard()+weekCard()+'</section>';
-    h+='<section class="g">'+weeksCard()+'</section>';
-    h+='<section class="g">'+stripCard()+'</section>';
+    h+=panel('before','<section class="g" id="today">'+lightCard()+exitCard()+budgetCard()+'</section>');
+    h+=panel('week','<section class="g">'+weekCard()+weeksCard()+'</section>');
+    h+=panel('days','<section class="g">'+stripCard()+'</section>'+daysBlock());
+    h+=panel('hard',hardBlock());
     var last=J.entries[0].date;document.getElementById('hdr-sync').textContent='3v3 · QQQ 0DTE · journal · logged through '+md(last);
+  }else{
+    h+=panel('before',needLog())+panel('week',needLog())+panel('days',needLog())+panel('hard',needLog());
   }
-  h+='<section class="g"><div class="s8 col" style="gap:16px;min-width:0">'+(J?daysBlock()+hardBlock():'')+'</div><div class="s4 col" style="gap:16px;min-width:0" id="notebook-col">'+notebookHtml()+'</div></section>';
+  h+=panel('notebook','<section class="g">'+notebookHtml()+'</section>');
   document.getElementById('log').innerHTML=h;
   renderPast();renderLegacy();
   bind();
-  var sb=document.querySelector('.sbx');if(sb)sb.scrollLeft=sb.scrollWidth;
-  if(location.hash&&/^#day-/.test(location.hash))openDay(location.hash.slice(5),false);
+  paintSub();
+  if(location.hash&&/^#day-/.test(location.hash)){PEND=location.hash.slice(5);openDay(PEND,false);
+    ['wheel','touchstart','keydown','mousedown'].forEach(function(t){window.addEventListener(t,function(){PEND=null;},{once:true,passive:true});});}   // he moved: don't jump back
 }
+var PEND=null;   // Dec 7: a #day- link jumps again once the lights (history.js) have filled in above it, so the day stays at the top
+function paintSub(){
+  var nav=document.getElementById('st');if(!nav)return;
+  var hx=document.querySelector('#t-hard .stx');if(hx)hx.textContent=J?'· '+hardList().length:'';
+  var dx=document.querySelector('#t-days .stx');if(dx)dx.textContent=J?'· '+J.entries.length:'';
+  nav.querySelectorAll('[data-sub]').forEach(function(b){var on=b.dataset.sub===SUB;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
+    if(on&&(nav.scrollLeft>b.offsetLeft-40||nav.scrollLeft+nav.clientWidth<b.offsetLeft+b.offsetWidth+40))nav.scrollLeft=Math.max(0,b.offsetLeft-40);});   // 40: clear of the fade at the edge
+  SUBS.forEach(function(s){var p=document.getElementById('p-'+s);if(p)p.hidden=s!==SUB;});
+  if(SUB==='days'&&!stripDone){var sb=document.querySelector('#p-days .sbx');if(sb&&sb.clientWidth){sb.scrollLeft=sb.scrollWidth;stripDone=true;}}   // newest bars in view (only once it is visible)
+  edges();
+}
+function edges(){var nav=document.getElementById('st');if(!nav)return;nav.classList.toggle('fl',nav.scrollLeft>4);nav.classList.toggle('fr',nav.scrollLeft+nav.clientWidth<nav.scrollWidth-4);}
+function toTop(){var m=document.getElementById('sttop');if(m&&m.getBoundingClientRect().top<0)m.scrollIntoView();}   // like performance.html: a new tab starts at its top
+function setSub(v,scroll,keepHash){
+  v=subOk(v)||'before';SUB=v;
+  try{localStorage.setItem('j2:sub',v);}catch(e){}
+  if(!keepHash){try{history.replaceState(null,'','#sub='+v);}catch(e){}}
+  paintSub();if(scroll)toTop();
+}
+(function(){
+  var nav=document.getElementById('st');if(!nav)return;
+  nav.addEventListener('click',function(e){var b=e.target.closest('[data-sub]');if(!b)return;if(b.dataset.sub===SUB){toTop();return;}setSub(b.dataset.sub,true);});
+  nav.addEventListener('keydown',function(e){if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;var i=SUBS.indexOf(SUB)+(e.key==='ArrowRight'?1:-1);if(i<0||i>=SUBS.length)return;e.preventDefault();setSub(SUBS[i],true);var b=nav.querySelector('[data-sub="'+SUB+'"]');if(b)b.focus();});
+  nav.addEventListener('scroll',edges,{passive:true});window.addEventListener('resize',edges);
+  window.addEventListener('hashchange',function(){var h=location.hash||'';if(/^#day-\d{4}-\d\d-\d\d$/.test(h)){openDay(h.slice(5));return;}var s=hashSub();if(s&&s!==SUB)setSub(s,true,true);});
+  paintSub();   // pills right from the start, before the files load
+})();
 
 /* ---------- LIGHT banner ---------- */
 function lightCard(){
-  return '<div class="card s5 col ban" id="light" style="gap:12px;border-left-color:var(--line2)"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">The light · realized − implied</span><span class="chip y">testing, not proven</span></div><div id="light-body"><span class="sub">Reading the light from history.js (6 MB)…</span></div></div>';
+  return '<div class="card s6 col ban" id="light" style="gap:12px;border-left-color:var(--line2)"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">The light · realized − implied</span><span class="chip y">testing, not proven</span></div><div id="light-body"><span class="sub">Reading the light from history.js (6 MB)…</span></div></div>';
 }
 function lightBody(){
   if(HIST==='loading')return '<span class="sub">Reading the light from history.js (6 MB)…</span>';
@@ -274,6 +335,7 @@ function fillLights(){
     var sb=spreadBefore(d,false),L=sb&&lightOf(sb.v);
     el.innerHTML=L?'<span style="color:'+L[5]+';font-weight:700">'+L[2]+' LIGHT '+L[3]+'</span> <span class="sub">evening before '+(sb.v>0?'+':sb.v<0?'−':'')+Math.abs(sb.v).toFixed(1)+' · '+esc(L[4])+'</span>':'';
   });
+  if(PEND&&SUB==='days'){var pe=document.getElementById('day-'+PEND);if(pe)pe.scrollIntoView({block:'start'});}PEND=null;
 }
 
 /* ---------- EXIT RULE banner ---------- */
@@ -283,11 +345,11 @@ function ruleLines(t){
 }
 function exitCard(){
   var x=J.exit_rule;
-  if(!x)return '<div class="card s7"><span class="lb">Exit rule</span><div class="sub" style="margin-top:8px">No exit rule in journal_log.json.</div></div>';
+  if(!x)return '<div class="card s12 bt-exit" id="exit"><span class="lb">Exit rule</span><div class="sub" style="margin-top:8px">No exit rule in journal_log.json.</div></div>';
   var lines=ruleLines(x.text),head='',body=lines;
   var m=/^(TESTING, NOT PROVEN)\s*(\(.*)$/.exec(lines[0]||'');
   if(m){head='<div class="warn"><b>TESTING, NOT PROVEN</b> '+esc(m[2])+'</div>';body=lines.slice(1);}
-  return '<div class="card s7 col ban" style="gap:12px;border-left-color:'+AMB+'"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb" style="color:'+AMB+'">Exit rule</span><span class="sub">since '+esc(day(x.since))+'</span></div>'+head
+  return '<div class="card s12 col ban bt-exit" id="exit" style="gap:12px;border-left-color:'+AMB+'"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb" style="color:'+AMB+'">Exit rule</span><span class="sub">since '+esc(day(x.since))+'</span></div>'+head
     +'<ul class="steps">'+body.map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul></div>';
 }
 
@@ -312,7 +374,7 @@ function budgetBlocks(){
 }
 function budgetCard(){
   var B=budgetBlocks();
-  if(!B.length)return '<div class="card s5" id="budget"><span class="lb">Loss budget</span><div class="sub">Starts Mon Nov 2 2026.</div></div>';
+  if(!B.length)return '<div class="card s6" id="budget"><span class="lb">Loss budget</span><div class="sub">Starts Mon Nov 2 2026.</div></div>';
   var c=B[B.length-1],sc=Math.max(c.avail,c.used,150),P=function(v){return Math.max(0,Math.min(100,v/sc*100));};
   var bricks='';for(var k=0;k*150<c.avail;k++){var w=Math.min(150,c.avail-k*150);bricks+='<span style="width:'+P(w)+'%;border-right:2px solid var(--card);background:'+(k===Math.floor(c.avail/150-1e-9)?'#86EFAC':'#BBF7D0')+'"></span>';}
   var usedW=P(Math.min(c.used,c.avail)),over=c.used>c.avail;
@@ -323,7 +385,7 @@ function budgetCard(){
     return '<div class="row" style="gap:10px;padding:7px 0;border-bottom:1px solid #EDEDED;flex-wrap:wrap'+(cur?';font-weight:600':'')+'"><span class="n" style="min-width:108px">'+span(b.s,b.e)+'</span>'
       +'<span class="n" style="min-width:60px;color:'+pc(b.net)+'">'+money(b.net)+'</span>'
       +'<span class="sub" style="flex:1;min-width:150px">'+(cur&&!b.done?'so far · '+b.tdays+' of 10 days · ':'')+(b.used?'used '+dollars(b.used)+' of '+dollars(b.avail):'+$150 → ')+(b.done?' kept '+dollars(Math.max(0,b.left)):b.used?'':' '+dollars(b.avail)+' available')+(b.left<0?' · <span class="neg">over by '+dollars(-b.left)+'</span>':'')+'</span></div>';}).join('');
-  return '<div class="card s5 col" id="budget" style="gap:12px;scroll-margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">Loss budget · $150 per 2 weeks</span><span class="chip o">stacks</span></div>'
+  return '<div class="card s6 col" id="budget" style="gap:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">Loss budget · $150 per 2 weeks</span><span class="chip o">stacks</span></div>'
     +'<div class="row" style="gap:8px 14px;flex-wrap:wrap;align-items:baseline"><span class="n" style="font-size:44px;line-height:46px;font-weight:800;letter-spacing:-.02em;color:'+(c.left>0?G:R2)+'">'+(c.left<0?'−':'')+dollars(c.left)+'</span><span style="font-size:15px;font-weight:600">'+(c.left>=0?'left':'over')+'</span><span class="sub">of '+dollars(c.avail)+' available · '+span(c.s,c.e)+'</span></div>'
     +'<div class="col" style="gap:4px">'+bar+'<div class="n" style="position:relative;height:16px;font-size:11px;color:var(--mut)">'+ticks+'</div></div>'
     +'<div class="row" style="gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)"><span class="row" style="gap:5px"><span style="width:12px;height:10px;border-radius:2px;background:#BBF7D0"></span>$150 per block</span><span class="row" style="gap:5px"><span style="width:12px;height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,'+RD+' 0 3px,#FCA5A5 3px 6px)"></span>lost this block '+(over?'(over the budget)':'')+'</span></div>'
@@ -338,7 +400,7 @@ function delta(val,prev,fmt,goodUp,note){
   return '<span class="d" style="font-variant-numeric:tabular-nums;color:'+(better?G:R2)+'">'+(d>0?'▲ ':'▼ ')+fmt(Math.abs(d),true)+' vs last week'+(note?' <span class="mut">· '+note+'</span>':'')+'</span>';
 }
 function weekCard(){
-  var W=J.weeks||[];if(!W.length)return '<div class="card s7" id="week"><span class="lb">This week</span><div class="sub">No weeks in journal_log.json.</div></div>';
+  var W=J.weeks||[];if(!W.length)return '<div class="card s12" id="week"><span class="lb">This week</span><div class="sub">No weeks in journal_log.json.</div></div>';
   var a=W[0],b=W[1]||null,tpd=function(w){return w.days?w.trades/w.days:0;},kp=function(w){return w.of?Math.round(100*w.kept/w.of):0;};
   var mon=function(v,abs){return abs?dollars(v):money(v);};
   var t=tpd(a),tc=t<=8?G:t<=11?AMB:R2,k=kp(a);
@@ -356,7 +418,7 @@ function weekCard(){
   var sized='';
   if(a.sized){var s=a.sized,o=a.single||{n:0,pnl:0,wins:0},pr=function(lab,x){var w=x.n?Math.round(100*x.wins/x.n):0;return '<div class="col" style="gap:3px;padding:8px 10px;background:var(--card2);border:1px solid var(--line);border-radius:8px;min-width:0"><span class="sub">'+lab+'</span><span class="n" style="font-weight:700;color:'+pc(x.pnl)+'">'+(x.n?money(x.pnl):'none')+'</span><span class="n sub">'+x.n+' entr'+(x.n===1?'y':'ies')+' · '+w+'% won</span><div style="height:5px;border-radius:3px;background:#F4F4F5"><div style="height:5px;border-radius:3px;width:'+w+'%;background:'+G+'"></div></div></div>';};
     sized='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+pr('Sized up · 2+ contracts',s)+pr('1 contract',o)+'</div>';}
-  return '<div class="card s7 col" id="week" style="gap:14px;scroll-margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><span class="lb">This week · '+wkLab(a.week)+'</span><span class="sub">'+(a.days<5?a.days+' of 5 days so far':'all 5 days')+' · '+a.green+' green</span></div>'
+  return '<div class="card s12 col" id="week" style="gap:14px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><span class="lb">This week · '+wkLab(a.week)+'</span><span class="sub">'+(a.days<5?a.days+' of 5 days so far':'all 5 days')+' · '+a.green+' green</span></div>'
     +'<div class="chips">'+chips+'</div>'
     +'<div class="tw">'
     +'<span class="k" style="color:'+(never.length?R2:G)+'">'+(never.length?'Never kept':'Every rule')+'</span><div>'+(never.length?chipList(never,'r'):'<span class="pos">kept at least once this week.</span>')+'</div>'
@@ -396,14 +458,14 @@ function weeksCard(){
       +'<td><span style="color:'+pc(w.best2)+'">'+money(w.best2)+'</span> / <span style="color:'+pc(w.rest)+'">'+money(w.rest)+'</span></td>'
       +'<td style="color:'+pc(w.first20)+'">'+money(w.first20)+'</td><td style="color:'+pc(w.after8)+'">'+money(w.after8)+'</td><td style="color:'+pc(w.worst_low)+'">'+money(w.worst_low)+'</td></tr>'+sub;
   }).join('');
-  var legend='<div class="legend"><span><b>WEEK</b> tap it (or the bars) to list that week’s days</span><span><b>MON–FRI</b> each day’s P&amp;L, up = green</span><span><b>TRADES/DAY</b> goal: 8 or fewer (green ≤ 8 · amber ≤ 11 · red above)</span><span><b>WIN %</b> by '+unit+(TL?' — lots of the same side + strike bought within 5 min count once':'')+'</span><span><b>SIZED UP</b> entries with 2+ contracts: count · P&amp;L · % won</span><span><b>BEST 2 / REST</b> your two biggest winners vs every other trade</span><span><b>FIRST 20 MIN</b> entries 6:30–6:49 PT</span><span><b>TRADES #9+</b> P&amp;L of every trade after your 8th each day</span><span><b>LOW POINT</b> deepest the day went red</span></div>';
+  var legend='<div class="legend"><span><b>WEEK</b> tap it (or the bars) to list that week’s days · tap a day to open it in DAILY LOG</span><span><b>MON–FRI</b> each day’s P&amp;L, up = green</span><span><b>TRADES/DAY</b> goal: 8 or fewer (green ≤ 8 · amber ≤ 11 · red above)</span><span><b>WIN %</b> by '+unit+(TL?' — lots of the same side + strike bought within 5 min count once':'')+'</span><span><b>SIZED UP</b> entries with 2+ contracts: count · P&amp;L · % won</span><span><b>BEST 2 / REST</b> your two biggest winners vs every other trade</span><span><b>FIRST 20 MIN</b> entries 6:30–6:49 PT</span><span><b>TRADES #9+</b> P&amp;L of every trade after your 8th each day</span><span><b>LOW POINT</b> deepest the day went red</span></div>';
   var rules=[];W.forEach(function(w){Object.keys(w.rules||{}).forEach(function(r){if(rules.indexOf(r)<0)rules.push(r);});});
   var grid='<div class="tbx"><table class="wt"><tr><th>RULE</th>'+W.map(function(w){return '<th style="text-align:center">'+wkLab(w.week).toUpperCase()+'</th>';}).join('')+'</tr>'
     +rules.map(function(r){return '<tr><td>'+esc(shortRule(r))+'</td>'+W.map(function(w){var x=w.rules&&w.rules[r];if(!x||!x[1])return '<td style="text-align:center" class="mut">–</td>';var f=x[0]/x[1],c=f>=.8?G:f>=.4?AMB:R2;return '<td style="text-align:center"><span class="cellt" style="background:'+c+'22;color:'+c+';min-width:46px;text-align:center">'+x[0]+'/'+x[1]+'</span></td>';}).join('')+'</tr>';}).join('')
     +'</table></div><div class="sub" style="margin-top:6px">days kept / days checked · mint 80%+ · amber 40%+ · red below</div>';
-  var wo=pref('j2:weeksOpen','1')==='1',ro=pref('j2:rulesOpen','0')==='1';
-  return '<div class="card s12 col" id="weeks" style="gap:10px;scroll-margin-top:12px">'
-    +'<details class="fold" data-pref="j2:weeksOpen"'+(wo?' open':'')+'><summary><span class="lb">Week by week · '+W.length+' weeks</span><span class="sub hph">current week highlighted</span><span class="chev" aria-hidden="true">▸</span></summary><div class="col" style="gap:10px;padding-top:6px"><div class="tbx"><table class="wt">'+th+rows+'</table></div>'+legend+'</div></details>'
+  var ro=pref('j2:rulesOpen','0')==='1';   /* Dec 7: the "Week by week" fold is gone — on its own tab the table is the main thing (j2:weeksOpen no longer read) */
+  return '<div class="card s12 col" id="weeks" style="gap:10px">'
+    +'<div class="row" style="gap:4px 10px;flex-wrap:wrap;align-items:baseline;min-height:28px"><span class="lb">Week by week · '+W.length+' weeks</span><span class="sub">current week highlighted</span></div><div class="col" style="gap:10px"><div class="tbx"><table class="wt">'+th+rows+'</table></div>'+legend+'</div>'
     +'<details class="fold" data-pref="j2:rulesOpen"'+(ro?' open':'')+' style="border-top:1px solid var(--line)"><summary><span class="lb">Rule by rule, week by week</span><span class="chev" aria-hidden="true">▸</span></summary><div style="padding-top:6px">'+grid+'</div></details></div>';
 }
 function pref(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
@@ -506,10 +568,10 @@ function daysBlock(){
 }
 
 /* ---------- HARD DAYS in full ---------- */
+function hardList(){var X=(HD&&HD.days)||{},th=hardMin();return J.entries.filter(function(e){return e.pnl<=th||X[e.date];}).sort(function(a,b){return a.pnl-b.pnl;});}
 function hardBlock(){
   var X=(HD&&HD.days)||{},th=hardMin();
-  var list=J.entries.filter(function(e){return e.pnl<=th||X[e.date];}).sort(function(a,b){return a.pnl-b.pnl;});
-  var open=pref('nb:hardOpen','1')!=='0';
+  var list=hardList();
   var items=list.map(function(e){var x=X[e.date]||{},w=wl(e);
     return '<article class="hd"><div class="row" style="gap:6px 14px;flex-wrap:wrap;align-items:baseline"><span class="n" style="font-size:32px;line-height:36px;font-weight:800;color:'+R2+'">'+money(e.pnl)+'</span><span style="font-weight:800;font-size:17px;color:var(--gold)">'+esc(x.title||'Hard day')+'</span><span class="sub">'+esc(day(e.date))+'</span></div>'
       +'<div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip o">score <b style="color:'+scol(e.score)+'">'+(e.score==null?'–':e.score.toFixed(1))+'</b></span><span class="chip o">'+e.trades+' trades</span><span class="chip o">'+(w.unit==='decisions'?w.n+' decisions · ':'')+w.w+' won</span></div>'
@@ -517,8 +579,9 @@ function hardBlock(){
       +(x.words?'<div class="col" style="gap:2px"><span class="lb">In your words</span><blockquote class="q" style="border-left-color:'+R2+'">“'+esc(x.words)+'”</blockquote></div>':'')
       +(x.rules&&x.rules.length?'<div class="col" style="gap:6px"><span class="lb">Rules from this day · '+x.rules.length+'</span><ol>'+x.rules.map(function(r){return '<li>'+esc(r)+'</li>';}).join('')+'</ol></div>':'')
       +'<details class="fold"><summary><span style="font-size:13px;font-weight:600;color:var(--gold)">The full day log</span><span class="chev" aria-hidden="true">▸</span></summary>'+dayCard(e,true,true)+'</details></article>';}).join('');
-  return '<details class="fold card" id="hard" data-pref="nb:hardOpen"'+(open?' open':'')+' style="scroll-margin-top:12px;border-color:#FCA5A5"><summary><span class="lb" style="color:'+R2+'">Hard days · '+list.length+'</span><span class="sub" style="flex:1;min-width:0">the days that cost the most, and the rules they paid for · '+money(th)+' or worse</span><span class="chev" aria-hidden="true">▸</span></summary>'
-    +'<div class="col" style="gap:12px;padding-top:10px">'+(items||'<span class="sub">None yet.</span>')+'</div></details>';
+  /* Dec 7: no outer fold any more — on its own tab a closed fold would be an empty page (nb:hardOpen no longer read). "The full day log" fold inside each day stays. */
+  return '<div class="col" id="hard" style="gap:12px"><div class="row" style="gap:4px 10px;flex-wrap:wrap;align-items:baseline;padding:0 2px"><span class="lb" style="color:'+R2+'">Hard days · '+list.length+'</span><span class="sub" style="flex:1 1 220px;min-width:0">the days that cost the most, and the rules they paid for · '+money(th)+' or worse</span></div>'
+    +'<div class="col" style="gap:12px">'+(items||'<span class="sub">None yet.</span>')+'</div></div>';
 }
 
 /* ======================= TRADING NOTEBOOK (device-only; same localStorage keys as notebook.html) ======================= */
@@ -548,7 +611,7 @@ function archive(){var raw=localStorage.getItem(NOTEBOOK_ARCHIVE_KEY);if(!raw)re
 function notebookHtml(){
   var sc=SCORES.map(function(n){var b='';for(var s=1;s<=5;s++)b+='<button type="button" data-nb-score="'+esc(n)+'" data-score="'+s+'" aria-pressed="'+(draft.scores[n]===s)+'" aria-label="'+esc(n)+': '+s+' of 5">'+s+'</button>';
     return '<div class="sc" role="group" aria-label="'+esc(n)+'"><span class="nm">'+esc(n)+'</span><div class="bs">'+b+'</div></div>';}).join('');
-  return '<div class="card col" id="notebook" style="gap:14px;scroll-margin-top:12px"><div class="col" style="gap:4px"><span class="lb">Trading notebook</span><span class="sub">Only on this device. Drafts autosave as you type. Save entry keeps a dated copy of your notebook. Each save adds a new copy.</span></div>'
+  return '<div class="card s7 col" id="notebook" style="gap:14px"><div class="col" style="gap:4px"><span class="lb">Trading notebook</span><span class="sub">Only on this device. Drafts autosave as you type. Save entry keeps a dated copy of your notebook. Each save adds a new copy.</span></div>'
     +'<div class="row" style="gap:8px;flex-wrap:wrap"><label class="row" style="gap:8px;font-size:13px">Entry date <input class="dti" type="date" data-nb-date value="'+esc(draft.entryDate)+'"></label></div>'
     +'<div class="col" style="gap:6px"><label class="lb" for="nb-notes">Notes</label><textarea class="ta" id="nb-notes" data-nb-field="notes" placeholder="Scratch pad..." style="height:170px">'+esc(draft.fields.notes||'')+'</textarea></div>'
     +'<div class="col" style="gap:2px"><span class="lb">Scorecard</span><span class="sub" style="margin-bottom:4px">Rate your process (not your P/L) · 1 to 5</span>'+sc+'</div>'
@@ -557,8 +620,8 @@ function notebookHtml(){
     +'<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn pri" data-nb-save>Save entry</button><button type="button" class="btn" data-nb-export>Export backup</button></div>'
     +'<div class="col" style="gap:4px"><div data-nb-last class="sub" style="color:var(--cream)">'+(draft.lastEntrySavedAt?'Last entry saved: '+esc(nbTime(draft.lastEntrySavedAt)):'No dated entry saved from this notebook yet.')+'</div>'
     +'<div data-nb-status role="status" class="sub">'+(draft.updatedAt?'Draft saved on this device · '+esc(nbTime(draft.updatedAt)):'Drafts save automatically on this device')+'</div>'
-    +'<div class="sub">Stored in this browser website data. No automatic sync between devices. Export a backup before clearing website data.</div></div>'
-    +'<section id="past-entries" class="col" style="gap:10px;border-top:1px solid var(--line);padding-top:14px"></section></div>';
+    +'<div class="sub">Stored in this browser website data. No automatic sync between devices. Export a backup before clearing website data.</div></div></div>'
+    +'<div class="card s5"><section id="past-entries" class="col" style="gap:10px"></section></div>';   // Dec 7: past entries in their own card beside the notebook (under it on a phone)
 }
 function fmtEntryHeader(savedAt,date){var d=new Date(savedAt);if(!isFinite(d.getTime()))return String(date||'');var days=['SUN','MON','TUE','WED','THU','FRI','SAT'],mons=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];return days[d.getDay()]+' · '+d.getDate()+' '+mons[d.getMonth()]+' '+d.getFullYear()+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function renderPast(){
@@ -616,6 +679,7 @@ function deleteEntry(id){
 /* ======================= events ======================= */
 function openDay(d,scroll){
   var el=document.getElementById('day-'+d);if(!el)return;
+  if(SUB!=='days')setSub('days',false,true);   // Dec 7: a tapped day (score bar, a week's day) always opens on DAILY LOG
   var older=document.getElementById('older');if(older&&older.contains(el))older.open=true;
   el.open=true;if(scroll!==false)el.scrollIntoView({behavior:'smooth',block:'start'});else el.scrollIntoView({block:'start'});
 }
@@ -623,6 +687,7 @@ var bound=false;
 function bind(){
   if(bound)return;bound=true;
   document.addEventListener('click',function(ev){
+    var g=ev.target.closest('[data-sub-go]');if(g){setSub(g.dataset.subGo,true);return;}
     var t=ev.target.closest('[data-goto-day],[data-wk],[data-nb-score],[data-nb-save],[data-nb-export],[data-nb-del],[data-nb-del-yes],[data-nb-del-no],[data-legacy-add]');if(!t)return;
     if(t.dataset.gotoDay){openDay(t.dataset.gotoDay);try{history.replaceState(null,'','#day-'+t.dataset.gotoDay);}catch(e){}return;}
     if(t.dataset.wk){var r=document.getElementById('wk-'+t.dataset.wk);if(!r)return;r.hidden=!r.hidden;document.querySelectorAll('[data-wk="'+t.dataset.wk+'"]').forEach(function(b){b.setAttribute('aria-expanded',String(!r.hidden));});return;}
