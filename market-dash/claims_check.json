@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-07",
- "built": "2026-12-08 08:04 UTC",
+ "built": "2026-12-08 08:10 UTC",
  "periods": {
   "early": [
    "2026-07-14",
@@ -90,7 +90,7 @@
    "where": "header size chip (size_gauge.json next30)",
    "claim": "The next 30 minutes' range is about k times the average 1-minute bar range so far today.",
    "measure": "$ per decision the gauge's miss beats a naive guess (median next-30 range of the prior 20 days); decisions every 5 min 6:45-8:30 PT",
-   "k_site": 3.86,
+   "k_site": 3.85,
    "k_walk_forward_last": 3.86,
    "early": {
     "frm": "2026-08-11",
@@ -571,15 +571,15 @@
     ]
    },
    "recent": {
-    "with_n": 82,
-    "without_n": 213,
+    "with_n": 84,
+    "without_n": 211,
     "days": 20,
     "days_with": 16,
     "days_without": 20,
-    "with_minus_without": 5.53,
+    "with_minus_without": 4.97,
     "range": [
-     -4.12,
-     20.07
+     -4.73,
+     19.2
     ]
    },
    "note": "site calls it 'unproven'",
@@ -752,14 +752,14 @@
     ]
    },
    "recent": {
-    "days": 19,
+    "days": 20,
     "same_as_today_right": [
      11,
-     19
+     20
     ],
     "base_rate_right": [
      11,
-     19
+     20
     ],
     "reverse_after_reverse": [
      9,
@@ -767,12 +767,12 @@
     ],
     "reverse_after_other": [
      2,
-     7
+     8
     ],
     "edge_pct": 0.0,
     "range_pct": [
-     -21.05,
-     21.05
+     -20.0,
+     20.0
     ]
    },
    "note": "Labels use a lagging 20-day ruler (Nov 28 check): when vol jumps, a run of the same label can come from the ruler.",
@@ -796,8 +796,8 @@
     "saved_actual_size": 415.0,
     "saved_vs_random": 157.53,
     "range": [
-     -97.99,
-     411.71
+     -90.62,
+     405.8
     ]
    },
    "recent": {
@@ -812,8 +812,8 @@
     "saved_actual_size": 639.0,
     "saved_vs_random": 453.38,
     "range": [
-     -2.15,
-     950.32
+     -19.53,
+     981.78
     ]
    },
    "note": "Decisions = lots of the same day/side/strike bought within 5 min. Only earlier entries are used for each ping. The 3-part rule was picked on Sep 4-Nov 27 data (post-hoc), so it is only tested for real on days after Nov 27.",

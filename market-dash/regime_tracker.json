@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-04",
- "mornings": 102,
+ "updated": "2026-12-07",
+ "mornings": 103,
  "first": "2026-07-14",
  "normal_per20": {
   "reverse": 6.8,
@@ -19,35 +19,35 @@
  "rolling": {
   "5": {
    "reverse": 0,
-   "one-way then box": 4,
+   "one-way then box": 3,
    "continue": 0,
-   "no move": 1,
+   "no move": 2,
    "late move": 0
   },
   "10": {
-   "reverse": 5,
+   "reverse": 4,
    "one-way then box": 4,
    "continue": 0,
-   "no move": 1,
+   "no move": 2,
    "late move": 0
   },
   "20": {
-   "reverse": 12,
+   "reverse": 11,
    "one-way then box": 6,
    "continue": 1,
-   "no move": 1,
+   "no move": 2,
    "late move": 0
   }
  },
  "streak": {
-  "type": "one-way then box",
-  "length": 2
+  "type": "no move",
+  "length": 1
  },
  "all_counts": {
   "reverse": 32,
   "one-way then box": 25,
   "continue": 11,
-  "no move": 12,
+  "no move": 13,
   "late move": 2
  },
  "warmup_note": "The first 20 saved mornings (Jul 14 on) have no full 20-day range yet, so their labels are rough; all_counts skips them.",
@@ -465,6 +465,11 @@
   {
    "date": "2026-12-04",
    "reverse": 12,
+   "oneway": 6
+  },
+  {
+   "date": "2026-12-07",
+   "reverse": 11,
    "oneway": 6
   }
  ],
@@ -1670,6 +1675,15 @@
    "moves": [
     "6:34 GRIND -9.60"
    ]
+  },
+  {
+   "date": "2026-12-07",
+   "warmup": false,
+   "type": "no move",
+   "scenario": "NO MOVE",
+   "big": 6.94,
+   "range": 7.29,
+   "moves": []
   }
  ],
  "note": "Normal: 20 mornings usually hold about 7 reversals and 7 one-way-then-box mornings. Longest reversal streak Jan 2025-Nov 2026 before Nov 13 2026 was 5."

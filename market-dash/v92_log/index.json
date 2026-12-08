@@ -1,14 +1,14 @@
 {
- "updated_utc": "2026-12-05T04:15:40.789Z",
+ "updated_utc": "2026-12-08T08:10:01.661Z",
  "forward_from": "2026-11-02",
  "units": "dollars at 1 contract",
  "totals": {
   "all": {
-   "mornings": 90,
+   "mornings": 91,
    "usd": 3048.5
   },
   "forward": {
-   "mornings": 24,
+   "mornings": 25,
    "usd": -268.1,
    "green": 1,
    "red": 5
@@ -16,19 +16,19 @@
   "last10": {
    "usd": -64.9,
    "worst_dip": 110.6,
-   "from": "2026-11-20"
+   "from": "2026-11-23"
   },
   "shadow_v93_vix_bounce": {
    "note": "v9.2 + VIX bounce calls (paper only, not on the card)",
    "all": {
     "usd": 3499.8,
     "vs_v92": 451.3,
-    "bounce_days": 23
+    "bounce_days": 24
    },
    "forward": {
     "usd": -85,
     "vs_v92": 183.1,
-    "bounce_days": 13
+    "bounce_days": 14
    }
   },
   "shadow_combo": {
@@ -38,7 +38,7 @@
    },
    "forward": {
     "usd": -157,
-    "mornings": 24
+    "mornings": 25
    },
    "last10": {
     "usd": 71.8
@@ -65,7 +65,7 @@
    "forward": {
     "usd_1ct": -17.3,
     "usd_sized": -126.9,
-    "mornings": 24
+    "mornings": 25
    },
    "last10": {
     "usd_1ct": 71.8,
@@ -84,7 +84,7 @@
     "addons_usd": 0,
     "addons": 0,
     "total_usd": -126.9,
-    "mornings": 24
+    "mornings": 25
    },
    "last10": {
     "addons_usd": 0,
@@ -94,28 +94,28 @@
   "shadow_hiv": {
    "note": "high-IV layer (on the card since Nov 9, its own section): pop put + bell put, only when option IV is over 35% at that minute. Scored on its own; total = card sized + options + layer. Keep only while it helps.",
    "all": {
-    "usd": 1313.7,
-    "trades": 22,
-    "total_usd": 17061.5
+    "usd": 1364.1,
+    "trades": 23,
+    "total_usd": 17111.9
    },
    "forward": {
     "from": "2026-11-09",
-    "usd": -429.2,
-    "trades": 12
+    "usd": -378.8,
+    "trades": 13
    }
   },
   "shadow_bigfish": {
    "note": "big-fish layer (on the card since Nov 10): setup days only (selloff/fear market + 1% gap), 6:35 agrees with the gap, ~$1.00 contract, hold to the VWAP cross, no IV rule. Scored on its own; total = card sized + options + high-IV layer + big fish.",
    "all": {
-    "usd": 439,
-    "trades": 10,
-    "setup_days": 15,
-    "total_usd": 17500.5
+    "usd": 450.4,
+    "trades": 11,
+    "setup_days": 16,
+    "total_usd": 17562.3
    },
    "forward": {
     "from": "2026-11-10",
-    "usd": -55.4,
-    "trades": 4
+    "usd": -44,
+    "trades": 5
    }
   }
  },
@@ -151,12 +151,12 @@
     "trades": 147
    },
    "hiv_layer": {
-    "sqn": 0.88,
-    "trades": 22
+    "sqn": 0.92,
+    "trades": 23
    },
    "big_fish": {
-    "sqn": 1.18,
-    "trades": 10
+    "sqn": 1.21,
+    "trades": 11
    },
    "by_setup_1ct": {
     "fw": {
@@ -247,17 +247,17 @@
     "trades": 11
    },
    "hiv_layer": {
-    "sqn": 0.78,
-    "trades": 15
+    "sqn": 0.81,
+    "trades": 16
    },
    "big_fish": {
-    "sqn": 1.17,
-    "trades": 7
+    "sqn": 1.21,
+    "trades": 8
    }
   }
  },
  "htf_next": {
-  "through": "2026-12-04",
+  "through": "2026-12-07",
   "daily": -1,
   "weekly": -1
  },
@@ -3672,6 +3672,44 @@
    "duo_lotto_usd": 154.7,
    "duo_add_usd": 187.6,
    "duo_both_usd": 162.1,
+   "duo_old_on": false,
+   "duo_new_on": true
+  },
+  {
+   "date": "2026-12-07",
+   "forward": true,
+   "n": 0,
+   "usd": 0,
+   "stops": 0,
+   "vix": 21.67,
+   "bounce_day": true,
+   "shadow_usd": 0,
+   "combo_usd": 0,
+   "ribbon_x3_usd": 0,
+   "ribbon_trades": 0,
+   "htf": {
+    "daily": -1,
+    "weekly": -1
+   },
+   "v95_usd": 0,
+   "v95_sized_usd": 0,
+   "opt_addons_usd": 0,
+   "opt_addons_n": 0,
+   "opt_contracts": 0,
+   "hiv_usd": 50.4,
+   "hiv_n": 1,
+   "bf_usd": 11.4,
+   "bf_n": 1,
+   "bf_setup": true,
+   "v10_usd": -131.9,
+   "v10_baseline": -21,
+   "v11_usd": -131.9,
+   "v11_mode": "fast vol bid",
+   "vol_usd": -113.2,
+   "duo_usd": -245.1,
+   "duo_lotto_usd": -276,
+   "duo_add_usd": -489,
+   "duo_both_usd": -519.9,
    "duo_old_on": false,
    "duo_new_on": true
   }
