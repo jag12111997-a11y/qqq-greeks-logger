@@ -14,7 +14,7 @@
   function target() {
     if (ancestorScaled()) return 1;
     var s = saved();
-    if (mode === 'host') return 1;   // the dashboard hosts the control; its tab pages do the scaling
+    if (mode === 'host') return s || 1;   // Dec 8: your A−/A+ choice now sizes the dashboard too (auto keeps it at 1; its framed tab pages auto-scale)
     return s || autoZoom();
   }
   function apply() {
