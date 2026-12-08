@@ -148,7 +148,7 @@ details.fold>summary{cursor:pointer;font-size:13px;color:var(--mut);padding:4px 
   <div class="in">
     <div class="row" style="justify-content:space-between"><span class="lb">Settings</span><button class="btn" type="button" data-close>Close</button></div>
     <div class="col" style="gap:8px"><span class="lb">Text size</span>
-      <div class="row" style="flex-wrap:wrap"><button class="btn" type="button" data-rz="-0.1" aria-label="Smaller text">A−</button><span id="rzLab" class="n" style="min-width:52px;text-align:center;font-weight:600"></span><button class="btn" type="button" data-rz="0.1" aria-label="Bigger text">A+</button><button class="btn" type="button" data-rz="0">auto</button></div>
+      <div class="row" style="flex-wrap:wrap"><button class="btn" type="button" data-rzs="-0.1" aria-label="Smaller text">A−</button><span id="rzLab" class="n" style="min-width:52px;text-align:center;font-weight:600"></span><button class="btn" type="button" data-rzs="0.1" aria-label="Bigger text">A+</button><button class="btn" type="button" data-rzs="0">auto</button></div>
       <span class="sub">Same setting as the classic site (saved on this device).</span></div>
     <a class="btn" href="dashboard.html" style="justify-content:flex-start">← Back to classic site</a>
     <span class="sub">The classic dashboard stays exactly as it was. 📌 Float and the session picker are there.</span>
@@ -524,7 +524,7 @@ var sheet = document.getElementById("sheet");
 function rzLab() { var v = ls("site:zoom"), W = window.innerWidth; var a = W >= 1000 ? 1.35 : W >= 760 ? 1.2 : 1; document.getElementById("rzLab").textContent = Math.round((v && v !== "auto" ? Number(v) : a) * 100) + "%" + (v && v !== "auto" ? "" : " auto"); }
 document.getElementById("gearBtn").addEventListener("click", function () { sheet.hidden = false; rzLab(); });
 sheet.addEventListener("click", function (ev) { if (ev.target === sheet || ev.target.closest("[data-close]")) sheet.hidden = true;
-  var b = ev.target.closest("[data-rz]"); if (b && window.__rzStep) { window.__rzStep(Number(b.getAttribute("data-rz"))); rzLab(); sizeFixed(); } });
+  var b = ev.target.closest("[data-rzs]"); if (b && window.__rzStep) { window.__rzStep(Number(b.getAttribute("data-rzs"))); rzLab(); sizeFixed(); } });
 document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") sheet.hidden = true; });
 document.getElementById("build").textContent = "dashboard2 · build " + BUILD + " · classic: dashboard.html";
 
