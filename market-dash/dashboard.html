@@ -907,6 +907,14 @@
     if (pd != null) { L.put_wall_all = L.put_wall; L.put_wall = pd; }
     return g;
   };
+  // Dec 7: true when a night's venue "premium share" is really a copy of volume share (old fetch asked Cboe for bias
+  // "premium", which mostly returned the volume table). Fixed in market_dash_fetch.py (bias "Notional Value").
+  window._venuePremCopy = function (v) {
+    if (!v || !Array.isArray(v.premium_share) || !v.premium_share.length) return true;
+    if (v.total_premium != null && v.total_premium === v.total_volume) return true;
+    var a = v.volume_share || [], b = v.premium_share;
+    return a.length === b.length && a.every(function (r, i) { return b[i] && r.venue === b[i].venue && r.today === b[i].today; });
+  };
   (window.MARKET_DASH_HISTORY || []).forEach(function (e) { if (e) { window._noFakeFlip(e.gex); window._sideWalls(e.gex); } });
   var H = (window.MARKET_DASH_HISTORY || []).slice();
   var app = document.getElementById("app");
@@ -1137,7 +1145,8 @@
         out += '<div class="p-sep"></div>';
         out += '<div class="p-lbl"><span class="p-blu">Catalyst</span></div>';
         hi.slice(0, 6).forEach(function (ev, i) {
-          var isToday = String(ev.date || "").slice(0, 10) === String(e.entry_date || "").slice(0, 10);
+          // Dec 7: "TODAY" only for an event on today's real date (Pacific), never one from the logged session's day
+          var isToday = !!ev.date && new Date(ev.date).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }) === _todayPT();
           var cls = isToday ? "p-blu" : "p-dim";
           out += '<div class="p-val-sm ' + cls + '">' + esc(ev.title) +
             (isToday ? " — TODAY" : " · " + fmtDate(ev.date).replace(/<[^>]*>/g, "")) + '</div>';
@@ -1737,16 +1746,22 @@
       return h;
     }
 
-    var vb = function (rows) { return _ofBars((rows || []).map(function (r) { return { l: r.venue, v: _orN(r.today), ref: _orN(r.avg5), col: "#29b6f6", t: num(r.today, 1, "%") + (has(r.avg5) ? ' <span style="color:var(--dim)">(' + signed(r.today - r.avg5, 1) + ')</span>' : "") }; })); };
-    var body = '<h2 style="margin:10px 0 6px">Volume share</h2>' + vb(v.volume_share) + '<h2 style="margin:10px 0 6px">Premium share</h2>' + (has(v.total_premium) && v.total_premium === v.total_volume ? '<div style="font-size:11px;color:#ff9f0a;margin-bottom:4px">This night\'s premium share is a copy of volume share (fetch bug, fixed Nov 29) — ignore it.</div>' : '') + vb(v.premium_share) +
+    // Dec 7: Cboe answered the old "premium" request with the VOLUME table on most nights, so premium share was a copy of
+    // volume share. Copies are hidden, not shown. Nights before the "Notional Value" fix (no premium_bias) also mixed copies
+    // into the premium 5-day average, so that tick is hidden for them.
+    var _vnCopy = window._venuePremCopy, pCopy = _vnCopy(v), pAvgOk = !!v.premium_bias;
+    var vb = function (rows, noAvg) { return _ofBars((rows || []).map(function (r) { var a = noAvg ? null : r.avg5; return { l: r.venue, v: _orN(r.today), ref: has(a) ? _orN(a) : undefined, col: "#29b6f6", t: num(r.today, 1, "%") + (has(a) ? ' <span style="color:var(--dim)">(' + signed(r.today - a, 1) + ')</span>' : "") }; })); };
+    var body = '<h2 style="margin:10px 0 6px">Volume share</h2>' + vb(v.volume_share) + '<h2 style="margin:10px 0 6px">Premium share</h2>' +
+      (pCopy ? '<div style="font-size:11px;color:#ff9f0a;margin-bottom:4px">' + (pAvgOk ? "Premium share not shown for this night: Cboe gave no premium table." : "Premium share not shown for this night: Cboe sent the volume table again, so it was a copy of volume share. Fixed in the nightly fetch on Dec 7; real premium share returns with the next pull.") + '</div>'
+             : (pAvgOk ? '' : '<div style="font-size:11px;color:var(--dim);margin-bottom:4px">5-day tick hidden: older nights in that average were copies of volume share.</div>') + vb(v.premium_share, !pAvgOk)) +
       '<div style="font-size:11px;color:var(--dim)">White tick = 5-day average; number in brackets = today minus 5-day.</div>';
-    body += '<details><summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:var(--dim)">TABLES</summary>' + tbl("Volume share", v.volume_share) + tbl("Premium share", v.premium_share) + "</details>";
+    body += '<details><summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:var(--dim)">TABLES</summary>' + tbl("Volume share", v.volume_share) + (pCopy ? "" : tbl("Premium share", pAvgOk ? v.premium_share : v.premium_share.map(function (r) { return { venue: r.venue, today: r.today, avg5: null }; }))) + "</details>";
     var VCOL = ["#29b6f6", "#ff2be0", "#ffd600", "#00e676", "#ff9f0a", "#b388ff", "#8b8ba6"];
     ["volume_share", "premium_share"].forEach(function (key) {
       var names = (v[key] || []).map(function (r) { return r.venue; });
       body += _qtChart(key === "volume_share" ? "VOLUME SHARE" : "PREMIUM SHARE", names.map(function (nm, i) {
-        return { name: nm.replace(/\s*\(.*\)/, ""), col: VCOL[i % VCOL.length], w: i ? 1.4 : 2.2, pts: _qtPts(e, function (x) { var r = (x.venue_concentration[key] || []).filter(function (q) { return q.venue === nm; })[0]; return r ? r.today : null; }) }; }),
-        { h: 190, fmt: function (q) { return q.toFixed(1) + "%"; }, note: "A venue dropping to 0% is usually a logger glitch, not real trading." });
+        return { name: nm.replace(/\s*\(.*\)/, ""), col: VCOL[i % VCOL.length], w: i ? 1.4 : 2.2, pts: _qtPts(e, function (x) { if (key === "premium_share" && _vnCopy(x.venue_concentration)) return null; var r = (x.venue_concentration[key] || []).filter(function (q) { return q.venue === nm; })[0]; return r ? r.today : null; }) }; }),
+        { h: 190, fmt: function (q) { return q.toFixed(1) + "%"; }, note: "A venue dropping to 0% is usually a logger glitch, not real trading." + (key === "premium_share" ? " Nights where premium was a copy of volume are left out." : "") });
     });
     if (has(v.total_volume)) body += row("All US option contracts traded (every symbol)", commas(v.total_volume));
     if (has(v.total_premium) && v.total_premium !== v.total_volume) body += row("Total premium", "$" + commas(v.total_premium));   // Nov 29: equal = old fetch bug (copy of volume)
@@ -1754,12 +1769,12 @@
 
     // Read: is Cboe's share drifting vs its own 5-day?
     var c = (v.volume_share || []).filter(function (r) { return /cboe/i.test(r.venue); })[0];
-    var p = (v.premium_share || []).filter(function (r) { return /cboe/i.test(r.venue); })[0];
+    var p = pCopy ? null : (v.premium_share || []).filter(function (r) { return /cboe/i.test(r.venue); })[0];
     var bits = [];
     if (c) bits.push("Cboe volume " + c.today.toFixed(2) + "%" +
         (has(c.avg5) ? " vs " + c.avg5.toFixed(2) + "% 5d" : ""));
     if (p) bits.push("premium " + p.today.toFixed(2) + "%" +
-        (has(p.avg5) ? " vs " + p.avg5.toFixed(2) + "% 5d" : ""));
+        (has(p.avg5) && pAvgOk ? " vs " + p.avg5.toFixed(2) + "% 5d" : ""));
     if (c && p && p.today - c.today > 10) {
       bits.push("premium share >> volume share — Cboe carries the big-ticket index flow");
     }
@@ -2673,15 +2688,18 @@
     });
 
     var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    var body = "";
-    Object.keys(byDay).sort().forEach(function (d) {
+    // Dec 7: date range on top; on the newest pull, highlight only today's real date and mark days already gone as past
+    var dks = Object.keys(byDay).sort(), latestPull = e === FULL[FULL.length - 1], tdy = _todayPT();
+    var rng = function (d) { return _gsNice(d); };
+    var body = '<div style="font-size:11px;color:var(--dim);margin:2px 0 4px">Covers ' + rng(dks[0]) + (dks.length > 1 ? " – " + rng(dks[dks.length - 1]) : "") + " · from the pull of " + esc(e.fetched_pt || e.entry_date || "") + (latestPull && dks[dks.length - 1] < tdy ? ' · <span style="color:#ff9f0a">all past · next week loads with the next pull</span>' : "") + "</div>";
+    dks.forEach(function (d) {
       var dt = new Date(d + "T12:00:00");
-      var isToday = (d === String(e.entry_date || "").slice(0, 10));
+      var isToday = latestPull ? d === tdy : (d === String(e.entry_date || "").slice(0, 10)), isPast = latestPull && d < tdy;
       body += '<h2 style="margin:12px 0 4px' + (isToday
         ? ';padding:3px 8px;border-left:3px solid var(--accent);background:rgba(255,43,224,.09)'
         : "") + '">' + DAYS[dt.getUTCDay()] + " " +
               fmtDate(d).replace(/<[^>]*>/g, "") +
-              (isToday ? ' <span style="color:var(--accent);font-size:10px;letter-spacing:1px">&#9679; THIS SESSION</span>' : "") +
+              (isToday ? ' <span style="color:var(--accent);font-size:10px;letter-spacing:1px">&#9679; ' + (latestPull ? "TODAY" : "THIS SESSION") + '</span>' : isPast ? ' <span style="color:var(--dim);font-size:10px;letter-spacing:1px">· past</span>' : "") +
               "</h2>";
       var whys = [];
       byDay[d].forEach(function (x) {
@@ -3052,7 +3070,7 @@
     var q = mk.QQQ;
     if (!has(vix) || !q || !has(q.last)) return "";
 
-    var spot = q.last;
+    var _sp = _qqqSpot(e), spot = _sp ? _sp.px : q.last;   // Dec 7: same QQQ price as the GEX chart (was the nightly snapshot)
     // VIX is an annualised 30-day implied vol. One trading day = /sqrt(252).
     var sig = vix / Math.sqrt(252) / 100;
     var body = "";
@@ -3077,7 +3095,7 @@
                  ["12:00 PM", 1.0], ["12:55 PM", 0.08]];
     var _lvq = get(e, "gex.levels", {}) || {}, _gq = e.gex || {};
     body += '<div style="margin-top:12px"><h2 style="margin-bottom:6px">' +
-            "Implied range into the close</h2>" +
+            "Implied range into the close</h2>" + _spotNote(_sp, "walls: all-expiry OI (nightly)") +
             _ofCone(spot, sig, [["flip", _gq.gamma_flip_method === "zero crossing" ? _gq.gamma_flip : null, "#ffd600", false], ["call wall", _lvq.call_wall, "#5eead4", true], ["put wall", _lvq.put_wall, "#ff9f0a", true]].filter(function (x) { return has(x[1]); })) +
             '<details><summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:var(--dim)">TABLE</summary>' +
             "<table><tr><th>Time (PT)</th><th style='text-align:right'>&sigma; left</th>" +
@@ -3390,6 +3408,44 @@
            "</section>";
   }
 
+  // ===== Dec 7 (phase 0): one QQQ price, one flip read =====
+  function _todayPT() { return new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }
+  // "1:30 PM PT", or "Fri 1:30 PM PT" when the stamp is not from today (Pacific)
+  function _ptStamp(s) {
+    s = String(s || ""); var t = Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(" ", "T") + "Z");
+    if (!isFinite(t)) return "";
+    var d = new Date(t), hm = d.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" });
+    return (d.toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }) === _todayPT() ? "" : d.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", weekday: "short" }) + " ") + hm + " PT";
+  }
+  // The QQQ price the GEX chart and GEX tile use (same order as qqqChartModel): live browser quote -> logger spot
+  // (auction_live, then gex_live) -> the nightly snapshot only when neither live source is there. Latest session only;
+  // an older session picked from the list keeps its own snapshot price. Returns { px, src, live } or null.
+  function _qqqSpot(e) {
+    var q = null; ((e && e.watchlist) || []).forEach(function (r) { if (r && r.symbol === "QQQ") q = r; });
+    if (e && e === FULL[FULL.length - 1]) {
+      if (q && q._live_quote === true && Number(q.last) > 0) return { px: Number(q.last), src: "live", live: true };
+      var lg = LIVE_AUCTION && Number(LIVE_AUCTION.spot) > 0 ? LIVE_AUCTION : (LIVE_GEX && Number(LIVE_GEX.spot) > 0 ? LIVE_GEX : null);
+      if (lg) { var st = _ptStamp(lg.generated_utc), td = !/^[A-Z][a-z]{2} /.test(st); return { px: Number(lg.spot), src: (td ? "live · logger " : "logger ") + st, live: td }; }
+    }
+    return q && Number(q.last) > 0 ? { px: Number(q.last), src: "snapshot " + _ptStamp(e.fetched_utc), live: false } : null;
+  }
+  function _spotNote(sp, extra) {
+    return sp ? '<div style="font-size:11px;color:var(--dim);margin:2px 0 4px">QQQ <b style="color:var(--fg)">' + sp.px.toFixed(2) + "</b> · " + esc(sp.src) + (extra ? " · " + extra : "") + "</div>" : "";
+  }
+  // One flip read for the latest session: Today headline, GLANCE GEX tile and dealer map all use it.
+  // g = logger GEX after _noFakeFlip. When the logger found no zero crossing (method "nearest-to-zero (no crossing in
+  // window)") there is no flip in view: the stored strike is only the edge of the strike window, never a real flip.
+  function _flipRead(g, px) {
+    if (!g) return null;
+    if (g.gamma_flip_method && g.gamma_flip_method !== "zero crossing") {
+      var est = Number(g.gamma_flip_est != null ? g.gamma_flip_est : g.gamma_flip);
+      return { none: true, edge: isFinite(est) ? est : null, txt: "No flip in view" + (isFinite(est) ? " (" + est.toFixed(0) + " = window edge)" : "") };
+    }
+    var f = Number(g.gamma_flip), p = Number(px);
+    if (g.gamma_flip == null || !isFinite(f)) return null;
+    return { none: false, flip: f, px: isFinite(p) ? p : null, side: isFinite(p) ? (p >= f ? "above" : "below") : null, gap: isFinite(p) ? Math.abs(p - f) : null };
+  }
+
   // ---------- render ----------
   function secTouchFlow(e) {
     // spot + 1-day implied sigma, same source secQuant uses
@@ -3400,7 +3456,7 @@
     var g = e.gex;
     if (!has(vix) || !q || !has(q.last) || !ok(g)) return "";
 
-    var spot = q.last;
+    var _sp = _qqqSpot(e), spot = _sp ? _sp.px : q.last;   // Dec 7: same QQQ price as the GEX chart (was the nightly snapshot)
     var sig = vix / Math.sqrt(252) / 100;      // 1-day implied sigma (a fraction)
     var L = g.levels || {};
 
@@ -3430,7 +3486,7 @@
     });
     if (!rows) return "";
 
-    var body = _ofTouchChart(spot, sig, levels.filter(function (lv) { return touch(lv[1]) !== null; })) +
+    var body = _spotNote(_sp, "flip &amp; walls: all-expiry OI (nightly " + esc(_ptStamp(e.fetched_utc)) + ")") + _ofTouchChart(spot, sig, levels.filter(function (lv) { return touch(lv[1]) !== null; })) +
       '<details><summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:var(--dim)">TABLE</summary>' +
       '<table><tr><th>Level</th><th style="text-align:right">Strike</th>' +
       '<th style="text-align:right">vs spot</th>' +
@@ -4392,7 +4448,7 @@
         '<div class="qqq-gex-regime" style="color:' + regimeColor + '"><div><b>' +
           esc(g.regime || "GAMMA UNAVAILABLE") + '</b><span>' +
           regimeRead + '</span></div>' +
-          '<span>NET ' + (has(g.net_gex) ? fmtBig(Number(g.net_gex)) : "&mdash;") + '</span></div>' +
+          '<span>NET ' + (has(g.net_gex) ? fmtBig(Number(g.net_gex)) : "&mdash;") + ' <small style="opacity:.7">' + (liveLogger ? "0DTE OI" : "all-expiry OI") + '</small></span></div>' +
         '<div class="qqq-gex-align-spacer" aria-hidden="true"></div>' +
         '<div class="qqq-gex-plot"><svg viewBox="0 0 ' + W + " " + Hh + '" preserveAspectRatio="none" role="img" ' +
           'aria-label="Horizontal net gamma exposure bars aligned to the QQQ chart price axis, with live spot, gamma flip, call wall and put wall">' +
@@ -4823,6 +4879,8 @@
       cur = { t: tNow, s: spot, ks: ks0, map: map0, L: ks0.length ? gxProfileFrom(map0, ks0, spot) : { oi: { zg: null, mp: null, mn: null, net: null }, vol: null } };
     }
     var Lc = cur.L[lk] || cur.L.oi, LO = cur.L.oi, LV = cur.L.vol, Lg = g.levels || {};
+    // Dec 7: which measure the side column shows (per-minute frames and the live logger are 0DTE; else the nightly map)
+    var gxMeas = (frames || (M.latest && g === LIVE_GEX)) ? "0DTE" : "all-expiry";
     var ptSrc = FR && Array.isArray(FR.points) ? FR.points
       : (M.latest && LIVE_GEX_INTRADAY && Array.isArray(LIVE_GEX_INTRADAY.points) ? LIVE_GEX_INTRADAY.points : null);
     var pts = ptSrc
@@ -5164,7 +5222,7 @@
     }
     function f2(v) { v = v == null ? null : Number(v); return v === null || !isFinite(v) ? "—" : v.toFixed(2); }
     // Nov 17: no zero crossing inside the captured strikes → say which way dealers lean instead of a bare dash
-    function zgT(z, net) { if (z != null && isFinite(Number(z))) return Number(z).toFixed(2); var gfe = g && (g.gamma_flip != null ? g.gamma_flip : g.gamma_flip_est); var est = gfe != null && isFinite(Number(gfe)) ? " · est. " + Number(gfe).toFixed(0) : "";
+    function zgT(z, net) { if (z != null && isFinite(Number(z))) return Number(z).toFixed(2); var gfe = g && (g.gamma_flip != null ? g.gamma_flip : g.gamma_flip_est); var est = gfe != null && isFinite(Number(gfe)) ? (g.gamma_flip_method && g.gamma_flip_method !== "zero crossing" ? " · " + Number(gfe).toFixed(0) + " = window edge" : " · est. " + Number(gfe).toFixed(0)) : "";
       return net == null ? "none in range" + est : "none · dealers " + (net < 0 ? "short" : "long") + " gamma" + est; }
     function seg(items) {
       return '<div style="display:flex;flex-direction:column;border:1px solid #333;border-radius:6px;overflow:hidden">' + items.map(function (it, i) {
@@ -5232,17 +5290,17 @@
         '<div style="' + hdr + '">update</div>' +
         row("date", day.slice(5, 7) + "/" + day.slice(8, 10) + "/" + day.slice(0, 4)) + row("time", clock + " ET") + row("spot", spot.toFixed(2)) +
         (frames ? row("source", cur.b ? "rebuilt from trades" : "logged", null, cur.b ? "#8ab4f8" : null) : "") +
-        '<div style="' + hdr + '">volume</div>' +
+        '<div style="' + hdr + '">volume <span style="font-weight:400;color:#9aa0a6;font-size:11.5px">' + gxMeas + '</span></div>' +
         (LV ? row("zero gamma", zgT(LV.zg, LV.net), GXC.zg) + row("major positive", f2(LV.mp), GXC.cw) + row("major negative", f2(LV.mn), GXC.pw) +
               row("net gex", gxMoney(LV.net), null, LV.net >= 0 ? "#00e676" : "#ff5252")
             : '<div style="font-size:12px;color:#fcb103;line-height:1.5">Waiting for logger: per-minute volume GEX.</div>') +
-        '<div style="' + hdr + '">open interest</div>' +
+        '<div style="' + hdr + '">open interest <span style="font-weight:400;color:#9aa0a6;font-size:11.5px">' + gxMeas + '</span></div>' +
         row("zero gamma", zgT(zgOI, LO && LO.net), GXC.zg) + row("call wall", f2(callWall), GXC.cw) + row("put wall", f2(putWall), GXC.pw) +
         row("OI magnet", f2(magnet), GXC.mag) + row("net gex", gxMoney(LO && LO.net), null, LO && LO.net >= 0 ? "#00e676" : "#ff5252") +
         '<div style="' + hdr + '">touch odds · by close <span style="font-weight:400;color:#9aa0a6;font-size:11.5px">σ ' + (sigLeft ? (sigLeft * 100).toFixed(2) + "%" : "—") + '</span></div>' +
         [["zero gamma", zgNow, GXC.zg], ["call wall", callWall, GXC.cw], ["put wall", putWall, GXC.pw], ["OI magnet", magnet, GXC.mag]].map(function (r) {
           var p = touch(r[1] == null ? null : Number(r[1]));
-          return row(r[0], (p == null ? (r[0] === "zero gamma" && r[1] == null ? "no flip in range" : "—") : Math.round(p * 100) + "%"), r[2]);
+          return row(r[0], (p == null ? (r[0] === "zero gamma" && r[1] == null ? "no flip in view" : "—") : Math.round(p * 100) + "%"), r[2]);
         }).join("") +
         '<div style="' + hdr + '">max change gex</div>' +
         (frames ? [[1, GXC.d1], [5, GXC.d5], [10, GXC.d10], [15, GXC.d15], [30, GXC.d30]].map(function (m) {
@@ -5254,7 +5312,7 @@
               '<span style="text-align:right;color:' + (bd >= 0 ? "#00e676" : "#ff5252") + '">' + (bk === null ? "—" : bk) + '</span><span style="text-align:right;color:' + (bd >= 0 ? "#00e676" : "#ff5252") + ';font-variant-numeric:tabular-nums">' +
               (bk === null ? "—" : (bd >= 0 ? "+" : "") + gxMoney(bd)) + '</span></div>';
           }).join("") : '<div style="font-size:12px;color:#fcb103;line-height:1.5">Waiting for logger: per-minute strike snapshots.</div>') +
-        '<div style="' + hdr + '">read</div>' +
+        '<div style="' + hdr + '">read <span style="font-weight:400;color:#9aa0a6;font-size:11.5px">' + gxMeas + " " + (lk === "oi" ? "OI" : "volume") + '</span></div>' +
         '<div style="font-size:13px;font-weight:700;color:' + rc + '">' + (zgNow == null ? "No zero-gamma crossing" : above ? "Above zero gamma · absorbing" : "Below zero gamma · extending") + '</div>' +
         '<div style="font-size:12px;line-height:1.55;color:#bdc1c6;margin-top:4px">' + (zgNow == null ? "Net gamma has one sign across the captured strikes." :
           "QQQ " + spot.toFixed(2) + " is " + Math.abs(spot - zgNow).toFixed(2) + " " + (above ? "above" : "below") + " zero gamma. " +
@@ -7113,7 +7171,7 @@
     var vc = e.venue_concentration;
     if (ok(vc) && vc.volume_share && vc.volume_share.length) {
       var cbV = vc.volume_share.filter(function (r) { return /cboe/i.test(r.venue); })[0];
-      var cbP = (vc.premium_share || []).filter(function (r) { return /cboe/i.test(r.venue); })[0];
+      var cbP = window._venuePremCopy(vc) ? null : (vc.premium_share || []).filter(function (r) { return /cboe/i.test(r.venue); })[0];
       if (cbV && has(cbV.today)) {
         ctxSecondary += tile("Venue — Cboe", num(cbV.today, 1, "%"),
           "vol share" + (cbP && has(cbP.today) ? " · prem " + num(cbP.today, 1, "%") : ""), "dim");
@@ -7304,7 +7362,7 @@
       var q=e.quant||{},rv=q.realized_vs_implied||{},g=e.gex||{},lv=g.levels||{};
       r.snap=e.session||'pm';
       r.hv=_sdNum(rv.realized_vol_pct)?rv.realized_vol_pct:q.qqq_realized_vol_21d_pct;r.iv=rv.implied_vol_pct;
-      r.flip=g.gamma_flip;r.flipFb=/nearest/i.test(g.gamma_flip_method||'');r.ngex=g.net_gex;r.cw=lv.call_wall;r.pw=lv.put_wall;r.reg=g.regime;
+      r.flip=g.gamma_flip;r.flipFb=/nearest/i.test(g.gamma_flip_method||'');r.flipEst=g.gamma_flip_est;r.ngex=g.net_gex;r.cw=lv.call_wall;r.pw=lv.put_wall;r.reg=g.regime;
       var geo=q.geometry||{};r.geo=geo.diversification_volume;r.corr=geo.avg_correlation;
       var wq=null,wv=null;(e.watchlist||[]).forEach(function(w){if(w&&w.symbol==='QQQ')wq=w;if(w&&w.symbol==='VIX')wv=w;});
       if(wq&&_sdNum(wq.pct_change))r.qpct=wq.pct_change;if(wv&&_sdNum(wv.last))r.vixL=wv.last;
@@ -7415,7 +7473,9 @@
     var hasSnap=_sdNum(r.hv)||_sdNum(r.flip);
     // headline
     var hl=_gsNice(r.date)+(isToday&&_gsSessionOpen(r.date)?' (so far)':'')+': QQQ '+(mv>=0?'rose':'fell')+' <span style="color:'+col+'">$'+Math.abs(mv).toFixed(2)+'</span>';
-    if(_sdNum(r.flip))hl+=', '+(isToday?'is':'closed')+' <span style="color:'+FL+'">'+(r.c>=r.flip?'above':'below')+' the gamma flip ('+(r.flipFb?'≈':'')+r.flip.toFixed(0)+')</span>';
+    var fpx=r.gexLive&&_sdNum(r.flipPx)?r.flipPx:r.c;   // Dec 7: live day = the price the dealer map and GLANCE tile use
+    if(_sdNum(r.flip))hl+=', '+(isToday?'is':'closed')+' <span style="color:'+FL+'">'+(fpx>=r.flip?'above':'below')+' the gamma flip ('+r.flip.toFixed(r.gexLive?2:0)+')</span>';
+    else if(r.flipFb)hl+=', <span style="color:'+FL+'">no flip in view'+(_sdNum(r.flipEst)?' ('+r.flipEst.toFixed(0)+' = window edge)':'')+'</span>';
     if(_sdNum(r.hv)&&_sdNum(r.iv))hl+=', and the market moved '+(r.hv>r.iv?'more':'less')+' than options priced in';
     hl+='.';
     var tag=r.trend==='Up'?['▲ UP DAY',UP]:r.trend==='Down'?['▼ DOWN DAY',DN]:['◆ BALANCED DAY','#b0b0c8'];
@@ -7449,12 +7509,12 @@
       if(_sdNum(r.flip))lad.push(['Gamma flip',r.flip,FL,(r.flipFb?'≈':'')+r.flip.toFixed(0)]);
       if(_sdNum(r.cw))lad.push(['Call wall',r.cw,'#5eead4',r.cw.toFixed(0)]);
       if(_sdNum(r.pw))lad.push(['Put wall',r.pw,E20,r.pw.toFixed(0)]);
-      lad.push([isToday?'Last':'Close',r.c,'#e8dede',_sdF(r.c),true]);
+      lad.push([isToday?'Last':'Close',fpx,'#e8dede',_sdF(fpx),true]);
       lad.sort(function(x,y){return y[1]-x[1];});
-      dealer=(_gsLadder(lad,r.c)||lad.map(function(x){return _gsRung(x[0],x[3],x[2],r.c,!!x[4],x[1]);}).join(''))
-        +'<div style="font-size:11px;color:var(--dim)">Net GEX '+_sdBig(r.ngex)+(r.reg?' · '+r.reg.toLowerCase():'')+(r.gexLive?' · live logger':'')+' · sorted high → low</div>';
-      if(r.flipFb){dv='No true flip found that day (≈ nearest strike), so treat the regime with caution.';dc='#8b8ba6';}
-      else if(_sdNum(r.flip)){var below=r.c<r.flip,pos=r.reg?/POS/i.test(r.reg):!below;dv=(pos?'Positive':'Negative')+' gamma: moves tend to '+(pos?'get absorbed.':'run.');if(Math.abs(r.c-r.flip)/r.c<0.002)dv+=' Price is sitting right at the flip ('+r.flip.toFixed(2)+'), so this can switch fast.';else dv+=' Price is '+(below?'below':'above')+' the flip.';dc=pos?UP:DN;}
+      dealer=(_gsLadder(lad,fpx)||lad.map(function(x){return _gsRung(x[0],x[3],x[2],fpx,!!x[4],x[1]);}).join(''))
+        +'<div style="font-size:11px;color:var(--dim)">Net GEX '+_sdBig(r.ngex)+(r.reg?' · '+r.reg.toLowerCase():'')+(r.gexLive?' · 0DTE OI, live logger':' · all-expiry OI, nightly')+' · sorted high → low</div>';
+      if(r.flipFb){dv='No flip in view'+(_sdNum(r.flipEst)?' ('+r.flipEst.toFixed(0)+' = window edge)':'')+': no zero crossing in the strike window, so treat the regime with caution.';dc='#8b8ba6';}
+      else if(_sdNum(r.flip)){var below=fpx<r.flip,pos=r.reg?/POS/i.test(r.reg):!below;dv=(pos?'Positive':'Negative')+' gamma: moves tend to '+(pos?'get absorbed.':'run.');if(Math.abs(fpx-r.flip)/fpx<0.002)dv+=' Price is sitting right at the flip ('+r.flip.toFixed(2)+'), so this can switch fast.';else dv+=' Price is '+(below?'below':'above')+' the flip.';dc=pos?UP:DN;}
       else{dv='No gamma flip in this snapshot.';dc='#8b8ba6';}
     }else{dealer='<div style="font-size:12px;color:var(--dim)">No GEX snapshot for this day.</div>';dv='GEX snapshots start Jul 14, 2026.';dc='#8b8ba6';}
     // ACTIVITY card
@@ -7633,8 +7693,8 @@
       +'<div style="max-height:300px;overflow-y:auto" data-gs-logscroll="1">';
     shown.forEach(function(r){r=_gsLiveFill(r,_gsLastG);
       var on=r.date===sel,mv=r.mv,col=mv>0?UP:mv<0?DN:'var(--dim)',pct=_sdNum(mv)&&r.o?mv/r.o*100:NaN;
-      var chip=r.flipFb?'<span style="color:var(--dim)" title="no zero crossing inside the ±10% strike window (Nov 29 fix)">no flip ±10%</span>':'<span style="color:var(--dim)">—</span>';
-      if(_sdNum(r.flip)&&_sdNum(r.c)){var ab=r.c>=r.flip,cc=ab?UP:FL;chip='<span style="padding:2px 7px;border-radius:9px;font-size:11px;background:'+cc+'1f;color:'+cc+'">'+(ab?'above':'below')+' '+(r.flipFb?'≈':'')+r.flip.toFixed(0)+'</span>';}
+      var chip=r.flipFb?'<span style="color:var(--dim)" title="no zero crossing inside the ±10% strike window'+(_sdNum(r.flipEst)?' ('+r.flipEst.toFixed(0)+' = window edge)':'')+'">no flip in view</span>':'<span style="color:var(--dim)">—</span>';
+      if(_sdNum(r.flip)&&_sdNum(r.c)){var fpx=r.gexLive&&_sdNum(r.flipPx)?r.flipPx:r.c,ab=fpx>=r.flip,cc=ab?UP:FL;chip='<span style="padding:2px 7px;border-radius:9px;font-size:11px;background:'+cc+'1f;color:'+cc+'">'+(ab?'above':'below')+' '+(r.flipFb?'≈':'')+r.flip.toFixed(r.gexLive?2:0)+'</span>';}
       var iv=_sdNum(r.hv)&&_sdNum(r.iv)?'<span style="color:'+(r.hv>r.iv?'#ff9f0a':'#29b6f6')+'">moved '+(r.hv>r.iv?'more':'less')+'</span> <span style="color:var(--dim)">'+r.hv.toFixed(1)+' / '+r.iv.toFixed(1)+'</span>':'<span style="color:var(--dim)">—</span>';
       var p=function(v){return r.h>r.l?(v-r.l)/(r.h-r.l)*100:50;};
       var bar=_sdNum(r.o)?'<div style="position:relative;height:7px;background:var(--line);border-radius:4px"><div style="position:absolute;left:'+Math.min(p(r.o),p(r.c)).toFixed(0)+'%;width:'+Math.max(2,Math.abs(p(r.c)-p(r.o))).toFixed(0)+'%;height:7px;border-radius:4px;background:'+col+'"></div></div>':'';
@@ -7679,7 +7739,8 @@
   function _gsLiveFill(r,G){
     if(!G||!G.live||r.date!==G.sdate)return r;
     var o=Object.assign({},r),LG=LIVE_GEX,le=G.latestEntry||{};
-    if(LG&&_sdNum(LG.net_gex)){var lv=LG.levels||{};o.flip=LG.gamma_flip;o.flipFb=/nearest/i.test(LG.gamma_flip_method||'');o.ngex=LG.net_gex;o.cw=lv.call_wall;o.pw=lv.put_wall;o.reg=LG.regime;o.gexLive=true;}
+    if(LG&&_sdNum(LG.net_gex)){var lv=LG.levels||{};o.flip=LG.gamma_flip;o.flipFb=/nearest/i.test(LG.gamma_flip_method||'');o.flipEst=LG.gamma_flip_est;o.ngex=LG.net_gex;o.cw=lv.call_wall;o.pw=lv.put_wall;o.reg=LG.regime;o.gexLive=true;
+      var sp=_qqqSpot(FULL[FULL.length-1]);if(sp)o.flipPx=sp.px;}   // Dec 7: above/below the flip uses the same price as the dealer map and GLANCE tile
     if(!_sdNum(o.hv)){var q=le.quant||{},rv=q.realized_vs_implied||{};if(_sdNum(rv.realized_vol_pct)){o.hv=rv.realized_vol_pct;o.iv=rv.implied_vol_pct;o.ivFrom=le.entry_date;}}
     return o;
   }
@@ -7827,7 +7888,8 @@
   function _mxCatalyst(e) {
     var hi = get(e, "calendar.us_high_impact", []); if (!hi || !hi.length) return "";
     var out = '<div class="p-sep"></div><div class="p-lbl"><span class="p-blu">Catalyst</span></div>';
-    hi.slice(0, 6).forEach(function (ev) { var isToday = String(ev.date || "").slice(0, 10) === String(e.entry_date || "").slice(0, 10);
+    // Dec 7: "TODAY" only for an event on today's real date (Pacific), never one from the logged session's day
+    hi.slice(0, 6).forEach(function (ev) { var isToday = !!ev.date && new Date(ev.date).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }) === _todayPT();
       out += '<div class="p-val-sm ' + (isToday ? "p-blu" : "p-dim") + '">' + esc(ev.title) + (isToday ? " — TODAY" : " · " + fmtDate(ev.date).replace(/<[^>]*>/g, "")) + '</div>'; });
     return out;
   }
@@ -8060,12 +8122,17 @@
   }
   // 6 · today's moves ranked in % with "how unusual" (today's % ÷ that ticker's normal daily move)
   function _wlMoves(e) {
+    // Dec 7: QQQ's move uses the same QQQ price as the GEX chart (live first, snapshot only as a fallback), measured
+    // against the same previous close the snapshot used (last / (1 + pct)). Other tickers are unchanged.
+    var qsp = _qqqSpot(e), qpct = function (r) { var l = Number(r.last), p = Number(r.pct_change), pc = isFinite(l) && isFinite(p) && (1 + p / 100) ? l / (1 + p / 100) : null;
+      return qsp && qsp.live && pc > 0 ? (qsp.px / pc - 1) * 100 : p; };
     var S = _wlSeries(), rows = _wlRows(e).filter(function (r) { return has(r.pct_change) && _WL_SKIP.indexOf(r.symbol) < 0; }).map(function (r) {
-      var hist = (S[r.symbol] || []).map(function (p) { return p.pct; }).filter(function (v) { return v !== null; }), sd = _mxStats(hist).s; return { s: r.symbol, p: Number(r.pct_change), z: sd ? Number(r.pct_change) / sd : null }; }).sort(function (a, b) { return b.p - a.p; });
+      var pp = r.symbol === "QQQ" ? qpct(r) : Number(r.pct_change);
+      var hist = (S[r.symbol] || []).map(function (p) { return p.pct; }).filter(function (v) { return v !== null; }), sd = _mxStats(hist).s; return { s: r.symbol, p: pp, z: sd ? pp / sd : null }; }).sort(function (a, b) { return b.p - a.p; });
     if (!rows.length) return ""; var mx = Math.max.apply(null, rows.map(function (r) { return Math.abs(r.p); })) || 1;
     return '<div class="p-lbl"><span class="p-num">06</span> Today\'s moves · % and how unusual</div>' + rows.map(function (r) { var up = r.p >= 0, w = Math.abs(r.p) / mx * 50, un = r.z !== null && Math.abs(r.z) >= 2;
       return '<div style="display:grid;grid-template-columns:60px 1fr 70px 90px;gap:6px;align-items:center;font-size:10.5px;margin:1px 0"><b style="color:' + _MX.txt + '">' + esc(r.s) + '</b><div style="position:relative;height:10px"><div style="position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid rgba(255,255,255,.18)"></div><div style="position:absolute;top:0;bottom:0;' + (up ? "left:50%" : "right:50%") + ';width:' + w.toFixed(1) + '%;background:' + (up ? _MX.up : _MX.dn) + ';opacity:.7;border-radius:2px"></div></div><span style="text-align:right;color:' + (up ? _MX.up : _MX.dn) + '">' + (up ? "+" : "") + r.p.toFixed(2) + '%</span><span style="text-align:right;color:' + (un ? _MX.warn : _MX.dim) + '">' + (r.z === null ? "" : (Math.abs(r.z)).toFixed(1) + "× normal" + (un ? " ⚑" : "")) + '</span></div>'; }).join("") +
-      _mxNote("× normal = today's move ÷ that ticker's typical daily move (standard deviation of its logged daily %). ⚑ = 2× or more, an unusual day for it.");
+      _mxNote("× normal = today's move ÷ that ticker's typical daily move (standard deviation of its logged daily %). ⚑ = 2× or more, an unusual day for it." + (qsp ? " QQQ uses " + qsp.px.toFixed(2) + " (" + qsp.src + "), the same price as the GEX chart." : ""));
   }
   // ===== Nov 16: Research trend lines + how long each move has lasted =====
   function _ptDays() { var by = {}; H.forEach(function (x) { if (x && x.entry_date) by[x.entry_date] = x; }); return Object.keys(by).sort().map(function (d) { return by[d]; }); }
@@ -8243,7 +8310,7 @@
   var _OR_M = [   // [key, label, format, which side is bad for fades: "lo" | "hi" | null (just flag extremes)]
     ["dv", "√det(G)", function (v) { return v.toFixed(3); }, "lo"],
     ["vr", "VR(2)", function (v) { return v.toFixed(2); }, "hi"],
-    ["gex", "Net GEX", function (v) { return fmtBig(v); }, "lo"],
+    ["gex", "Net GEX · all-expiry OI", function (v) { return fmtBig(v); }, "lo"],
     ["gr", "Gamma ratio", function (v) { return v.toFixed(3); }, null],
     ["flipd", "Distance to flip", function (v) { return (v > 0 ? "+" : "") + v.toFixed(2) + "%"; }, null],
     ["edge", "Edge (real − priced)", function (v) { return (v > 0 ? "+" : "") + v.toFixed(1) + "pp"; }, null],
@@ -8299,6 +8366,8 @@
     var g = (latest && LIVE_GEX && LIVE_GEX.strikes && LIVE_GEX.strikes.length) ? LIVE_GEX : (e.gex || {});
     var st = (g.strikes || []).filter(function (s) { return _orN(s.strike) !== null && _orN(s.net_gex) !== null; });
     var spot = _orN(g.spot); if (!st.length || spot === null) return '<div style="color:var(--dim);font-size:12px">No strike data for this session.</div>';
+    if (g === LIVE_GEX) { var _dsp = _qqqSpot(FULL[FULL.length - 1]); if (_dsp) spot = _dsp.px; }   // Dec 7: same price as the Today headline and GLANCE tile
+    var _dfr = g === LIVE_GEX ? _flipRead(g, spot) : null;
     st = st.slice().sort(function (a, b) { return Math.abs(a.strike - spot) - Math.abs(b.strike - spot); }).slice(0, 41).sort(function (a, b) { return b.strike - a.strike; });
     var L = g.levels || {}, flip = _orN(g.gamma_flip), cw = _orN(L.call_wall), pw = _orN(L.put_wall);
     var rh = 13, pt = 10, W = 1000, cx = 520, half = 380, Hh = pt * 2 + st.length * rh, kHi = st[0].strike, kLo = st[st.length - 1].strike;
@@ -8341,12 +8410,12 @@
     var sorted = st.slice().sort(function (a, b) { return b.net_gex - a.net_gex; }), top = sorted[0], bot = sorted[sorted.length - 1];
     var above = st.filter(function (s) { return s.strike > spot; }).reduce(function (a, s) { return a + s.net_gex; }, 0), below = st.filter(function (s) { return s.strike <= spot; }).reduce(function (a, s) { return a + s.net_gex; }, 0);
     var pill = function (t, c) { return '<span style="padding:6px 10px;border-radius:6px;background:' + c + '1a;color:' + c + ';font-size:12px">' + t + '</span>'; };
-    return '<div style="font-size:11px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px">' + (g === LIVE_GEX ? "LIVE" : esc(e.entry_date || "")) + ' · ' + st.length + ' STRIKES NEAREST PRICE · HOVER A BAR FOR CALLS / PUTS / OI</div>' +
+    return '<div style="font-size:11px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px">' + (g === LIVE_GEX ? "LIVE · 0DTE OI" : esc(e.entry_date || "") + " · ALL-EXPIRY OI (NIGHTLY)") + ' · ' + st.length + ' STRIKES NEAREST PRICE · HOVER A BAR FOR CALLS / PUTS / OI</div>' +
       '<svg viewBox="-20 -6 ' + (W + 40) + ' ' + (Hh + 10) + '" style="width:100%;height:auto;display:block">' + g2 + '</svg>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
       (top && top.net_gex > 0 ? pill("Biggest pin: $" + top.strike + " (" + fmtBig(top.net_gex) + ")", "#00e676") : "") +
       (bot && bot.net_gex < 0 ? pill("Biggest push zone: $" + bot.strike + " (" + fmtBig(bot.net_gex) + ")", "#ff453a") : "") +
-      (flip !== null ? pill("Price is $" + Math.abs(spot - flip).toFixed(2) + (spot >= flip ? " above" : " below") + " the flip", spot >= flip ? "#00e676" : "#ff453a") : "") +
+      (flip !== null ? pill("Price is $" + Math.abs(spot - flip).toFixed(2) + (spot >= flip ? " above" : " below") + " the flip", spot >= flip ? "#00e676" : "#ff453a") : (_dfr && _dfr.none ? pill(_dfr.txt, "#8b8ba6") : (g.gamma_flip_est != null ? pill("No flip in view (" + Number(g.gamma_flip_est).toFixed(0) + " = window edge)", "#8b8ba6") : ""))) +
       pill("Gamma above price " + fmtBig(above) + " · below " + fmtBig(below), "#5eead4") +
       (function () { var lg = e.gex || {}, out = "", pk = function (key) { var w = null, mx2 = -1; (lg.strikes || []).forEach(function (s2) { var a = Math.abs(Number(s2[key]) || 0); if (a > mx2) { mx2 = a; w = s2.strike; } }); return mx2 > 0 ? w : null; };
         if (has(lg.net_vex)) out += pill("Vega " + fmtBig(lg.net_vex), lg.net_vex >= 0 ? "#00e676" : "#ff453a");
@@ -8385,12 +8454,12 @@
     var S = [["px", "Price vs flip & walls", "#e8dede"], ["gex", "Net GEX", "#00e676"], ["pc", "Put / call", "#ff2be0"], ["vc", "Vanna & charm", "#29b6f6"]];
     var chips = S.map(function (x) { var on = !!O[x[0]]; return '<button type="button" class="qqq-layer" data-or-ovl="' + x[0] + '" aria-pressed="' + on + '" style="' + (on ? "" : "opacity:.4;text-decoration:line-through") + '"><span style="display:inline-block;width:10px;height:3px;background:' + x[2] + ';vertical-align:middle;margin-right:6px"></span>' + x[1] + '</button>'; }).join("");
     var mb = '<button type="button" class="qqq-layer" data-or-month="all" style="' + (cur === "all" ? "border-color:var(--accent);color:var(--accent)" : "") + '">All</button>' + months.map(function (m) { return '<button type="button" class="qqq-layer" data-or-month="' + m + '" style="' + (m === cur ? "border-color:var(--accent);color:var(--accent)" : "") + '">' + MN[+m.slice(5)] + " " + m.slice(2, 4) + '</button>'; }).join("");
-    var body = lane("px", "QQQ close with gamma flip (yellow) and walls (dashed)", 190, [
+    var body = lane("px", "QQQ close with gamma flip (yellow) and walls (dashed) · all-expiry OI, nightly", 190, [
         { get: function (m) { return m.cw; }, col: "#5eead4", dash: true, w: 1.3, lab: "call wall" },
         { get: function (m) { return m.pw; }, col: "#ff9f0a", dash: true, w: 1.3, lab: "put wall" },
         { get: function (m) { return m.flip; }, col: "#ffd600", lab: "flip" },
         { get: function (m) { return m.spot; }, col: "#e8dede", w: 2.3, lab: "QQQ" }]) +
-      lane("gex", "Net GEX (green = dealers long gamma, red = short)", 120, [{ bars: true, get: function (m) { return m.gex; } }], { zero: true, fmt: function (v) { return fmtBig(v); } }) +
+      lane("gex", "Net GEX · all-expiry OI (green = dealers long gamma, red = short)", 120, [{ bars: true, get: function (m) { return m.gex; } }], { zero: true, fmt: function (v) { return fmtBig(v); } }) +
       lane("pc", "Put / call ratio (all options)", 100, [{ get: function (m) { return m.pc; }, col: "#ff2be0", lab: "P/C" }], { fmt: function (v) { return v.toFixed(2); } }) +
       lane("vc", "Vanna (blue) and charm (orange) exposure", 120, [{ get: function (m) { return m.vanna; }, col: "#29b6f6", lab: "vanna" }, { get: function (m) { return m.charm; }, col: "#ff9f0a", lab: "charm" }], { zero: true, fmt: function (v) { return fmtBig(v); } });
     var neg = M.filter(function (m) { return m.gex !== null && m.gex < 0; }).length, abv = M.filter(function (m) { return m.spot !== null && m.flip !== null && m.spot >= m.flip; }).length, fl = M.filter(function (m) { return m.spot !== null && m.flip !== null; }).length;
@@ -9189,7 +9258,13 @@
             '<div style="position:absolute;left:' + pos.toFixed(1) + '%;top:24px;width:3px;height:14px;margin-left:-1.5px;background:var(--txt)"></div></div>' +
             '<div style="display:flex;justify-content:space-between;gap:12px;font-size:' + (SM ? 11 : 15) + 'px;font-weight:700;margin-top:4px">' +
             (dn ? '<span style="color:' + RB[sd] + '">▼ ' + dn[0].toFixed(2) + " " + esc(dn[1]) + " −$" + rd.toFixed(2) + "</span>" : "<span></span>") +
-            (up ? '<span style="color:' + RB[su] + ';text-align:right">' + up[0].toFixed(2) + " " + esc(up[1]) + " +$" + ru.toFixed(2) + " ▲</span>" : "<span></span>") + "</div></div>"); })();
+            (up ? '<span style="color:' + RB[su] + ';text-align:right">' + up[0].toFixed(2) + " " + esc(up[1]) + " +$" + ru.toFixed(2) + " ▲</span>" : "<span></span>") + "</div>" +
+            // Dec 7: name the measure, and flag your weekly lines when my_levels.json is more than 7 days old
+            (function () { var W = window.__myLvWeek, wk = W && W.week, old = "";
+              if (wk) { var days = Math.round((Date.parse(_todayPT() + "T12:00:00Z") - Date.parse(wk + "T12:00:00Z")) / 864e5);
+                if (days > 7) old = ' · <span style="color:#ff9f0a">your levels: week of ' + esc(new Date(wk + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })) + " · " + days + " days old</span>"; }
+              var meas = g ? "walls" + (g.gamma_flip != null ? " &amp; flip" : "") + ": 0DTE OI (live logger)" : "";
+              return meas || old ? '<div style="font-size:' + (SM ? 10 : 12) + 'px;color:var(--dim);margin-top:3px">' + meas + (meas ? old : old.replace(/^ · /, "")) + "</div>" : ""; })() + "</div>"); })();
         // light
         (function () { var lt = null;
           for (var i = H.length - 1; i >= 0 && !lt; i--) { var x = H[i]; if (!x || x.partial) continue; var raw = get(x, "quant.realized_vs_implied.spread_pct", null), v = Number(raw); if (raw != null && isFinite(v)) lt = { v: v, x: x }; }
@@ -9199,7 +9274,10 @@
           T.push(tile("RV − IV (pts)", (lt.v > 0 ? "+" : "") + lt.v.toFixed(1), vx != null ? "VXN basis " + (vx > 0 ? "+" : "") + vx.toFixed(1) : "", st(lt.v, -10, 30),
             "Realized − implied vol spread, pts (the old light). Old thresholds −5 / 3.5 / 15. Colour steps every 4 pts from −10 (violet) to +30 (red). Status: testing, not validated.", "span 2")); })();
         // GEX
-        if (g && g.regime) { var neg = /NEG/i.test(g.regime); T.push(tile("GEX", neg ? "γ < 0" : "γ > 0", (neg ? "dealers buy rips, sell dips → moves run" : "dealers sell rips, buy dips → moves stall") + (g.gamma_flip != null ? "<br>flips " + (neg ? "above " : "below ") + Number(g.gamma_flip).toFixed(2) : ""), neg ? 8 : 2, neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.")); }
+        // Dec 7: the flip line reads price vs the flip with the same price and flip as the Today headline and dealer map
+        // (was "flips above/below" guessed from the regime); no zero crossing -> "No flip in view (N = window edge)".
+        if (g && g.regime) { var neg = /NEG/i.test(g.regime), _gsp = _qqqSpot(FULL[FULL.length - 1]), _fr = _flipRead(g, _gsp ? _gsp.px : g.spot);
+          T.push(tile("GEX · 0DTE OI", neg ? "γ < 0" : "γ > 0", (neg ? "dealers buy rips, sell dips → moves run" : "dealers sell rips, buy dips → moves stall") + (_fr ? "<br>" + (_fr.none ? _fr.txt : _fr.side ? "price $" + _fr.gap.toFixed(2) + " " + _fr.side + " flip " + _fr.flip.toFixed(2) : "flip " + _fr.flip.toFixed(2)) : ""), neg ? 8 : 2, (neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.") + " Measure: live 0DTE logger, open-interest weighted.")); }
         // lean (our fear & greed)
         (function () { var vx = H.map(function (x) { return get(x, "markets.VIX.last", null); }).filter(function (v) { return v != null; }),
             pcs = H.map(function (x) { return get(x, "options.equity_pc", null); }).filter(function (v) { return v != null; });
@@ -9217,6 +9295,9 @@
         (function () { var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }), ev = get(H[H.length - 1], "calendar.all_events", []) || [];
           var ptDate = function (s) { return new Date(s).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }); }, ptTime = function (s) { return new Date(s).toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" }).replace(/ (AM|PM)/, ""); };
           var t = ev.filter(function (x) { return x.country === "USD" && x.date && ptDate(x.date) === today && /High|Medium/.test(x.impact || ""); }), hi = t.filter(function (x) { return x.impact === "High"; }).length;
+          // Dec 7: same test as the old news chip: if the logged calendar has nothing dated today or later, today's
+          // calendar hasn't loaded yet, so say that instead of "0".
+          if (!ev.some(function (x) { return x.date && ptDate(x.date) >= today; })) { T.push(tile("US EVENTS (PT)", "—", "not loaded yet · loads with first log", null, "Today's calendar hasn't been logged yet. It loads with the first log of the day.")); return; }
           T.push(tile("US EVENTS (PT)", String(t.length), t.length ? t.map(function (x) { return ptTime(x.date) + " " + esc(x.title) + (x.impact === "High" ? " ●" : ""); }).join("<br>") : "no high/med-impact releases", t.length ? Math.min(9, 3 + t.length + hi * 2) : null,
             t.map(function (x) { return ptTime(x.date) + " " + x.title + " (" + x.impact + ")"; }).join(" · ") || "No high/medium US news today (PT).")); })();
         // size

@@ -430,7 +430,12 @@ def fetch_venue_concentration():
         iso = d.strftime("%Y-%m-%d")
         vol_rows, vol_total = _cboe_share_day("Volume", iso)
         if vol_total > 0 and vol_rows:
-            prem_rows, prem_total = _cboe_share_day("premium", iso)   # Nov 29: Cboe only accepts lowercase; "Premium" returned the volume table
+            # Dec 7: the Cboe page asks for premium with bias "Notional Value" (its "Net Option Premium Summary" tab).
+            # "premium" / "Premium" are not real bias names: Cboe mostly answered with the VOLUME table, so premium share
+            # was a copy of volume share on most nights (the Nov 29 lowercase fix only looked right on some nights).
+            prem_rows, prem_total = _cboe_share_day("Notional Value", iso)
+            if not prem_rows or prem_total <= 0 or prem_total == vol_total:
+                prem_rows, prem_total = None, None   # premium not given for this day: leave it out, never copy volume
             sessions.append((iso, vol_rows, prem_rows, vol_total, prem_total))
         d = d - timedelta(days=1)
 
@@ -441,7 +446,7 @@ def fetch_venue_concentration():
     def _avg_by_venue(pick):
         acc, cnt = {}, {}
         for sess in sessions:
-            for row in pick(sess):
+            for row in pick(sess) or []:
                 v = row["venue"]
                 acc[v] = acc.get(v, 0.0) + row["share"] * 100.0
                 cnt[v] = cnt.get(v, 0) + 1
@@ -454,6 +459,8 @@ def fetch_venue_concentration():
     newest_iso, newest_vol, newest_prem, newest_voltot, newest_premtot = sessions[0]
 
     def _build(today_rows, avg_map):
+        if not today_rows:
+            return None
         out = []
         for row in today_rows:
             v = row["venue"]
@@ -467,11 +474,13 @@ def fetch_venue_concentration():
 
     return {
         "volume_share": _build(newest_vol, vol_avg),
-        "premium_share": _build(newest_prem, prem_avg),
+        "premium_share": _build(newest_prem, prem_avg) or [],
         "total_volume": int(newest_voltot),
-        "total_premium": int(newest_premtot),
+        "total_premium": int(newest_premtot) if newest_premtot else None,
         "session_date": newest_iso,
         "sessions_in_avg": len(sessions),
+        "premium_sessions_in_avg": sum(1 for s in sessions if s[2]),
+        "premium_bias": "Notional Value",   # Dec 7: marks a real premium pull (older nights may hold a copy of volume)
     }
 
 
