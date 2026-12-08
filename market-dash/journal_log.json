@@ -15,9 +15,9 @@
    "first": "7:59",
    "last": "8:42",
    "best": "8:26 P 640.0 +2",
-   "score": 4.0,
-   "kept": 4,
-   "of": 10,
+   "score": 4.5,
+   "kept": 5,
+   "of": 11,
    "checks": [
     {
      "rule": "8 trades or fewer",
@@ -76,14 +76,14 @@
     },
     {
      "rule": "Logged the day",
-     "ok": null,
-     "why": "logging started Nov 17"
+     "ok": true,
+     "why": "ramble logged"
     }
    ],
-   "summary": null,
-   "right": null,
-   "fix": null,
-   "ramble": false,
+   "summary": "Monday. QQQ gapped down from Friday's 654.57 to open 646.79, tagged 648.62, then sold off to 641.34 and closed near 644, below VWAP all day; VIX up 7%. Short gamma, no flip in view. He traded 7:59\u20138:42 only: 8 entries, 20 contracts, \u2212$203. In my words: \"I was trying something new. Instead of jumping between calls and puts I defined one side, and today while I decided to be a buyer I still was on the wrong side, so I added in on a discount candle moving my stop to the original \u2212.15, so one trade might lose only \u22127 to \u221210, which is great \u2014 but still on the wrong side at the wrong time. So sad I lost \u2212200, especially since I'm down so much, but happy I was able to find a new strategy.\"",
+   "right": "Picked one side instead of flipping calls/puts. Stops stayed tight (median loser \u2212$0.14 a contract), no chasing, and he waited out the open (first entry 7:59). The P640 \u00d74 put was the one trade with the tape (+$2).",
+   "fix": "1) The side was a call buyer on a down day: QQQ was below the open and below VWAP the whole time; the 6 calls lost $200, the 2 puts were flat. Choose the side from the tape (below open + below VWAP = puts), not before the open. 2) Kept going after 3 losses in a row at 8:22 and past \u2212$75: the last 4 entries lost $148. 3) Sized to 4 contracts three times, each right after a loss \u2014 same pattern as Dec 4. 4) 4 entries against the 20-min candle; two candles had 3 entries.",
+   "ramble": true,
    "sized": {
     "n": 6,
     "pnl": -184.0,
@@ -2217,9 +2217,9 @@
    "pnl": -203.0,
    "trades": 8,
    "wins": 1,
-   "score": 4.0,
-   "kept": 4,
-   "of": 10,
+   "score": 4.5,
+   "kept": 5,
+   "of": 11,
    "best2": -3.0,
    "rest": -200.0,
    "first20": 0,
@@ -2230,7 +2230,7 @@
     {
      "date": "2026-12-07",
      "pnl": -203.0,
-     "score": 4.0,
+     "score": 4.5,
      "trades": 8
     }
    ],
@@ -2273,6 +2273,10 @@
     ],
     "Size 2 contracts or less": [
      0,
+     1
+    ],
+    "Logged the day": [
+     1,
      1
     ]
    },
