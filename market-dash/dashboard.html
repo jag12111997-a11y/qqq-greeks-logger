@@ -918,6 +918,22 @@
   (window.MARKET_DASH_HISTORY || []).forEach(function (e) { if (e) { window._noFakeFlip(e.gex); window._sideWalls(e.gex); } });
   var H = (window.MARKET_DASH_HISTORY || []).slice();
   var app = document.getElementById("app");
+  // Dec 7 (new layout, opt-in): dashboard.html?embed=<view> shows ONLY that tab body for dashboard2.html (no header, GLANCE,
+  // tab bars, Float, footer) and posts its height to the parent. Without ?embed= none of this runs: the page is unchanged.
+  var EMBED = (function () { var m = /[?&]embed=(today|qqqdata|options|macro|watchlist|strategy)(?:&|$)/.exec(location.search); return m ? m[1] : null; })();
+  if (EMBED) {
+    document.documentElement.classList.add("d2e");
+    var _eSt = document.createElement("style");
+    _eSt.textContent = "html.d2e .scan,html.d2e #app>header,html.d2e #nqtabs,html.d2e footer,html.d2e #floatBtn,html.d2e #livebadge,html.d2e #rz-box,html.d2e #webull-live{display:none!important}" +
+      "html.d2e body{padding-top:8px!important;padding-bottom:8px!important;min-height:0!important}html.d2e .p-page{min-height:0!important}";
+    document.head.appendChild(_eSt);
+    var _eH = 0, _ePost = function () {
+      var h = Math.ceil(app.getBoundingClientRect().bottom + window.scrollY) + 12;
+      if (Math.abs(h - _eH) > 2) { _eH = h; try { window.parent.postMessage({ d2h: h, d2v: EMBED }, "*"); } catch (xE) {} }
+    };
+    if (window.ResizeObserver) new ResizeObserver(_ePost).observe(app);
+    setInterval(_ePost, 1000);
+  }
 
   // Overlay-chart UI state. mode: "dxy" (everything vs the dollar) or "rebase".
   // hidden: symbols toggled off. big: fullscreen. Survives the 60s live redraw.
@@ -931,6 +947,10 @@
     if (_st === "nasdaq" || _st === "cockpit") TAB = "nasdaq";
     if (_st === "cockpit") localStorage.setItem("md:tab", "nasdaq");
   } catch (eTab) {}
+  if (EMBED) {   // embed: pick the view in memory only (saved tab choices of the classic page are not touched)
+    TAB = EMBED === "macro" || EMBED === "watchlist" ? "dash" : EMBED === "strategy" ? "strategy" : "nasdaq";
+    if (TAB === "dash") window.DASHV = EMBED === "watchlist" ? "watch" : "macro";
+  }
   try {
     var _cm = localStorage.getItem("md:chartmode"); if (_cm) CHART.mode = _cm;
     var _ch = parseInt(localStorage.getItem("md:charth2"), 10);
@@ -8480,6 +8500,7 @@
   });
   // Nov 15: Nasdaq sub-tabs (Today · QQQ Data), remembered.
   window.NQV=(function(){try{var v=localStorage.getItem('md:nqv');return v==='data'||v==='opt'?v:'today';}catch(e){return 'today';}})();
+  if (EMBED === "today" || EMBED === "qqqdata" || EMBED === "options") window.NQV = EMBED === "qqqdata" ? "data" : EMBED === "options" ? "opt" : "today";
   function _nqTop(){var t=document.getElementById('nqtabs');if(!t)return;var y=t.getBoundingClientRect().top+window.scrollY-8;if(window.scrollY>y)window.scrollTo(0,Math.max(0,y));_lastUserScroll=Date.now()+1;}
   document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-nqv]');if(!b)return;var v=b.getAttribute('data-nqv');if(v===window.NQV)return;
     window.NQV=v;try{localStorage.setItem('md:nqv',v);}catch(e){}renderAllWidgets(true);_nqTop();});
@@ -9413,6 +9434,7 @@
       "<header><h1>ༀ</h1>" +
       '<span class="stamp" id="cclock" style="font-variant-numeric:tabular-nums;color:var(--fg,#e8e8f0)">' + (window.__cclockTxt ? window.__cclockTxt() : "") + "</span>" +
       '<span style="flex:1"></span>' +
+      (EMBED ? "" : '<a href="dashboard2.html" style="font:600 11px ui-monospace,Menlo,monospace;color:var(--dim);white-space:nowrap;margin-right:8px">Try the new layout ›</a>') +
       '<select id="pick">' + opts + "</select>" +
       '<div id="hdrq" class="stamp" style="flex-basis:100%;width:100%;margin-top:-6px">' + window.__hdrqHtml() + "</div>" +
       "</header>";
@@ -9510,7 +9532,7 @@
         '<div class="p-panel">' + _sectorHeat().replace('<div class="p-sep"></div>', '') + _mxEvents(e) + '<div class="p-sep"></div>' + secWeek(e) + '</div>' +
         _pipeFooter + '</div>';
 
-    app.innerHTML = _header + tabBar() +
+    app.innerHTML = _header + (EMBED ? "" : tabBar()) +
       (TAB === "replay"
         ? ('<div class="flow"><iframe src="trade-replay.html" title="Trade Replay" style="width:100%;height:calc(100vh - 170px);border:1px solid var(--line);border-radius:10px;background:#0c0710"></iframe></div>')
         : TAB === "strategy"
