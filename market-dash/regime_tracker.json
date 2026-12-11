@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-09",
- "mornings": 105,
+ "updated": "2026-12-10",
+ "mornings": 106,
  "first": "2026-07-14",
  "normal_per20": {
   "reverse": 6.8,
@@ -18,8 +18,8 @@
  },
  "rolling": {
   "5": {
-   "reverse": 0,
-   "one-way then box": 4,
+   "reverse": 1,
+   "one-way then box": 3,
    "continue": 0,
    "no move": 1,
    "late move": 0
@@ -32,19 +32,19 @@
    "late move": 0
   },
   "20": {
-   "reverse": 10,
-   "one-way then box": 7,
+   "reverse": 11,
+   "one-way then box": 6,
    "continue": 1,
    "no move": 2,
    "late move": 0
   }
  },
  "streak": {
-  "type": "one-way then box",
-  "length": 2
+  "type": "reverse",
+  "length": 1
  },
  "all_counts": {
-  "reverse": 32,
+  "reverse": 33,
   "one-way then box": 27,
   "continue": 11,
   "no move": 13,
@@ -481,6 +481,11 @@
    "date": "2026-12-09",
    "reverse": 10,
    "oneway": 7
+  },
+  {
+   "date": "2026-12-10",
+   "reverse": 11,
+   "oneway": 6
   }
  ],
  "days": [
@@ -1715,6 +1720,19 @@
    "range": 8.91,
    "moves": [
     "6:30 TREND +8.46"
+   ]
+  },
+  {
+   "date": "2026-12-10",
+   "warmup": false,
+   "type": "reverse",
+   "scenario": "OPEN DRIVE \u2192 reverses",
+   "big": 6.52,
+   "range": 20.32,
+   "moves": [
+    "6:30 BURST +10.29",
+    "6:42 TREND -14.49",
+    "7:45 TREND -9.38"
    ]
   }
  ],
