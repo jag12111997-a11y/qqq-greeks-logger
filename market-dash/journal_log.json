@@ -15,9 +15,9 @@
    "first": "6:30",
    "last": "7:09",
    "best": "6:30 C 658.0 +359",
-   "score": 5.5,
-   "kept": 6,
-   "of": 11,
+   "score": 5.8,
+   "kept": 7,
+   "of": 12,
    "checks": [
     {
      "rule": "8 trades or fewer",
@@ -76,14 +76,14 @@
     },
     {
      "rule": "Logged the day",
-     "ok": null,
-     "why": "logging started Nov 17"
+     "ok": true,
+     "why": "ramble logged"
     }
    ],
-   "summary": null,
-   "right": null,
-   "fix": null,
-   "ramble": false,
+   "summary": "Thursday. 6:30\u20137:09: 9 entries, 13 contracts, +$300. The 6:30 C658 \u00d72 at about 1.04 hit the take-profit at 2.82 and the trailing stop at 2.86 by 6:42: +$359. Then 8 call reloads on the 664 strike from 6:45\u20137:02 as the premium slid 0.89 \u2192 0.31 (\u2212$79), then he flipped to 644 puts at 7:02 and the third one paid 1.27 \u2192 1.86 (+$20 net on puts). In my words: \"Thursday was a disciplined day, but I should have sized up \u2014 because of the drawdown I didn't, which is fine! I made my stops wider, from .20, and I actually let the trades hit my take profits for once! I did keep reloading for a continuation and it cost me, instead of buying for the dump.\"",
+   "right": "Let the winner run to the take-profit instead of cutting it: one entry made +$359, the best single trade in weeks. Sized small on purpose in a drawdown. Stops held at the planned width, so each reload cost only $1\u2013$18 a contract.",
+   "fix": "1) The reloads fought the tape: each new 664 call was bought cheaper than the last (0.89, 0.61, 0.52, 0.45, 0.31) \u2014 a falling premium means QQQ is falling. Two lower-priced reloads in a row = flip to puts or stop. 2) The dump was the trade: the puts that finally worked came after 8 call entries. 3) After a +$359 winner by 6:42, the day was done; the next 8 entries netted \u2212$59.",
+   "ramble": true,
    "sized": {
     "n": 4,
     "pnl": 306.0,
@@ -105,9 +105,9 @@
    "first": "6:30",
    "last": "8:51",
    "best": "6:30 C 658.0 +90",
-   "score": 4.0,
-   "kept": 4,
-   "of": 10,
+   "score": 4.5,
+   "kept": 5,
+   "of": 11,
    "checks": [
     {
      "rule": "8 trades or fewer",
@@ -166,14 +166,14 @@
     },
     {
      "rule": "Logged the day",
-     "ok": null,
-     "why": "logging started Nov 17"
+     "ok": true,
+     "why": "ramble logged"
     }
    ],
-   "summary": null,
-   "right": null,
-   "fix": null,
-   "ramble": false,
+   "summary": "Wednesday. 6:30\u20136:57: 9 entries, 14 contracts, \u2212$39. The 6:30 C658 \u00d73 rode to 1.30 for +$90, then calls and puts flipped back and forth in chop: 6 of the next 7 entries lost $14\u2013$33 each. In my words: \"Wednesday was chop.\"",
+   "right": "Took the open move (+$90 on the 658 calls) and every loser stayed small \u2014 the stops did their job in chop.",
+   "fix": "1) On a chop day the open winner is the day: after +$90 at 6:41, the next 7 entries gave back $129. 2) 3 losses in a row by 6:51 and kept going. 3) The 6:57 C669 \u00d72 at 0.17 was a lottery ticket held to 8:51 (\u2212$20).",
+   "ramble": true,
    "sized": {
     "n": 3,
     "pnl": 37.0,
@@ -2486,9 +2486,9 @@
    "pnl": 118.0,
    "trades": 34,
    "wins": 7,
-   "score": 5.0,
-   "kept": 22,
-   "of": 44,
+   "score": 5.2,
+   "kept": 24,
+   "of": 46,
    "best2": 467.0,
    "rest": -349.0,
    "first20": 535.0,
@@ -2511,13 +2511,13 @@
     {
      "date": "2026-12-09",
      "pnl": -39.0,
-     "score": 4.0,
+     "score": 4.5,
      "trades": 9
     },
     {
      "date": "2026-12-10",
      "pnl": 300.0,
-     "score": 5.5,
+     "score": 5.8,
      "trades": 9
     }
    ],
@@ -2563,8 +2563,8 @@
      4
     ],
     "Logged the day": [
-     2,
-     2
+     4,
+     4
     ],
     "Sat out on time (+$60 on a flipping tape)": [
      1,
