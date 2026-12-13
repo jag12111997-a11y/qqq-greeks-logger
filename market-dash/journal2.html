@@ -353,7 +353,7 @@ function exitCard(){
     +'<ul class="steps">'+body.map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul></div>';
 }
 
-/* ---------- LOSS BUDGET $150 / 2 weeks, stacking ---------- */
+/* ---------- LOSS BUDGET $120 / 2 weeks, stacking ---------- */
 function dailyPnl(){
   var o={};
   if(TL)TL.forEach(function(t){if(t.date>='2026-11-02')o[t.date]=(o[t.date]||0)+t.pnl;});
@@ -366,7 +366,7 @@ function budgetBlocks(){
     var s=addDays(start,14*b),e=addDays(s,11);if(s>today)break;
     var net=0,n=0;Object.keys(P).forEach(function(d){if(d>=s&&d<=e){net+=P[d];n++;}});
     var tdays=0;for(var i=0;i<12;i++){var d=addDays(s,i),w=dt(d).getDay();if(w>0&&w<6&&d<=today)tdays++;}
-    var avail=carry+150,used=Math.max(0,-net),left=avail-used;
+    var avail=carry+120,used=Math.max(0,-net),left=avail-used;
     out.push({s:s,e:e,net:Math.round(net),n:n,tdays:tdays,carryIn:carry,avail:avail,used:used,left:left,done:today>e});
     carry=Math.max(0,left);
   }
@@ -375,22 +375,22 @@ function budgetBlocks(){
 function budgetCard(){
   var B=budgetBlocks();
   if(!B.length)return '<div class="card s6" id="budget"><span class="lb">Loss budget</span><div class="sub">Starts Mon Nov 2 2026.</div></div>';
-  var c=B[B.length-1],sc=Math.max(c.avail,c.used,150),P=function(v){return Math.max(0,Math.min(100,v/sc*100));};
-  var bricks='';for(var k=0;k*150<c.avail;k++){var w=Math.min(150,c.avail-k*150);bricks+='<span style="width:'+P(w)+'%;border-right:2px solid var(--card);background:'+(k===Math.floor(c.avail/150-1e-9)?'#86EFAC':'#BBF7D0')+'"></span>';}
+  var c=B[B.length-1],sc=Math.max(c.avail,c.used,120),P=function(v){return Math.max(0,Math.min(100,v/sc*100));};
+  var bricks='';for(var k=0;k*120<c.avail;k++){var w=Math.min(120,c.avail-k*120);bricks+='<span style="width:'+P(w)+'%;border-right:2px solid var(--card);background:'+(k===Math.floor(c.avail/120-1e-9)?'#86EFAC':'#BBF7D0')+'"></span>';}
   var usedW=P(Math.min(c.used,c.avail)),over=c.used>c.avail;
   var bar='<div class="bud" role="img" aria-label="'+dollars(c.left)+' left of '+dollars(c.avail)+'">'+bricks
     +(c.used?'<span style="position:absolute;right:0;top:0;bottom:0;width:'+usedW+'%;background:repeating-linear-gradient(135deg,'+RD+' 0 5px,#FCA5A5 5px 10px)"></span>':'')+'</div>';
-  var ticks='';for(k=0;k*150<=c.avail;k++)ticks+='<span style="position:absolute;left:'+P(k*150)+'%;transform:translateX('+(k===0?'0':P(k*150)>94?'-100%':'-50%')+')">$'+k*150+'</span>';
+  var ticks='';for(k=0;k*120<=c.avail;k++)ticks+='<span style="position:absolute;left:'+P(k*120)+'%;transform:translateX('+(k===0?'0':P(k*120)>94?'-100%':'-50%')+')">$'+k*120+'</span>';
   var rows=B.map(function(b,i){var cur=i===B.length-1;
     return '<div class="row" style="gap:10px;padding:7px 0;border-bottom:1px solid #EDEDED;flex-wrap:wrap'+(cur?';font-weight:600':'')+'"><span class="n" style="min-width:108px">'+span(b.s,b.e)+'</span>'
       +'<span class="n" style="min-width:60px;color:'+pc(b.net)+'">'+money(b.net)+'</span>'
-      +'<span class="sub" style="flex:1;min-width:150px">'+(cur&&!b.done?'so far · '+b.tdays+' of 10 days · ':'')+(b.used?'used '+dollars(b.used)+' of '+dollars(b.avail):'+$150 → ')+(b.done?' kept '+dollars(Math.max(0,b.left)):b.used?'':' '+dollars(b.avail)+' available')+(b.left<0?' · <span class="neg">over by '+dollars(-b.left)+'</span>':'')+'</span></div>';}).join('');
-  return '<div class="card s6 col" id="budget" style="gap:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">Loss budget · $150 per 2 weeks</span><span class="chip o">stacks</span></div>'
+      +'<span class="sub" style="flex:1;min-width:150px">'+(cur&&!b.done?'so far · '+b.tdays+' of 10 days · ':'')+(b.used?'used '+dollars(b.used)+' of '+dollars(b.avail):'+$120 → ')+(b.done?' kept '+dollars(Math.max(0,b.left)):b.used?'':' '+dollars(b.avail)+' available')+(b.left<0?' · <span class="neg">over by '+dollars(-b.left)+'</span>':'')+'</span></div>';}).join('');
+  return '<div class="card s6 col" id="budget" style="gap:12px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">Loss budget · $120 per 2 weeks</span><span class="chip o">stacks</span></div>'
     +'<div class="row" style="gap:8px 14px;flex-wrap:wrap;align-items:baseline"><span class="n" style="font-size:44px;line-height:46px;font-weight:800;letter-spacing:-.02em;color:'+(c.left>0?G:R2)+'">'+(c.left<0?'−':'')+dollars(c.left)+'</span><span style="font-size:15px;font-weight:600">'+(c.left>=0?'left':'over')+'</span><span class="sub">of '+dollars(c.avail)+' available · '+span(c.s,c.e)+'</span></div>'
     +'<div class="col" style="gap:4px">'+bar+'<div class="n" style="position:relative;height:16px;font-size:11px;color:var(--mut)">'+ticks+'</div></div>'
-    +'<div class="row" style="gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)"><span class="row" style="gap:5px"><span style="width:12px;height:10px;border-radius:2px;background:#BBF7D0"></span>$150 per block</span><span class="row" style="gap:5px"><span style="width:12px;height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,'+RD+' 0 3px,#FCA5A5 3px 6px)"></span>lost this block '+(over?'(over the budget)':'')+'</span></div>'
+    +'<div class="row" style="gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)"><span class="row" style="gap:5px"><span style="width:12px;height:10px;border-radius:2px;background:#BBF7D0"></span>$120 per block</span><span class="row" style="gap:5px"><span style="width:12px;height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,'+RD+' 0 3px,#FCA5A5 3px 6px)"></span>lost this block '+(over?'(over the budget)':'')+'</span></div>'
     +'<div class="col">'+rows+'</div>'
-    +'<span class="sub" style="line-height:18px">Blocks of two trading weeks from Mon Nov 2. Each block adds $150 of loss cushion; what a block doesn’t lose carries forward; profits never add more than the $150.'+(TL?'':' (Day P&L from journal_log.json.)')+'</span></div>';
+    +'<span class="sub" style="line-height:18px">Blocks of two trading weeks from Mon Nov 2. Each block adds $120 of loss cushion; what a block doesn’t lose carries forward; profits never add more than the $120.'+(TL?'':' (Day P&L from journal_log.json.)')+'</span></div>';
 }
 
 /* ---------- THIS WEEK at a glance ---------- */

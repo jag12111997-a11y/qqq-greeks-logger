@@ -339,13 +339,13 @@ function todayCandles() {   // today's 1-min IEX bars from auction_live.json, PT
   A.candles.forEach(function (c) { var p = pt(new Date(c.time * 1000)); if (!day) day = p.day; if (p.day !== day) return; var m = p.min - 390; if (m < 0 || m >= 390) return; out.push({ m: m, o: c.open, h: c.high, l: c.low, c: c.close }); });
   out.sort(function (a, b) { return a.m - b.m; }); return { day: day, c: out };
 }
-function budget() {   // journal2.html: $150 per 2 trading weeks from Mon Nov 2, unused cushion stacks; profits never add more than $150
+function budget() {   // journal2.html: $120 per 2 trading weeks from Mon Nov 2, unused cushion stacks; profits never add more than $120
   var P = {}, today = todayPT(), out = [], carry = 0;
   (D.tl || []).forEach(function (t) { if (t.date >= "2026-11-02") P[t.date] = (P[t.date] || 0) + t.pnl; });
   if (!D.tl && D.jl && D.jl.entries) D.jl.entries.forEach(function (e) { P[e.date] = e.pnl; });
   for (var b = 0; b < 200; b++) { var s = addDays("2026-11-02", 14 * b), e = addDays(s, 11); if (s > today) break;
     var net = 0; Object.keys(P).forEach(function (d) { if (d >= s && d <= e) net += P[d]; });
-    var avail = carry + 150, used = Math.max(0, -net), left = avail - used; out.push({ s: s, e: e, avail: avail, used: used, left: left }); carry = Math.max(0, left); }
+    var avail = carry + 120, used = Math.max(0, -net), left = avail - used; out.push({ s: s, e: e, avail: avail, used: used, left: left }); carry = Math.max(0, left); }
   return out.length ? out[out.length - 1] : null;
 }
 function afterLoss() {   // performance.html alerts(): last 5 trading days, re-entry within 1 min of a losing exit, and size-ups
@@ -407,7 +407,7 @@ function paintTrade() {
   var risk = '<div class="card risk"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="lb">Today</span><span class="sub">loss limit −$75</span></div>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><span class="n ' + (pnl < 0 ? "neg" : pnl > 0 ? "pos" : "") + '" style="font-size:24px;font-weight:800">' + smoney(pnl) + '</span><span class="sub">of −$75 limit · ' + (tt.length ? tt.length + " trade" + (tt.length === 1 ? "" : "s") + " logged" : "no trades logged yet today") + "</span></div>" +
     '<div class="trk" role="img" aria-label="' + Math.round(lossPct) + '% of the loss limit used"><span style="width:' + lossPct + "%;background:" + (lossPct >= 100 ? "var(--r)" : lossPct >= 60 ? "var(--a)" : "var(--g)") + '"></span></div>' +
-    (B ? '<div class="sub">Budget <b class="n" style="color:' + (B.left < 0 ? "var(--r)" : "var(--txt)") + '">' + money(B.left) + "</b> of " + money(B.avail) + " left · $150 per 2 weeks, stacks · new block " + mdLabel(addDays(B.s, 14)) + "</div>" : "") +
+    (B ? '<div class="sub">Budget <b class="n" style="color:' + (B.left < 0 ? "var(--r)" : "var(--txt)") + '">' + money(B.left) + "</b> of " + money(B.avail) + " left · $120 per 2 weeks, stacks · new block " + mdLabel(addDays(B.s, 14)) + "</div>" : "") +
     '<div class="sub" style="margin-top:2px">Trades come in from the nightly import (my_trades_list.json), so today fills in after the close.</div></div>';
   // 4 verdict tiles
   var T = [];
