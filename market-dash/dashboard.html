@@ -9423,7 +9423,7 @@
             var A = K[fin[fin.length - 2]], B2 = K[fin[fin.length - 1]], prev = fin.slice(0, -1).map(function (q) { return K[q]; });
             var hi = Math.max.apply(null, prev.map(function (q) { return q.h; })), lo = Math.min.apply(null, prev.map(function (q) { return q.l; }));
             var flip = col(A) !== 0 && col(B2) !== 0 && col(A) !== col(B2), held = B2.c <= hi && B2.c >= lo;
-            window.__ccRange = flip && held ? '  ·  <b style="color:#ff9f0a" title="Last two finished 20-min candles are opposite colours and price closed back inside the morning range: a rotating tape. Agreed rule: up $60+ on a tape like this = done for the day.">⇄ RANGE MODE · up $60+? done</b>' : "";
+            window.__ccRange = flip && held ? '  ·  <b style="color:#ff9f0a" title="Last two finished 20-min candles are opposite colours and price closed back inside the morning range: a rotating tape. Momentum ideas need a 1-min close outside the range.">⇄ RANGE MODE · needs a close outside</b>' : "";
           } else window.__ccRange = "";
         });
       };

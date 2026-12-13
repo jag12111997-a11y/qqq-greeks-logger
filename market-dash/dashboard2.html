@@ -404,9 +404,9 @@ function paintTrade() {
   // risk bar: today's P&L vs the −$75 daily stop + the stacking budget
   var td = todayPT(), tt = (D.tl || []).filter(function (t) { return t.date === td; }), pnl = tt.reduce(function (s, t) { return s + t.pnl; }, 0), B = budget();
   var lossPct = Math.max(0, Math.min(100, -pnl / 75 * 100));
-  var risk = '<div class="card risk"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="lb">Today</span><span class="sub">daily stop −$75 or 3 losses in a row</span></div>' +
-    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><span class="n ' + (pnl < 0 ? "neg" : pnl > 0 ? "pos" : "") + '" style="font-size:24px;font-weight:800">' + smoney(pnl) + '</span><span class="sub">of −$75 stop · ' + (tt.length ? tt.length + " trade" + (tt.length === 1 ? "" : "s") + " logged" : "no trades logged yet today") + "</span></div>" +
-    '<div class="trk" role="img" aria-label="' + Math.round(lossPct) + '% of the daily stop used"><span style="width:' + lossPct + "%;background:" + (lossPct >= 100 ? "var(--r)" : lossPct >= 60 ? "var(--a)" : "var(--g)") + '"></span></div>' +
+  var risk = '<div class="card risk"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="lb">Today</span><span class="sub">loss limit −$75</span></div>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><span class="n ' + (pnl < 0 ? "neg" : pnl > 0 ? "pos" : "") + '" style="font-size:24px;font-weight:800">' + smoney(pnl) + '</span><span class="sub">of −$75 limit · ' + (tt.length ? tt.length + " trade" + (tt.length === 1 ? "" : "s") + " logged" : "no trades logged yet today") + "</span></div>" +
+    '<div class="trk" role="img" aria-label="' + Math.round(lossPct) + '% of the loss limit used"><span style="width:' + lossPct + "%;background:" + (lossPct >= 100 ? "var(--r)" : lossPct >= 60 ? "var(--a)" : "var(--g)") + '"></span></div>' +
     (B ? '<div class="sub">Budget <b class="n" style="color:' + (B.left < 0 ? "var(--r)" : "var(--txt)") + '">' + money(B.left) + "</b> of " + money(B.avail) + " left · $150 per 2 weeks, stacks · new block " + mdLabel(addDays(B.s, 14)) + "</div>" : "") +
     '<div class="sub" style="margin-top:2px">Trades come in from the nightly import (my_trades_list.json), so today fills in after the close.</div></div>';
   // 4 verdict tiles
@@ -429,7 +429,7 @@ function paintTrade() {
   else T.push(tile("VWAP", "—", "var(--mut)", "auction_live.json not loaded.", null, 180000));
   // RIGHT NOW strip
   var al = afterLoss(), items = [];
-  items.push('<span><b>After a loss:</b> wait 5+ min (one full 20-min candle is safer) before the next entry. Done for the day at −$75 or 3 losses in a row.</span>');
+  items.push('<span><b>Your side:</b> ON when the last 1-min close is on your side of VWAP and the 17 with ROC(9) pointing your way. Add on real discounts (a tag of the 17/VWAP that closes back on your side). OFF on a close across VWAP with ROC flipped: then the other side is the plan.</span>');
   if (al.quick[0]) items.push('<span><span class="neg">●</span> Re-entry under 60 s after a loss, last 5 days: <b class="n ' + (al.quick[1] < 0 ? "neg" : "pos") + '">' + smoney(al.quick[1]) + "</b> on " + al.quick[0] + " trades</span>");
   if (al.sizeup[0]) items.push('<span><span class="neg">●</span> Size-up right after a loss: ' + al.sizeup[1] + " win" + (al.sizeup[1] === 1 ? "" : "s") + " in " + al.sizeup[0] + "</span>");
   ((D.al && D.al.items) || []).forEach(function (x) { items.push('<span><span style="color:' + (x.level === "critical" ? "var(--r)" : "var(--a)") + '">●</span> ' + esc(x.text) + "</span>"); });
@@ -445,9 +445,9 @@ function tile(lab, word, col, line, age, staleMs) {
 
 /* ======================= PREP › PLAN ======================= */
 var LIGHTS = [[-1e9, -5, "⚫", "OFF", "Sit out. Mornings run about 30% smaller than priced.", "#525252"],
-  [-5, 3.5, "🟡", "SMALL", "1 contract, 2–3 trades, no punching.", "#B45309"],
+  [-5, 3.5, "🟡", "SMALL", "1 contract. Wait for a close outside VWAP ±1σ before each entry.", "#B45309"],
   [3.5, 15, "🟢", "GO", "Full plan: probe, punch at +0.30, ladder + 2.00.", "#15803D"],
-  [15, 1e9, "🔥", "CAREFUL", "Full plan, but it can whipsaw. Respect every ladder step.", "#B45309"]];   // journal2.html thresholds (no orange here)
+  [15, 1e9, "🔥", "CAREFUL", "Full plan, but it can whipsaw both ways. The ladder steps are the plan.", "#B45309"]];   // journal2.html thresholds (no orange here)
 var HIST = "idle", PLAN_ON = false;
 function loadPlan() {
   if (!PLAN_ON) {
@@ -511,7 +511,7 @@ function paintPlan() {
   var J = D.jl, rules = J && J.entries && J.entries.length ? (J.entries[J.entries.length - 1].checks || []).map(function (c) { return c.rule; }) : [], B = budget();
   var gr = '<div class="card s6 col" style="gap:6px"><span class="lb">Guardrails</span>' +
     (B ? '<div class="row" style="flex-wrap:wrap"><span style="font-size:22px;font-weight:800" class="n ' + (B.left < 0 ? "neg" : "") + '">' + money(B.left) + '</span><span class="sub">of ' + money(B.avail) + " loss budget left · $150 per 2 weeks, stacks · new block " + mdLabel(addDays(B.s, 14)) + "</span></div>" : "") +
-    '<div class="sub">Daily stop: −$75 or 3 losses in a row. After a loss wait 5+ min.</div>' +
+    '<div class="sub">Side on: your side of VWAP + the 17, ROC your way. Side off: a close across VWAP with ROC flipped. Loss limit −$75.</div>' +
     (rules.length ? '<ul class="rules">' + rules.map(function (r) { return "<li>" + esc(minus(r)) + "</li>"; }).join("") + "</ul>" : "") +
     (J && J.exit_rule ? '<details class="fold"><summary>Exit rule (since ' + esc(mdLabel(J.exit_rule.since)) + ") ▸</summary><div style=\"font-size:13px;line-height:19px\">" + esc(J.exit_rule.text) + "</div></details>" : "") + "</div>";
   box.innerHTML = '<div class="pgrid">' + light + gr + '<div class="s12"><div class="pgrid">' + V.join("") + "</div></div>" + lv +

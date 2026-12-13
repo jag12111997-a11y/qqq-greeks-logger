@@ -194,9 +194,9 @@ function shortRule(r){return SHORT[r]||r;}
 
 /* ======================= LIGHT (history.js, realized − implied) — what it measures is unchanged from notebook.html ======================= */
 var LIGHTS=[[-1e9,-5,'⚫','OFF','Sit out. Mornings run about 30% smaller than priced.','#525252'],
-            [-5,3.5,'🟡','SMALL','1 contract, 2–3 trades, no punching.','#B45309'],
+            [-5,3.5,'🟡','SMALL','1 contract. Wait for a close outside VWAP ±1σ before each entry.','#B45309'],
             [3.5,15,'🟢','GO','Full plan: probe, punch at +0.30, ladder + 2.00.','#15803D'],
-            [15,1e9,'🔥','CAREFUL','Full plan, but it can whipsaw. Respect every ladder step.','#C2410C']];
+            [15,1e9,'🔥','CAREFUL','Full plan, but it can whipsaw both ways. The ladder steps are the plan.','#C2410C']];
 function lightOf(v){for(var i=0;i<LIGHTS.length;i++)if(v>=LIGHTS[i][0]&&v<LIGHTS[i][1])return LIGHTS[i];return null;}
 function readings(){var H=window.MARKET_DASH_HISTORY||[],out=[];H.forEach(function(x){if(!x||x.partial||!x.quant||!x.quant.realized_vs_implied)return;var v=Number(x.quant.realized_vs_implied.spread_pct);if(!isFinite(v))return;out.push({d:x.entry_date,s:x.session,t:x.fetched_pt,v:v});});return out;}
 function spreadBefore(d,incl){var best=null;readings().forEach(function(x){if(x.d<d||(incl&&x.d===d)){if(!best||x.d>best.d||(x.d===best.d&&String(x.t)>String(best.t)))best=x;}});return best;}
@@ -458,7 +458,7 @@ function weeksCard(){
       +'<td><span style="color:'+pc(w.best2)+'">'+money(w.best2)+'</span> / <span style="color:'+pc(w.rest)+'">'+money(w.rest)+'</span></td>'
       +'<td style="color:'+pc(w.first20)+'">'+money(w.first20)+'</td><td style="color:'+pc(w.after8)+'">'+money(w.after8)+'</td><td style="color:'+pc(w.worst_low)+'">'+money(w.worst_low)+'</td></tr>'+sub;
   }).join('');
-  var legend='<div class="legend"><span><b>WEEK</b> tap it (or the bars) to list that week’s days · tap a day to open it in DAILY LOG</span><span><b>MON–FRI</b> each day’s P&amp;L, up = green</span><span><b>TRADES/DAY</b> goal: 8 or fewer (green ≤ 8 · amber ≤ 11 · red above)</span><span><b>WIN %</b> by '+unit+(TL?' — lots of the same side + strike bought within 5 min count once':'')+'</span><span><b>SIZED UP</b> entries with 2+ contracts: count · P&amp;L · % won</span><span><b>BEST 2 / REST</b> your two biggest winners vs every other trade</span><span><b>FIRST 20 MIN</b> entries 6:30–6:49 PT</span><span><b>TRADES #9+</b> P&amp;L of every trade after your 8th each day</span><span><b>LOW POINT</b> deepest the day went red</span></div>';
+  var legend='<div class="legend"><span><b>WEEK</b> tap it (or the bars) to list that week’s days · tap a day to open it in DAILY LOG</span><span><b>MON–FRI</b> each day’s P&amp;L, up = green</span><span><b>TRADES/DAY</b> entries per day</span><span><b>WIN %</b> by '+unit+(TL?' — lots of the same side + strike bought within 5 min count once':'')+'</span><span><b>SIZED UP</b> entries with 2+ contracts: count · P&amp;L · % won</span><span><b>BEST 2 / REST</b> your two biggest winners vs every other trade</span><span><b>FIRST 20 MIN</b> entries 6:30–6:49 PT</span><span><b>TRADES #9+</b> P&amp;L of every trade after your 8th each day</span><span><b>LOW POINT</b> deepest the day went red</span></div>';
   var rules=[];W.forEach(function(w){Object.keys(w.rules||{}).forEach(function(r){if(rules.indexOf(r)<0)rules.push(r);});});
   var grid='<div class="tbx"><table class="wt"><tr><th>RULE</th>'+W.map(function(w){return '<th style="text-align:center">'+wkLab(w.week).toUpperCase()+'</th>';}).join('')+'</tr>'
     +rules.map(function(r){return '<tr><td>'+esc(shortRule(r))+'</td>'+W.map(function(w){var x=w.rules&&w.rules[r];if(!x||!x[1])return '<td style="text-align:center" class="mut">–</td>';var f=x[0]/x[1],c=f>=.8?G:f>=.4?AMB:R2;return '<td style="text-align:center"><span class="cellt" style="background:'+c+'22;color:'+c+';min-width:46px;text-align:center">'+x[0]+'/'+x[1]+'</span></td>';}).join('')+'</tr>';}).join('')
@@ -587,6 +587,7 @@ function hardBlock(){
 /* ======================= TRADING NOTEBOOK (device-only; same localStorage keys as notebook.html) ======================= */
 var NB_KEY='gshinrje-notebook-v1-shared',NOTEBOOK_ARCHIVE_KEY='gshinrje-notebook-archive-v1';
 var SCORES=['Waited for setup','Followed thesis','Sized correctly','Managed risk','No revenge trades','Accepted outcome'];
+var SLAB={'No revenge trades':'Every re-entry had a chart reason'};function slab(n){return SLAB[n]||n;}
 function nbTime(v){return v&&isFinite(Date.parse(v))?new Date(v).toLocaleString():'';}
 var draft=(function(){
   var d;try{d=JSON.parse(localStorage.getItem(NB_KEY));}catch(e){}
@@ -609,8 +610,8 @@ function saveDraft(){
 function nbStatus(m){var st=document.querySelector('[data-nb-status]');if(st)st.textContent=m;}
 function archive(){var raw=localStorage.getItem(NOTEBOOK_ARCHIVE_KEY);if(!raw)return [];var a=JSON.parse(raw);if(!Array.isArray(a))throw new Error('Invalid notebook archive');return a;}
 function notebookHtml(){
-  var sc=SCORES.map(function(n){var b='';for(var s=1;s<=5;s++)b+='<button type="button" data-nb-score="'+esc(n)+'" data-score="'+s+'" aria-pressed="'+(draft.scores[n]===s)+'" aria-label="'+esc(n)+': '+s+' of 5">'+s+'</button>';
-    return '<div class="sc" role="group" aria-label="'+esc(n)+'"><span class="nm">'+esc(n)+'</span><div class="bs">'+b+'</div></div>';}).join('');
+  var sc=SCORES.map(function(n){var b='';for(var s=1;s<=5;s++)b+='<button type="button" data-nb-score="'+esc(n)+'" data-score="'+s+'" aria-pressed="'+(draft.scores[n]===s)+'" aria-label="'+esc(slab(n))+': '+s+' of 5">'+s+'</button>';
+    return '<div class="sc" role="group" aria-label="'+esc(slab(n))+'"><span class="nm">'+esc(slab(n))+'</span><div class="bs">'+b+'</div></div>';}).join('');
   return '<div class="card s7 col" id="notebook" style="gap:14px"><div class="col" style="gap:4px"><span class="lb">Trading notebook</span><span class="sub">Only on this device. Drafts autosave as you type. Save entry keeps a dated copy of your notebook. Each save adds a new copy.</span></div>'
     +'<div class="row" style="gap:8px;flex-wrap:wrap"><label class="row" style="gap:8px;font-size:13px">Entry date <input class="dti" type="date" data-nb-date value="'+esc(draft.entryDate)+'"></label></div>'
     +'<div class="col" style="gap:6px"><label class="lb" for="nb-notes">Notes</label><textarea class="ta" id="nb-notes" data-nb-field="notes" placeholder="Scratch pad..." style="height:170px">'+esc(draft.fields.notes||'')+'</textarea></div>'
@@ -635,7 +636,7 @@ function renderPast(){
       +'<span data-del-zone="'+esc(en.id)+'"><button type="button" class="btn dng" data-nb-del="'+esc(en.id)+'" aria-label="Delete the entry saved '+esc(fmtEntryHeader(en.savedAt,en.date))+'">DELETE</button></span></div>';
     Object.keys(en.fields||{}).forEach(function(f){var v=en.fields[f];if(v!=null&&String(v).trim())h+='<div class="col" style="gap:2px"><span class="lb" style="color:var(--mut);font-size:10px">'+esc(f)+'</span><div class="txt">'+esc(String(v))+'</div></div>';});
     var sk=Object.keys(en.scores||{});
-    if(sk.length)h+='<div class="row" style="flex-wrap:wrap;gap:6px">'+sk.map(function(n){var v=+en.scores[n],p='';for(var i=1;i<=5;i++)p+='<span style="display:inline-block;width:6px;height:10px;border-radius:1px;margin-left:1px;background:'+(i<=v?GOLD:'#D4D4D4')+'"></span>';return '<span class="chip o" style="font-weight:500">'+esc(n)+': '+esc(String(en.scores[n]))+'/5 '+p+'</span>';}).join('')+'</div>';
+    if(sk.length)h+='<div class="row" style="flex-wrap:wrap;gap:6px">'+sk.map(function(n){var v=+en.scores[n],p='';for(var i=1;i<=5;i++)p+='<span style="display:inline-block;width:6px;height:10px;border-radius:1px;margin-left:1px;background:'+(i<=v?GOLD:'#D4D4D4')+'"></span>';return '<span class="chip o" style="font-weight:500">'+esc(slab(n))+': '+esc(String(en.scores[n]))+'/5 '+p+'</span>';}).join('')+'</div>';
     return h+'</article>';}).join('');
 }
 function renderLegacy(){
