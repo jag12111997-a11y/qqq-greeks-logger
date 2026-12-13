@@ -510,7 +510,7 @@ function paintPlan() {
   // guardrails
   var J = D.jl, rules = J && J.entries && J.entries.length ? (J.entries[J.entries.length - 1].checks || []).map(function (c) { return c.rule; }) : [], B = budget();
   var gr = '<div class="card s6 col" style="gap:6px"><span class="lb">Guardrails</span>' +
-    (B ? '<div class="row" style="flex-wrap:wrap"><span style="font-size:22px;font-weight:800" class="n ' + (B.left < 0 ? "neg" : "") + '">' + money(B.left) + '</span><span class="sub">of ' + money(B.avail) + " loss budget left · $150 per 2 weeks, stacks · new block " + mdLabel(addDays(B.s, 14)) + "</span></div>" : "") +
+    (B ? '<div class="row" style="flex-wrap:wrap"><span style="font-size:22px;font-weight:800" class="n ' + (B.left < 0 ? "neg" : "") + '">' + money(B.left) + '</span><span class="sub">of ' + money(B.avail) + " loss budget left · $120 per 2 weeks, stacks · new block " + mdLabel(addDays(B.s, 14)) + "</span></div>" : "") +
     '<div class="sub">Side on: your side of VWAP + the 17, ROC your way. Side off: a close across VWAP with ROC flipped. Loss limit −$75.</div>' +
     (rules.length ? '<ul class="rules">' + rules.map(function (r) { return "<li>" + esc(minus(r)) + "</li>"; }).join("") + "</ul>" : "") +
     (J && J.exit_rule ? '<details class="fold"><summary>Exit rule (since ' + esc(mdLabel(J.exit_rule.since)) + ") ▸</summary><div style=\"font-size:13px;line-height:19px\">" + esc(J.exit_rule.text) + "</div></details>" : "") + "</div>";
