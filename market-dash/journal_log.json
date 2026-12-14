@@ -7,6 +7,94 @@
  },
  "entries": [
   {
+   "date": "2026-12-14",
+   "pnl": 26.0,
+   "trades": 5,
+   "wins": 1,
+   "losses": 3,
+   "first": "10:38",
+   "last": "11:22",
+   "best": "11:05 P 638.0 +69",
+   "score": 6.0,
+   "kept": 6,
+   "of": 10,
+   "checks": [
+    {
+     "rule": "8 trades or fewer",
+     "ok": true,
+     "why": "5 trades"
+    },
+    {
+     "rule": "No entry against the 20-min candle",
+     "ok": false,
+     "why": "1 against: 11:01 call"
+    },
+    {
+     "rule": "Max 2 entries per 20-min candle",
+     "ok": false,
+     "why": "candle #14 had 3"
+    },
+    {
+     "rule": "Never add to a loser",
+     "ok": false,
+     "why": "1 adds into red"
+    },
+    {
+     "rule": "Stops $0.15\u20130.20",
+     "ok": false,
+     "why": "median loser \u2212$0.11 a contract"
+    },
+    {
+     "rule": "Done after 3 losses in a row or \u2212$75",
+     "ok": true,
+     "why": "kept"
+    },
+    {
+     "rule": "No chasing ($0.10+ past entry)",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Waited for a setup (no open whiplash)",
+     "ok": true,
+     "why": "calm open"
+    },
+    {
+     "rule": "Held a winner (8+ min)",
+     "ok": true,
+     "why": "held 11:05 for 16 min, +69"
+    },
+    {
+     "rule": "Sat out on time (+$60 on a flipping tape)",
+     "ok": null,
+     "why": "never up $60 on a flipping tape"
+    },
+    {
+     "rule": "Size 2 contracts or less",
+     "ok": true,
+     "why": "1\u20132 contracts"
+    },
+    {
+     "rule": "Logged the day",
+     "ok": null,
+     "why": "logging started Nov 17"
+    }
+   ],
+   "summary": null,
+   "right": null,
+   "fix": null,
+   "ramble": false,
+   "sized": {
+    "n": 2,
+    "pnl": 40.0,
+    "wins": 1,
+    "list": [
+     "11:01 C640 \u00d72 -29",
+     "11:05 P638 \u00d72 +69"
+    ]
+   }
+  },
+  {
    "date": "2026-12-10",
    "pnl": 300.0,
    "trades": 9,
@@ -2479,6 +2567,83 @@
   }
  ],
  "weeks": [
+  {
+   "week": "2026-12-14",
+   "days": 1,
+   "green": 1,
+   "pnl": 26.0,
+   "trades": 5,
+   "wins": 1,
+   "score": 6.0,
+   "kept": 6,
+   "of": 10,
+   "best2": 69.0,
+   "rest": -43.0,
+   "first20": 0,
+   "after8": 0.0,
+   "days8": 1,
+   "worst_low": -43.0,
+   "daily": [
+    {
+     "date": "2026-12-14",
+     "pnl": 26.0,
+     "score": 6.0,
+     "trades": 5
+    }
+   ],
+   "rules": {
+    "8 trades or fewer": [
+     1,
+     1
+    ],
+    "No entry against the 20-min candle": [
+     0,
+     1
+    ],
+    "Max 2 entries per 20-min candle": [
+     0,
+     1
+    ],
+    "Never add to a loser": [
+     0,
+     1
+    ],
+    "Stops $0.15\u20130.20": [
+     0,
+     1
+    ],
+    "Done after 3 losses in a row or \u2212$75": [
+     1,
+     1
+    ],
+    "No chasing ($0.10+ past entry)": [
+     1,
+     1
+    ],
+    "Waited for a setup (no open whiplash)": [
+     1,
+     1
+    ],
+    "Held a winner (8+ min)": [
+     1,
+     1
+    ],
+    "Size 2 contracts or less": [
+     1,
+     1
+    ]
+   },
+   "sized": {
+    "n": 2,
+    "pnl": 40.0,
+    "wins": 1
+   },
+   "single": {
+    "n": 3,
+    "pnl": -14.0,
+    "wins": 0
+   }
+  },
   {
    "week": "2026-12-07",
    "days": 4,
