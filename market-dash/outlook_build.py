@@ -132,6 +132,30 @@ def load_history_js():
     return rows
 
 
+def side_walls(g):
+    """All-expiry walls on the right side of price, the same rule as the page (dashboard.html _sideWalls): call_wall_up /
+    put_wall_dn when the nightly wrote them, else the biggest call gamma at/above spot and the most negative net gamma
+    at/below spot from the strike map, else the stored call_wall / put_wall."""
+    L = (g or {}).get("levels") or {}
+    cu, pd = num(L.get("call_wall_up")), num(L.get("put_wall_dn"))
+    sp = num((g or {}).get("spot"))
+    if (cu is None or pd is None) and sp:
+        bc = bp = None
+        for st in (g.get("strikes") or []):
+            k, c, v = num(st.get("strike")), num(st.get("call_gex")), num(st.get("net_gex"))
+            if k is None:
+                continue
+            if num(L.get("call_wall_up")) is None and k >= sp and c is not None and (bc is None or c > bc):
+                bc, cu = c, k
+            if num(L.get("put_wall_dn")) is None and k <= sp and v is not None and (bp is None or v < bp):
+                bp, pd = v, k
+    if cu is None:
+        cu = num(L.get("call_wall"))
+    if pd is None:
+        pd = num(L.get("put_wall"))
+    return cu, pd
+
+
 def latest_day_file(today_pt=None):
     """Newest history/<day>.json with regular-session candles: the prior session. A file for today (PT) counts only once
     its last candle is 12:59 PT or later, so a mid-session dispatch never reads a partial day."""
@@ -156,12 +180,30 @@ def latest_day_file(today_pt=None):
 
 
 # ---------------------------------------------------------------- build
-def build(now_utc):
-    rows = load_history_js()
-    data_day, day_doc = latest_day_file(now_utc.astimezone(PT).date().isoformat())
+def fetched_utc(e):
+    s = e.get("fetched_utc")
+    try:
+        return dt.datetime.strptime(s, "%Y-%m-%d %H:%M:%S").replace(tzinfo=dt.timezone.utc) if s else None
+    except ValueError:
+        return None
+
+
+def build(now_utc, recon=None):
+    """recon = {"data_day": d, "day_doc": doc, "rows": rows} rebuilds the outlook a session WOULD have had (outlook_grade.py
+    backfill): only files that existed before that session's 6:30 PT open are read (history.js entries fetched before it, the
+    prior session's candles, its own value area). The nightly "record" files (size gauge, level record, morning types,
+    auction counts) are current-only, so they are left out instead of leaking later days in."""
+    rows = recon["rows"] if recon else load_history_js()
+    if recon:
+        data_day, day_doc = recon["data_day"], recon["day_doc"]
+    else:
+        data_day, day_doc = latest_day_file(now_utc.astimezone(PT).date().isoformat())
     if not data_day:
         raise SystemExit("outlook_build: no history/<day>.json with candles")
     target = next_session(data_day)
+    if recon:
+        cut = dt.datetime.combine(dt.date.fromisoformat(target), dt.time(6, 30), PT).astimezone(dt.timezone.utc)
+        rows = [e for e in rows if fetched_utc(e) and fetched_utc(e) < cut and not e.get("partial")]
 
     # nightly all-expiry entry: the latest one for the prior session (or before it)
     entry = None
@@ -191,7 +233,7 @@ def build(now_utc):
     # VIX: the prior close
     mk = entry.get("markets") or {}
     vix, vix_src, vix_day = num((mk.get("VIX") or {}).get("last")), "nightly entry markets.VIX", entry_day
-    vl = rj("vix_live.json", {}) or {}
+    vl = {} if recon else (rj("vix_live.json", {}) or {})
     vl_t = vl.get("src_time") or vl.get("generated_utc")
     if vl_t and num(vl.get("last")) is not None:
         try:
@@ -251,9 +293,22 @@ def build(now_utc):
             "tag": "weak · too narrow lately",
             "caveat": "S&P VIX, not VXN; VIX is the prior close (no 6:00-6:29 VIX is stored).",
         }
+        # Stage 2: the record comes from the nightly grades of this same band (outlook_grade.py), so it updates itself
+        gs = None if recon else ((rj("outlook_grades.json", {}) or {}).get("summary") or {})
+        if gs and (gs.get("all") or {}).get("band_days"):
+            e_, r_, a_ = gs.get("early") or {}, gs.get("recent") or {}, gs["all"]
+            pct = lambda x, n: (100.0 * x / n) if n else 0
+            rng["track"] = ("Graded nightly (outlook_grades.json, this close-anchored band): close inside 68%% on %d of %d days (Jul-Nov 12), "
+                            "%d of %d (Nov 13-now), %d of %d all (%.0f%%); inside 95%%: %d of %d, %d of %d, %d of %d (%.0f%%).") % (
+                e_.get("close_in68", 0), e_.get("band_days", 0), r_.get("close_in68", 0), r_.get("band_days", 0),
+                a_["close_in68"], a_["band_days"], pct(a_["close_in68"], a_["band_days"]),
+                e_.get("close_in95", 0), e_.get("band_days", 0), r_.get("close_in95", 0), r_.get("band_days", 0),
+                a_["close_in95"], a_["band_days"], pct(a_["close_in95"], a_["band_days"]))
+            r68 = pct(r_.get("close_in68", 0), r_.get("band_days", 0))
+            rng["tag"] = "weak · too narrow lately" if r_.get("band_days") and r68 < 60 else "weak"
 
     size = None
-    sg = rj("size_gauge.json")
+    sg = None if recon else rj("size_gauge.json")
     if sg and sg.get("morning"):
         mo = sg["morning"]
         bab, bas = mo.get("big_after_big") or [None, None], mo.get("big_after_small") or [None, None]
@@ -274,7 +329,7 @@ def build(now_utc):
         }
 
     # ---------------- levels
-    ll = rj("levels_log.json", {}) or {}
+    ll = {} if recon else (rj("levels_log.json", {}) or {})
     site, rnd = ll.get("site_all") or {}, (ll.get("random_all") or {}).get("held_pct")
 
     def track(kind):
@@ -297,12 +352,11 @@ def build(now_utc):
         add("flip", flip, "FLIP", "Regime line (all-expiry gamma flip)",
             "Below = dealers short gamma; above = dealers long gamma. In tests this added nothing to size or direction beyond 'big yesterday'. Map, not a forecast.",
             "Untested as a line (%d nights of sweep data)." % len(sweep_nights), "untested", oi_lbl, 1)
-    cw = num(L.get("call_wall_up")) if num(L.get("call_wall_up")) is not None else num(L.get("call_wall"))
-    pw = num(L.get("put_wall_dn")) if num(L.get("put_wall_dn")) is not None else num(L.get("put_wall"))
-    add("call_wall", cw, "CALL WALL", "Call wall (all-expiry)", "Range edge, not a target.",
+    cw, pw = side_walls(g)
+    add("call_wall", cw, "CALL WALL (all-exp)", "Call wall · all-expiry (big map)", "Range edge, not a target. Not the 0DTE call wall the live map shows from 6:31.",
         "As a ceiling or magnet it failed: the all-expiry call wall was reached less often than its mirror (7 of 62 vs 14 of 62, optpos F1). " + track("call wall"),
         "failed (as a target)", oi_lbl, 2)
-    add("put_wall", pw, "PUT WALL", "Put wall (all-expiry)", "Where the biggest put OI sits: a place to look, not a floor.",
+    add("put_wall", pw, "PUT WALL (all-exp)", "Put wall · all-expiry (big map)", "Where the biggest put OI sits: a place to look, not a floor. Not the 0DTE put wall the live map shows from 6:31.",
         "All-expiry put wall failed as a floor (optpos F2). " + track("put wall") +
         " Separate, weak: the 0DTE put wall was touched first vs its mirror 28 of 45 (gex #8).",
         "failed", oi_lbl, 3)
@@ -348,7 +402,7 @@ def build(now_utc):
 
     # overnight high / low: only if the pipeline holds that session's overnight QQQ prices
     overnight, overnight_reason = None, "no overnight QQQ data in the pipeline yet (queue Y1)"
-    on = rj("overnight_snapshot.json", {}) or {}
+    on = {} if recon else (rj("overnight_snapshot.json", {}) or {})
     q = (on.get("equities") or {}).get("QQQ") or {}
     if on.get("session_date") == target and num(q.get("premarket_high")) is not None and num(q.get("premarket_low")) is not None:
         overnight = {"high": num(q["premarket_high"]), "low": num(q["premarket_low"]), "feed": q.get("feed"),
@@ -389,17 +443,26 @@ def build(now_utc):
     ast = (vp.get("auction_stats") or {}).get("open") or {}
     days_all = sorted((vp.get("days") or {}).keys())
     span = "%s-%s" % (day_label(days_all[1]) if len(days_all) > 1 else "?", day_label(days_all[-1]) if days_all else "?")
+    if recon and value_area:   # counts are current-only (they include later days): keep the if / then, drop the count
+        ast = {"above": {"back_inside": None, "days": None}, "below": {"back_inside": None, "days": None}}
+
+    def then_txt(x):
+        if x["days"] is None:
+            return "watch for a move back inside value (count not reconstructed)"
+        return "price traded back inside value later that day on %d of %d such days" % (x["back_inside"], x["days"])
     if value_area and ast.get("above"):
         a = ast["above"]
-        scen.append({"if": "Opens above %s value (above VAH %.2f)" % (day_label(data_day), value_area["vah"]),
-                     "then": "price traded back inside value later that day on %d of %d such days" % (a["back_inside"], a["days"]),
-                     "count": [a["back_inside"], a["days"]], "tag": "in-sample, description",
+        scen.append({"key": "open_above_value", "if": "Opens above %s value (above VAH %.2f)" % (day_label(data_day), value_area["vah"]),
+                     "then": then_txt(a), "count": [a["back_inside"], a["days"]], "tag": "in-sample, description",
+                     "test": {"if": "first 1-min bar opens above %.2f" % value_area["vah"],
+                              "then": "any 1-min close back inside %.2f-%.2f" % (value_area["val"], value_area["vah"])},
                      "source": "vprofile.json auction_stats.open.above (%s, any 1-min close back inside the prior value area)" % span})
     if value_area and ast.get("below"):
         b = ast["below"]
-        scen.append({"if": "Opens below %s value (below VAL %.2f)" % (day_label(data_day), value_area["val"]),
-                     "then": "price traded back inside value later that day on %d of %d such days" % (b["back_inside"], b["days"]),
-                     "count": [b["back_inside"], b["days"]], "tag": "in-sample, description",
+        scen.append({"key": "open_below_value", "if": "Opens below %s value (below VAL %.2f)" % (day_label(data_day), value_area["val"]),
+                     "then": then_txt(b), "count": [b["back_inside"], b["days"]], "tag": "in-sample, description",
+                     "test": {"if": "first 1-min bar opens below %.2f" % value_area["val"],
+                              "then": "any 1-min close back inside %.2f-%.2f" % (value_area["val"], value_area["vah"])},
                      "source": "vprofile.json auction_stats.open.below (%s)" % span})
     # (Dec 14 check: the scenario-library box-break count "36 of 58" was not reproduced (auction E6: 50 of 98, no better
     #  than plain momentum), so it is not shown.)
@@ -449,7 +512,7 @@ def build(now_utc):
     tz, sz = num((wl.get("TQQQ") or {}).get("z20")), num((wl.get("SQQQ") or {}).get("z20"))
     if tz is not None and sz is not None:
         cx("Leverage lean", "%+.2f" % ((tz - sz) / 2), "(TQQQ z20 - SQQQ z20) / 2.", "failed", "macro A3, A4")
-    rt = rj("regime_tracker.json", {}) or {}
+    rt = {} if recon else (rj("regime_tracker.json", {}) or {})
     r20, nm = (rt.get("rolling") or {}).get("20") or {}, rt.get("normal_per20") or {}
     if r20:
         cx("Morning types, last 20", "reverse %s (normal %s) · one-way then box %s (%s) · continue %s (%s)" % (
@@ -463,8 +526,17 @@ def build(now_utc):
     if alls and rnd is not None:
         cx("Site levels vs random lines", "held %d%% of %d touches vs %d%%" % (alls["held_pct"], alls["touches"], rnd),
            "Walls and lines are places to look, not floors or ceilings.", "failed (no better than random)", "levels_log.json")
-    cx("Touch odds on the chart", "overstated ~1.5-3x", "The % printed on chart levels.", "failed (overstated)",
-       "my check Jul 28-Nov 12: model 30% -> 18%, 49% -> 32%, 69% -> 22% (OPTIONS_INVENTORY T1)")
+    tc = None if recon else rj("touch_calib.json")
+    tca = (((tc or {}).get("tables") or {}).get("close") or {}).get("all") or {}
+    if tca.get("buckets"):
+        mid = [b for b in tca["buckets"] if b["from"] >= 25 and not b["too_few"]]
+        cx("Touch odds (model vs real)", " · ".join("model %d-%d%% -> %.0f%% real" % (b["from"], b["to"], b["used"] if b.get("used") is not None else b["actual"]) for b in mid),
+           "The model % runs high in the middle. These are the % the site shows (raw buckets that run backwards are pooled); "
+           "measured on all-expiry walls the night before, so intraday / 0DTE odds stay model-only.", "failed (overstated, calibrated)",
+           "touch_calib.json, %d days %s to %s, rebuilt nightly" % (tca.get("days", 0), tca.get("from"), tca.get("to")))
+    else:
+        cx("Touch odds on the chart", "overstated ~1.5-3x", "The % printed on chart levels.", "failed (overstated)",
+           "my check Jul 28-Nov 12: model 30% -> 18%, 49% -> 32%, 69% -> 22% (OPTIONS_INVENTORY T1)")
     cx("0DTE dealer map", "from ~6:26 PT", "Today's 0DTE map; rough greeks until 6:31. Before 6:25 the page shows yesterday's expired map.",
        "description only", "gex #7/#8; checker #3 (6:25 quotes 1.49x the 6:31 ones)")
 
@@ -489,11 +561,10 @@ def build(now_utc):
         src("size", "Size gauge (size_gauge.json)", sg.get("updated"), sg.get("updated"), (sg.get("updated") or "") < data_day)
     src("regime_tracker", "Morning types (regime_tracker.json)", rt.get("updated"), rt.get("updated"), (rt.get("updated") or "") < data_day)
     src("levels_log", "Level touch record (levels_log.json)", (ll.get("updated") or "")[:16], (ll.get("updated") or "")[:10], False)
-    src("overnight", "Overnight QQQ", on.get("generated_pt") if overnight else None, on.get("session_date"), overnight is None,
-        overnight_reason or "")
-    if overnight is None:
-        stale.append("no overnight data")
-    myl = rj("my_levels.json", {}) or {}
+    if overnight:   # stage 2: overnight high / low dropped (needs new data); listed only if a future pipeline supplies it
+        src("overnight", "Overnight QQQ", on.get("generated_pt"), on.get("session_date"), False, "")
+    # (Dec 14, stage 2: overnight high / low dropped for now (needs new data); its absence is no longer flagged as stale.)
+    myl = {} if recon else (rj("my_levels.json", {}) or {})
     wk = ((myl.get("weeks") or [{}])[0] or {}).get("week")
     if wk:
         age = (dt.date.fromisoformat(target) - dt.date.fromisoformat(wk)).days
@@ -510,6 +581,9 @@ def build(now_utc):
                           "hl_source": hl_src, "close_source": close_src},
         "built_at": {"utc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), "pt": pt_label(now_pt)},
         "fixed": "One map for the whole session: nothing here moves with price or the clock.",
+        "built_after_open": False,
+        "wall_rule": ("Walls here are all-expiry (big map): nightly open interest across expiries <= 30 days, slow to change. "
+                      "The live dealer map's walls are 0DTE (today, from 6:31): today's expiry only, they move during the day."),
         "note": "Map, not a forecast. No reading on this site calls direction; each line says what it is and how it tested.",
         "sources": srcs, "stale": stale,
         "regime": regime, "range": rng, "morning_size": size,
@@ -530,6 +604,10 @@ def main():
     if os.path.exists(arch) and opened and not force:
         print("outlook_build: %s is fixed (session opened); not rewritten" % doc["date"], file=sys.stderr)
         return
+    if opened:
+        # first build for this session landed after 6:30 PT (e.g. a late nightly): it becomes the record, flagged
+        doc["built_after_open"] = True
+        doc["stale"] = ["built after the open (%s)" % doc["built_at"]["pt"]] + list(doc.get("stale") or [])
     text = json.dumps(doc, indent=1, ensure_ascii=False)
     os.makedirs(arch_dir, exist_ok=True)
     for p in (OUT, arch):

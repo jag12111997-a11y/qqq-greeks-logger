@@ -53,6 +53,10 @@ jobs:
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: python market-dash/preopen_snapshot.py > /tmp/preopen_written.txt || true
 
+      # Dec 14 (outlook stage 2, O1): fresher morning build from the files already in the repo (no env, no network).
+      # Rewrites are allowed only before 6:30 PT; after the open the session's copy is fixed (first late build is flagged).
+      - name: Today's outlook (rebuilt before the open)
+        run: python market-dash/outlook_build.py >> /tmp/preopen_written.txt || true
       - name: Publish
         run: |
           cat /tmp/preopen_written.txt

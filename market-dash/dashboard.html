@@ -202,6 +202,13 @@
   .ol-panel details { margin-top:6px; }
   .ol-panel summary { cursor:pointer; color:#b0b3c0; }
   .ol-panel .ol-src { color:#8b8ba6; font-size:11px; }
+  /* Dec 14 (stage 2): How past outlooks did */
+  .ol-grades { margin-top:8px; padding-top:6px; border-top:1px solid #2a2a3a; }
+  .ol-gr { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:6px; margin:4px 0 6px; }
+  .ol-g { display:flex; flex-direction:column; padding:5px 7px; border:1px solid #23232f; border-radius:5px; background:#13131c; min-width:0; }
+  .ol-g b { color:#e8eaed; font-size:15px; font-variant-numeric:tabular-nums; }
+  .ol-gk { color:#8b8ba6; font-size:10.5px; letter-spacing:.5px; text-transform:uppercase; }
+  .ol-gn { color:#8b8ba6; font-size:11px; }
   @media (max-width:520px) {
     .ol-bar { font-size:11px; padding:4px 6px; gap:0 4px; line-height:1.4; }
     .ol-bar .ol-tog { padding:1px 6px; font-size:10px; }
@@ -1800,6 +1807,19 @@
     return sec("Options", body, read(r));
   }
 
+  // Dec 14 (stage 2): Cboe's venue table carries a session_date that runs a day ahead on evening pulls (Dec 11's pull said
+  // Sat Dec 12). The data is the session the pull followed: an evening (pm) pull = that day; never after the entry's date;
+  // a weekend / holiday date steps back to the last weekday.
+  function _venueSession(e) {
+    var v = (e && e.venue_concentration) || {}, d = v.session_date || e.entry_date;
+    if (!d) return null;
+    if (e.entry_date && d > e.entry_date) d = e.entry_date;
+    var t = new Date(d + "T12:00:00Z");
+    if (!isFinite(t.getTime())) return d;
+    var hol = { "2026-11-26": 1, "2026-12-25": 1, "2027-01-01": 1, "2027-01-18": 1, "2027-02-15": 1 };
+    for (var k = 0; k < 7 && (t.getUTCDay() === 0 || t.getUTCDay() === 6 || hol[t.toISOString().slice(0, 10)]); k++) t.setUTCDate(t.getUTCDate() - 1);
+    return t.toISOString().slice(0, 10);
+  }
   function secVenue(e) {
     var v = e.venue_concentration;
     if (!ok(v) || !v.volume_share) {
@@ -1829,7 +1849,7 @@
     var _vnCopy = window._venuePremCopy, pCopy = _vnCopy(v), pAvgOk = !!v.premium_bias;
     var vb = function (rows, noAvg) { return _ofBars((rows || []).map(function (r) { var a = noAvg ? null : r.avg5; return { l: r.venue, v: _orN(r.today), ref: has(a) ? _orN(a) : undefined, col: "#29b6f6", t: num(r.today, 1, "%") + (has(a) ? ' <span style="color:var(--dim)">(' + signed(r.today - a, 1) + ')</span>' : "") }; })); };
     var body = '<h2 style="margin:10px 0 6px">Volume share</h2>' + vb(v.volume_share) + '<h2 style="margin:10px 0 6px">Premium share</h2>' +
-      (pCopy ? '<div style="font-size:11px;color:#ff9f0a;margin-bottom:4px">' + (pAvgOk ? "Premium share not shown for this night: Cboe gave no premium table." : "Premium share not shown for this night: Cboe sent the volume table again, so it was a copy of volume share. Fixed in the nightly fetch on Dec 7; real premium share returns with the next pull.") + '</div>'
+      (pCopy ? '<div style="font-size:12px;margin-bottom:2px">n/a</div><div style="font-size:11px;color:#ff9f0a;margin-bottom:4px">' + (pAvgOk ? "Premium share n/a for this night: Cboe gave no premium table." : "Premium share n/a for this night: Cboe sent the volume table again, so it was a copy of volume share. Fixed in the nightly fetch on Dec 7; real premium share returns with the next pull.") + '</div>'
              : (pAvgOk ? '' : '<div style="font-size:11px;color:var(--dim);margin-bottom:4px">5-day tick hidden: older nights in that average were copies of volume share.</div>') + vb(v.premium_share, !pAvgOk)) +
       '<div style="font-size:11px;color:var(--dim)">White tick = 5-day average; number in brackets = today minus 5-day.</div>';
     body += '<details><summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:var(--dim)">TABLES</summary>' + tbl("Volume share", v.volume_share) + (pCopy ? "" : tbl("Premium share", pAvgOk ? v.premium_share : v.premium_share.map(function (r) { return { venue: r.venue, today: r.today, avg5: null }; }))) + "</details>";
@@ -1842,7 +1862,9 @@
     });
     if (has(v.total_volume)) body += row("All US option contracts traded (every symbol)", commas(v.total_volume));
     if (has(v.total_premium) && v.total_premium !== v.total_volume) body += row("Total premium", "$" + commas(v.total_premium));   // Nov 29: equal = old fetch bug (copy of volume)
-    if (has(v.session_date)) body += row("Session", fmtDate(v.session_date));
+    else body += row("Total premium", "n/a");   // Dec 14 (stage 2): missing / copy of volume -> n/a, not blank
+    var vsd = _venueSession(e);
+    if (vsd) body += row("Session", fmtDate(vsd));
 
     // Read: is Cboe's share drifting vs its own 5-day?
     var c = (v.volume_share || []).filter(function (r) { return /cboe/i.test(r.venue); })[0];
@@ -1852,6 +1874,7 @@
         (has(c.avg5) ? " vs " + c.avg5.toFixed(2) + "% 5d" : ""));
     if (p) bits.push("premium " + p.today.toFixed(2) + "%" +
         (has(p.avg5) && pAvgOk ? " vs " + p.avg5.toFixed(2) + "% 5d" : ""));
+    else bits.push("premium share n/a");
     if (c && p && p.today - c.today > 10) {
       bits.push("premium share >> volume share — Cboe carries the big-ticket index flow");
     }
@@ -3157,7 +3180,10 @@
                 "  <span class=k>±$" + (spot * sig).toFixed(2) + "</span>");
 
     // where does the overnight gap sit in that distribution?
-    if (has(q.overnight_pct)) {
+    // Dec 14 (stage 2): hidden — watchlist QQQ.overnight_pct is missing on every nightly entry (OPTIONS_INVENTORY Q3), and no
+    // new data source is being added for it. Flip SHOW_GAP_ODDS to bring the rows back once the field exists.
+    var SHOW_GAP_ODDS = false;
+    if (SHOW_GAP_ODDS && has(q.overnight_pct)) {
       var z = (q.overnight_pct / 100) / sig;
       var pAbove = 1 - cdf(z);
       body += row("Overnight gap", signed(q.overnight_pct, 2, "%") +
@@ -3172,7 +3198,7 @@
                  ["12:00 PM", 1.0], ["12:55 PM", 0.08]];
     var _lvq = get(e, "gex.levels", {}) || {}, _gq = e.gex || {};
     body += '<div style="margin-top:12px"><h2 style="margin-bottom:6px">' +
-            "Implied range into the close</h2>" + _spotNote(_sp, "walls: all-expiry OI (nightly)") +
+            "Implied range into the close</h2>" + _spotNote(_sp, "walls: all-expiry (big map) OI, nightly") +
             _ofCone(spot, sig, [["flip", _gq.gamma_flip_method === "zero crossing" ? _gq.gamma_flip : null, "#ffd600", false], ["call wall", _lvq.call_wall, "#5eead4", true], ["put wall", _lvq.put_wall, "#ff9f0a", true]].filter(function (x) { return has(x[1]); })) +
             '<details><summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:var(--dim)">TABLE</summary>' +
             "<table><tr><th>Time (PT)</th><th style='text-align:right'>&sigma; left</th>" +
@@ -3261,7 +3287,7 @@
       (spot * sig).toFixed(2) + "</b>. Two-thirds of sessions should close inside " +
       (spot * (1 - sig)).toFixed(2) + "–" + (spot * (1 + sig)).toFixed(2) + ".</div>");
 
-    if (has(q.overnight_pct)) {
+    if (SHOW_GAP_ODDS && has(q.overnight_pct)) {   // Dec 14 (stage 2): hidden, see above
       var z2 = (q.overnight_pct / 100) / sig;
       lines.push("<div style='margin:5px 0'>The overnight gap is <b>" + z2.toFixed(2) +
         "&sigma;</b>. If implied vol is fair, a gap that large or larger happens about <b>" +
@@ -3551,6 +3577,8 @@
       ["OI magnet",  L.highest_oi_strike]
     ];
 
+    // Dec 14 (stage 2 fix): the "close" table was measured on the night-before price; a live intraday price is not covered
+    var calA = (_sp && _sp.live && window._olIntraday()) ? null : "close";
     var rows = "";
     levels.forEach(function (lv) {
       var K = lv[1], p = touch(K);
@@ -3559,15 +3587,20 @@
       rows += "<tr><td>" + esc(lv[0]) + "</td>" +
         '<td class="num">' + num(K, 2) + "</td>" +
         '<td class="num">' + signed(dist, 2, "%") + "</td>" +
-        '<td class="num">' + (p * 100).toFixed(0) + "%</td></tr>";
+        '<td class="num">' + (p * 100).toFixed(0) + "%</td>" +
+        '<td class="num">' + (function () { if (!calA) return '<span style="color:var(--dim)">not tested intraday</span>'; var c = window.touchCal(p, calA); return c ? (c.pct == null ? '<span style="color:var(--dim)">too few</span>' : c.txt) : "—"; })() + "</td></tr>";
     });
     if (!rows) return "";
 
-    var body = _spotNote(_sp, "flip &amp; walls: all-expiry OI (nightly " + esc(_ptStamp(e.fetched_utc)) + ")") + _ofTouchChart(spot, sig, levels.filter(function (lv) { return touch(lv[1]) !== null; })) +
+    // Dec 14 (stage 2): the model % runs high; each one is shown with how often price really touched at that %
+    var body = _spotNote(_sp, "flip &amp; walls: all-expiry (big map) OI (nightly " + esc(_ptStamp(e.fetched_utc)) + "), not the 0DTE (today, from 6:31) walls of the live dealer map") + _ofTouchChart(spot, sig, levels.filter(function (lv) { return touch(lv[1]) !== null; }), calA) +
+      '<div style="font-size:11px;color:#ffb74d;margin:-4px 0 8px">' + (calA ? 'Model % → real: ' + esc(window.touchCalNote("close")) + '. "too few" = under ' + ((window.TOUCH_CAL || {}).min_n || 10) + ' level-days at that %.'
+        : 'Model % only, during the session: the calibration was measured on the night-before price (and at the 6:30 open), not on a live intraday price, so no "real %" is shown now (not tested intraday / 0DTE). The table below still applies before the open.') + '</div>' +
+      _touchCalTable() +
       '<details><summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:var(--dim)">TABLE</summary>' +
       '<table><tr><th>Level</th><th style="text-align:right">Strike</th>' +
       '<th style="text-align:right">vs spot</th>' +
-      '<th style="text-align:right">touch odds</th></tr>' + rows + "</table></details>";
+      '<th style="text-align:right">model</th><th style="text-align:right">real (calibrated)</th></tr>' + rows + "</table></details>";
 
     var pos = g.regime === "POSITIVE GAMMA";
     var lines = [];
@@ -3576,6 +3609,7 @@
       (pos ? "and with positive gamma you can fade toward them and let the pin do the work"
            : "but with negative gamma a touch can flip into a break, so tighten up") +
       ". The practical rule: don't park stops on high-touch levels, or they'll get run on a day that still reverts."));
+    lines.push("<div style='margin:5px 0;color:#ffb74d'>The model % below overstates in the middle of the range: " + esc(window.touchCalNote("close")) + ". Read the calibrated number, not the model one" + (calA ? "" : " (shown before the open only; intraday it is not tested)") + ".</div>");
     lines.push("<div style='margin:5px 0'>Touch odds are the chance price <b>tags</b> each " +
       "level at some point today (about 2&times; the odds it <i>closes</i> beyond it), from " +
       "the VIX 1-day &sigma; of <b>" + (sig * 100).toFixed(2) + "%</b>. A wall is far more " +
@@ -4099,7 +4133,7 @@
   function loadOutlook(force) {
     if (!force && Date.now() - OUTLOOK.at < 10 * 60000) return Promise.resolve(false);
     OUTLOOK.at = Date.now();
-    return fetchWithin(LIVE_DATA_BASE + "outlook.json?t=" + Date.now(), null, 20000)
+    var one = fetchWithin(LIVE_DATA_BASE + "outlook.json?t=" + Date.now(), null, 20000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j || !j.date || !Array.isArray(j.levels)) return false;
@@ -4107,7 +4141,57 @@
         OUTLOOK.doc = j;
         return changed;
       }).catch(function () { return false; });
+    // Dec 14 (stage 2): the nightly touch-odds calibration and the after-close grades ride the same 10-minute read
+    function side(file, key, okf) {
+      return fetchWithin(LIVE_DATA_BASE + file + "?t=" + Date.now(), null, 20000)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !okf(j)) return false;
+          var ch = !window[key] || window[key].updated !== j.updated;
+          window[key] = j;
+          return ch;
+        }).catch(function () { return false; });
+    }
+    return Promise.all([one, side("touch_calib.json", "TOUCH_CAL", function (j) { return !!j.tables; }),
+      side("outlook_grades.json", "OUTLOOK_GRADES", function (j) { return !!j.summary; })])
+      .then(function (a) { return a[0] || a[1] || a[2]; });
   }
+  // Touch-odds calibration (touch_calib.json, touch_calib_build.py, nightly): the shown model % -> how often price really
+  // touched, from every saved session. anchor "close" = odds as shown the night before (Options tab), "open" = at the open
+  // (chart). Returns null until the file loads; { txt: "too few" } when that bucket has fewer than min_n level-days.
+  // Calibrated only where the table was measured: all-expiry walls / OI magnet / real flip, at the night-before price
+  // ("close") or at the 6:30 open ("open"). Callers pass anchor = null for 0DTE walls, intraday time-left odds and level
+  // kinds the table never covered; those show the model % labelled, with no "real %".
+  window._olIntraday = function () {
+    try {
+      var p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", weekday: "short", hour: "numeric", minute: "numeric", hour12: false })
+        .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      var t = (Number(p.hour) % 24) * 60 + Number(p.minute);
+      return !/Sat|Sun/.test(p.weekday) && t >= 390 && t < 780;
+    } catch (eI) { return false; }
+  };
+  window.touchCal = function (p, anchor) {
+    var D = window.TOUCH_CAL;
+    if (!anchor || !D || p == null || !isFinite(p)) return null;
+    var T = ((D.tables || {})[anchor || "close"] || {}).all;
+    if (!T || !T.buckets) return null;
+    var x = p * 100, b = T.buckets.filter(function (r) { return x >= r.from && (x < r.to || (r.to >= 100 && x <= 100)); })[0];
+    if (!b) return null;
+    var u = b.used != null ? b.used : b.actual;   // "used" = raw bucket %, neighbours that run backwards pooled (touch_calib_build.py)
+    return { pct: b.too_few ? null : u, txt: b.too_few ? "too few" : Math.round(u) + "%", n: b.n, days: T.days, from: b.from, to: b.to, pooled: !!b.pooled };
+  };
+  // "36% → 19% real" (or "36% → too few"); the plain model % while the file has not loaded
+  window.touchCalTxt = function (p, anchor, why) {
+    if (p == null || !isFinite(p)) return "—";
+    var m = Math.round(p * 100) + "%";
+    if (!anchor) return m + " model (" + (why || "not tested intraday / 0DTE") + ")";
+    var c = window.touchCal(p, anchor);
+    return c ? m + " → " + (c.pct == null ? "too few" : c.txt + " real") : m;
+  };
+  window.touchCalNote = function (anchor) {
+    var D = window.TOUCH_CAL, T = D && ((D.tables || {})[anchor || "close"] || {}).all;
+    return T ? "calibrated from " + T.days + " days (" + T.from + " to " + T.to + "; " + (anchor === "open" ? "odds at the 6:30 open" : "odds as shown the night before") + ")" : "not calibrated yet (touch_calib.json not loaded)";
+  };
   function outlookArchive(day) {
     if (!day || day < OUTLOOK_FIRST_DAY) return null;
     if (OUTLOOK.doc && OUTLOOK.doc.date === day) return OUTLOOK.doc;
@@ -4193,8 +4277,11 @@
       (R.flip != null ? " " + Number(R.flip).toFixed(2) : "") + '</span>';
     var mv = G.move_68 != null ? "±$" + Number(G.move_68).toFixed(2) + " expected" : "expected move n/a";
     var built = O.built_at && O.built_at.pt ? "built " + esc(O.built_at.pt) : "";
-    var st = (O.stale || []).length ? sep + '<span class="ol-stale">' + esc(O.stale.join(" · ")) + '</span>' : "";
-    return '<div class="ol-bar" id="ol-bar">' + head + sep + reg + sep + esc(mv) + (built ? sep + built : "") + st + btn + '</div>';
+    // Dec 14 (stage 2): a first build that landed after 6:30 PT is flagged (it is still the record for the day)
+    var late = O.built_after_open ? sep + '<span class="ol-old" title="The first outlook for this session was built after the 6:30 PT open, so it is not a pre-open plan.">built after open</span>' : "";
+    var stl = (O.stale || []).filter(function (x) { return !/^no overnight data$/.test(x) && !/^built after the open/.test(x); });   // overnight H/L dropped (stage 2)
+    var st = stl.length ? sep + '<span class="ol-stale">' + esc(stl.join(" · ")) + '</span>' : "";
+    return '<div class="ol-bar" id="ol-bar">' + head + sep + reg + sep + esc(mv) + (built ? sep + built : "") + late + st + btn + '</div>';
   }
   // Legend under the chart: what each fixed line means and how it tested, the if / then lines, context and sources.
   function outlookPanel() {
@@ -4237,8 +4324,8 @@
       (VA.poc != null ? " (POC " + Number(VA.poc).toFixed(2) + ")" : "") + '. <span class="ol-src">' + esc(VA.source || "") + '</span></div>';
     if (O.pivots) h += '<div style="margin-top:2px"><i style="display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:3px;background:' + OL_STYLE.pivot.color + '"></i>Pivot ladder (thin dotted, untested on this site): ' + ["R3", "R2", "R1", "P", "S1", "S2", "S3"].map(function (k) { return k + " " + Number(O.pivots[k]).toFixed(2); }).join(" · ") +
       '. <span class="ol-src">' + esc(O.pivots.source || "") + '</span></div>';
-    h += '<div style="margin-top:2px">Overnight high / low: ' + (O.overnight ? Number(O.overnight.high).toFixed(2) + " / " + Number(O.overnight.low).toFixed(2) +
-      ' <span class="ol-src">' + esc(O.overnight.source || "") + '</span>' : '<span class="ol-stale" style="color:#ffb74d">not drawn: ' + esc(O.overnight_reason || "no data") + '</span>') + '</div>';
+    if (O.overnight) h += '<div style="margin-top:2px">Overnight high / low: ' + Number(O.overnight.high).toFixed(2) + " / " + Number(O.overnight.low).toFixed(2) +
+      ' <span class="ol-src">' + esc(O.overnight.source || "") + '</span></div>';   // stage 2: no "not drawn" line when there is no overnight data
     (O.excluded || []).forEach(function (x) { h += '<div style="margin-top:2px;color:#8b8ba6">' + esc(x.name) + ": " + esc(x.reason) + '</div>'; });
     if ((O.scenarios || []).length) {
       h += '<h4>If / then · counts from saved days</h4>';
@@ -4263,10 +4350,12 @@
       });
       h += '</details>';
     }
-    h += '<div class="ol-src" style="margin-top:6px">' + esc(O.fixed || "") + " " + esc(O.note || "") + '</div></div>';
+    h += '<div class="ol-src" style="margin-top:6px">' + esc(O.fixed || "") + " " + esc(O.note || "") + " " +
+      esc(O.wall_rule || "Walls here are all-expiry (big map); the live dealer map's walls are 0DTE (today, from 6:31).") + '</div>';
+    var grades = outlookGradesCard();
     // Phone (<= 520 px): a short summary, one line per level; the full explanations only when expanded.
     var phone = window.matchMedia && window.matchMedia("(max-width:520px)").matches;
-    if (!phone) return h;
+    if (!phone) return h + grades + '</div>';
     var sh = '<div class="ol-panel" id="ol-panel"><div>' + esc(R.label || "regime n/a") + olTag(R.tag) + '</div>';
     if (G.band68) sh += '<div>68% ' + Number(G.band68[0]).toFixed(2) + "–" + Number(G.band68[1]).toFixed(2) + " · 95% " + Number(G.band95[0]).toFixed(2) + "–" + Number(G.band95[1]).toFixed(2) + olTag(G.tag) + '</div>';
     lines.forEach(function (x) {
@@ -4278,7 +4367,28 @@
     });
     if (O.pivots) sh += '<div class="ol-src">Pivots ' + ["R2", "R1", "S1", "S2"].map(function (k) { return k + " " + Number(O.pivots[k]).toFixed(2); }).join(" · ") + '</div>';
     return sh + '<details' + (window._olMore ? " open" : "") + ' ontoggle="window._olMore=this.open"><summary>What each line means, if / then, context</summary>' +
-      h.replace('<div class="ol-panel" id="ol-panel">', '<div class="ol-full">') + '</details></div>';
+      h.replace('<div class="ol-panel" id="ol-panel">', '<div class="ol-full">') + '</div></details>' + grades + '</div>';
+  }
+  // Dec 14 (stage 2): "How past outlooks did" — last 20 graded sessions from outlook_grades.json (outlook_grade.py, nightly)
+  function outlookGradesCard() {
+    var G = window.OUTLOOK_GRADES, S = G && G.summary && G.summary.last20;
+    if (!S || !S.sessions) return "";
+    var n = S.sessions, src = S.live ? S.live + " live, " + S.reconstructed + " rebuilt" : "all " + n + " rebuilt from pre-open data";
+    var cell = function (k, v, note) { return '<div class="ol-g"><span class="ol-gk">' + k + '</span><b>' + v + '</b>' + (note ? '<span class="ol-gn">' + note + '</span>' : "") + '</div>'; };
+    var h = '<div class="ol-grades" id="ol-grades"><h4>How past outlooks did · last ' + n + ' sessions (' + esc(day3(S.from)) + ' – ' + esc(day3(S.to)) + ')</h4><div class="ol-gr">' +
+      cell("Close inside 68%", S.close_in68 + "/" + S.band_days, "95%: " + S.close_in95 + "/" + S.band_days) +
+      cell("Walls broken", S.walls_broken_days + "/" + S.wall_days, "days a wall broke after a touch · touched " + S.walls_touched_days + "/" + S.wall_days + " · gapped through " + (S.walls_gapped_days || 0) + "/" + S.wall_days) +
+      cell("If / then", S.ifthen_fired ? S.ifthen_followed + "/" + S.ifthen_fired : "0 fired", "fired " + S.ifthen_fired + " · followed " + S.ifthen_followed) +
+      cell("Regime line not crossed", S.regime_days ? S.regime_respected + "/" + S.regime_days : "n/a", S.regime_days ? "crossed " + (S.regime_crossed || 0) + ((S.regime_crossed_at_open || 0) ? " (" + S.regime_crossed_at_open + " at the open)" : "") +
+        " · untouched " + (S.regime_untouched || 0) + " · touched and held " + (S.regime_held || 0) + " · in reach: " + S.regime_in_reach_respected + "/" + S.regime_in_reach + " not crossed" : "no line yet") +
+      cell("All lines", S.lines_touched ? S.lines_held + " held" : "—", "of " + S.lines_touched + " touched · " + S.lines_broken + " broken · " + (S.lines_gapped || 0) + " gapped through at the open") + '</div>';
+    var days = (G.sessions || []).slice(-5).reverse();
+    if (days.length) h += '<details><summary>Last ' + days.length + ' days</summary>' + days.map(function (r) {
+      return '<div class="ol-row"><span class="ol-px" style="font-weight:500">' + esc(day3(r.date)) + '</span><span class="ol-txt">' + esc(r.line_text || "") +
+        ' <span class="ol-tag' + (r.source === "live" ? " holds" : "") + '">' + esc(r.source) + '</span></span></div>';
+    }).join("") + '</details>';
+    return h + '<div class="ol-src">' + esc(src) + '. Each line is judged from the side of the prior close (the regime line: from the outlook\'s zone). Gapped through = the 6:30 open was already past it. Touched = within $0.25; broken = a 1-min close about $1 (R) through the line after the touch; held = touched, not broken. ' +
+      'If / then fired = opened outside the prior value area; followed = traded back inside. Half days are skipped. Rebuilt nightly (outlook_grades.json, ' + esc(String(G.updated || "").slice(0, 10)) + ').</div></div>';
   }
   function day3(d) {
     var p = String(d || "").split("-").map(Number);
@@ -4303,25 +4413,38 @@
       if (yb > ya) back += '<rect x="' + c.PX0 + '" y="' + ya.toFixed(1) + '" width="' + W + '" height="' + (yb - ya).toFixed(1) + '" fill="rgba(179,136,255,.06)"/>';
     }
     var dash = { solid: "", dashed: "7 4", dotted: "2 4" }, tg = [];
+    // Dec 14 (stage 2): on a phone the whole 1200-wide chart scales down to ~1/4, so 11px tags were unreadable and sat under
+    // the floating toolbar (top right). Narrow screens: only the flip, walls and box edges get a tag, sized to read about
+    // 10 px on screen, short text, at the LEFT edge of the plot (clear of the toolbar). All lines still draw.
+    var narrow = !!(window.matchMedia && window.matchMedia("(max-width:520px)").matches);
+    var boxEl = document.getElementById("gx-chart-box"), boxW = boxEl && boxEl.clientWidth ? boxEl.clientWidth : Math.max(300, (window.innerWidth || 1200) - 40);
+    var fs = narrow ? Math.max(11, Math.min(38, 10 / Math.min(1, boxW / 1200))) : 11, th = Math.round(fs * 1.36), gap = th + 2;
+    var tagKind = { flip: 1, call_wall: 1, put_wall: 1, vah: 1, val: 1 };
+    function short(t) {   // phone: first name (keeps the all-exp marker) + "+" when merged, then the price
+      if (!narrow) return t;
+      var px = (/\s([\d.]+)$/.exec(t) || ["", ""])[1], nm = t.replace(/\s[\d.]+$/, "").split("·");
+      return nm[0].replace(/\s\(all-exp\)/, "·all-exp") + (nm.length > 1 ? "+" : "") + (px ? " " + px : "");
+    }
     outlookLines(O).forEach(function (l) {
+      var wantTag = !narrow || tagKind[l.kind];
       if (c.inR(l.price)) {
         var y = c.Y(l.price);
         back += '<line x1="' + c.PX0 + '" x2="' + c.PX1 + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + l.color + '" stroke-width="' + l.width + '"' +
           (dash[l.style] ? ' stroke-dasharray="' + dash[l.style] + '"' : "") + ' opacity="' + (l.kind === "pivot" && !l.key ? ".75" : ".95") + '"/>';
-        tg.push({ y: y, t: l.title, c: l.color });
+        if (wantTag) tg.push({ y: y, t: short(l.title), c: l.color });
       } else if (l.key && (l.kind === "flip" || l.kind === "call_wall" || l.kind === "put_wall")) {
-        tg.push({ y: l.price > c.KT ? c.PY0 + 8 : c.PY1 - 8, t: (l.price > c.KT ? "↑ " : "↓ ") + l.title, c: l.color });
+        tg.push({ y: l.price > c.KT ? c.PY0 + th / 2 + 1 : c.PY1 - th / 2 - 1, t: (l.price > c.KT ? "↑ " : "↓ ") + short(l.title), c: l.color });
       }
     });
     tg.sort(function (a, b) { return a.y - b.y; });
-    for (var i = 1; i < tg.length; i++) if (tg[i].y - tg[i - 1].y < 15) tg[i].y = tg[i - 1].y + 15;
-    var over = tg.length ? tg[tg.length - 1].y - (c.PY1 - 7) : 0;
+    for (var i = 1; i < tg.length; i++) if (tg[i].y - tg[i - 1].y < gap) tg[i].y = tg[i - 1].y + gap;
+    var over = tg.length ? tg[tg.length - 1].y - (c.PY1 - th / 2) : 0;
     if (over > 0) tg.forEach(function (p) { p.y -= over; });
-    var xr = c.PX1 - 118;
+    var xr = c.PX1 - 118, xl = c.PX0 + 6;
     tg.forEach(function (p) {
-      var tw = p.t.length * 6.6 + 10;
-      tags += '<rect x="' + (xr - tw).toFixed(1) + '" y="' + (p.y - 7.5).toFixed(1) + '" width="' + tw.toFixed(1) + '" height="15" rx="3" fill="rgba(12,12,20,.85)" stroke="' + p.c + '" stroke-opacity=".55"/>' +
-        '<text x="' + (xr - tw / 2).toFixed(1) + '" y="' + (p.y + 4).toFixed(1) + '" fill="' + p.c + '" text-anchor="middle" style="' + c.sty + ';font-size:11px;font-weight:600">' + esc(p.t) + '</text>';
+      var tw = p.t.length * fs * 0.6 + fs * 0.9, x0 = narrow ? xl : xr - tw;
+      tags += '<rect x="' + x0.toFixed(1) + '" y="' + (p.y - th / 2).toFixed(1) + '" width="' + tw.toFixed(1) + '" height="' + th + '" rx="3" fill="rgba(12,12,20,.88)" stroke="' + p.c + '" stroke-opacity=".6"/>' +
+        '<text x="' + (x0 + tw / 2).toFixed(1) + '" y="' + (p.y + fs * 0.36).toFixed(1) + '" fill="' + p.c + '" text-anchor="middle" style="' + c.sty + ';font-size:' + fs.toFixed(1) + 'px;font-weight:600">' + esc(p.t) + '</text>';
     });
     return { back: back, tags: tags };
   }
@@ -4398,15 +4521,19 @@
       } catch (err) {}
     }
     var sigLeft = sig === null ? null : sig * Math.sqrt(hoursLeft / 6.5);
+    // Dec 14 (stage 2 fix): the latest session draws the 0DTE logger walls; those, and any time-left odds after ~6:45 PT,
+    // are outside what touch_calib.json measured, so they show the model % labelled instead of a "real %".
+    var _w0 = !!(latest && LIVE_GEX && g === LIVE_GEX);
+    var calA = _w0 ? null : !latest ? "close" : hoursLeft >= 6.25 ? "open" : null;
 
     function touch(price) {
       var p = Number(price);
       if (!isFinite(p) || !isFinite(spot) || !(spot > 0) || !(sigLeft > 0)) return null;
       return Math.min(1, 2 * cdf(-Math.abs(Math.log(p / spot)) / sigLeft));
     }
-    function touchTitle(label, price) {
+    function touchTitle(label, price, measured) {   // Dec 14 (stage 2): model % → calibrated where touch_calib.json measured it
       var p = touch(price);
-      return label + (p === null ? "" : " " + Math.round(p * 100) + "%");
+      return label + (p === null ? "" : " " + (measured ? window.touchCalTxt(p, calA) : window.touchCalTxt(p, null, "untested level")));
     }
     function extreme(test, pick) {
       var out = null;
@@ -4443,10 +4570,11 @@
     }
 
     if (g && (!g.gamma_flip_method || g.gamma_flip_method === "zero crossing"))
-      add("core", g.gamma_flip, "#ffd600", touchTitle("Flip", g.gamma_flip), "dashed", 2, 10);
-    add("core", L.call_wall, "#00e676", touchTitle("Call wall", L.call_wall), "solid", 2, 20);
-    add("core", L.put_wall, "#ff453a", touchTitle("Put wall", L.put_wall), "solid", 2, 21);
-    add("core", L.highest_oi_strike, "#b388ff", touchTitle("OI magnet", L.highest_oi_strike), "dotted", 1, 30);
+      add("core", g.gamma_flip, "#ffd600", touchTitle("Flip", g.gamma_flip, true), "dashed", 2, 10);
+    // Dec 14 (stage 2, one wall rule): the latest session draws the 0DTE logger walls (_w0), past days the nightly all-expiry ones
+    add("core", L.call_wall, "#00e676", touchTitle(_w0 ? "0DTE call wall" : "Call wall (all-exp)", L.call_wall, true), "solid", 2, 20);
+    add("core", L.put_wall, "#ff453a", touchTitle(_w0 ? "0DTE put wall" : "Put wall (all-exp)", L.put_wall, true), "solid", 2, 21);
+    add("core", L.highest_oi_strike, "#b388ff", touchTitle("OI magnet", L.highest_oi_strike, true), "dotted", 1, 30);
     if (maxPos) add("core", maxPos.price, "#64ffda", touchTitle("Max +gamma", maxPos.price), "dashed", 1, 35);
     if (maxNeg) add("core", maxNeg.price, "#ff9100", touchTitle("Max -gamma", maxNeg.price), "dashed", 1, 36);
 
@@ -4500,7 +4628,7 @@
     var ageMin = age ? Math.max(0, Math.round((Date.now() - age.getTime()) / 60000)) : null;
     var quoteAgeMin = quoteTime === null ? null : Math.max(0, Math.round((Date.now() - quoteTime) / 60000));
     return { latest: latest, g: g || {}, spot: spot, pct: pct, prevClose: prevClose,
-             mk: mk, q: q, vix: vix, touch: touch, vr2: vr2, geometry: geometry,
+             mk: mk, q: q, vix: vix, touch: touch, touchCalAnchor: calA, vr2: vr2, geometry: geometry,
              quoteLive: quoteLive, quoteFresh: quoteFresh,
              quoteTime: quoteTime, quoteAgeMin: quoteAgeMin, sig: sig, sigLeft: sigLeft,
              hoursLeft: hoursLeft, levels: levels, statuses: statuses, used: used,
@@ -4807,7 +4935,7 @@
         '<div class="qqq-gex-regime" style="color:' + regimeColor + '"><div><b>' +
           esc(g.regime || "GAMMA UNAVAILABLE") + '</b><span>' +
           regimeRead + '</span></div>' +
-          '<span>NET ' + (has(g.net_gex) ? fmtBig(Number(g.net_gex)) : "&mdash;") + ' <small style="opacity:.7">' + (liveLogger ? "0DTE OI" : "all-expiry OI") + '</small></span></div>' +
+          '<span>NET ' + (has(g.net_gex) ? fmtBig(Number(g.net_gex)) : "&mdash;") + ' <small style="opacity:.7">' + (liveLogger ? "0DTE (today, from 6:31)" : "all-expiry (big map)") + '</small></span></div>' +
         '<div class="qqq-gex-align-spacer" aria-hidden="true"></div>' +
         '<div class="qqq-gex-plot"><svg viewBox="0 0 ' + W + " " + Hh + '" preserveAspectRatio="none" role="img" ' +
           'aria-label="Horizontal net gamma exposure bars aligned to the QQQ chart price axis, with live spot, gamma flip, call wall and put wall">' +
@@ -5665,9 +5793,10 @@
         row("zero gamma", zgT(zgOI, LO && LO.net), GXC.zg) + row("call wall", f2(callWall), GXC.cw) + row("put wall", f2(putWall), GXC.pw) +
         row("OI magnet", f2(magnet), GXC.mag) + row("net gex", gxMoney(LO && LO.net), null, LO && LO.net >= 0 ? "#00e676" : "#ff5252") +
         '<div style="' + hdr + '">touch odds · by close <span style="font-weight:400;color:#9aa0a6;font-size:11.5px">σ ' + (sigLeft ? (sigLeft * 100).toFixed(2) + "%" : "—") + '</span></div>' +
+        '<div style="font-size:11px;color:#9aa0a6;line-height:1.4;margin:-2px 0 3px">model % only: these are the logger\'s walls with time-left σ, not tested intraday / 0DTE (the calibration covers all-expiry walls the night before and at the open)</div>' +
         [["zero gamma", zgNow, GXC.zg], ["call wall", callWall, GXC.cw], ["put wall", putWall, GXC.pw], ["OI magnet", magnet, GXC.mag]].map(function (r) {
           var p = touch(r[1] == null ? null : Number(r[1]));
-          return row(r[0], (p == null ? (r[0] === "zero gamma" && r[1] == null ? "no flip in view" : "—") : Math.round(p * 100) + "%"), r[2]);
+          return row(r[0], (p == null ? (r[0] === "zero gamma" && r[1] == null ? "no flip in view" : "—") : Math.round(p * 100) + "% model"), r[2]);
         }).join("") +
         '<div style="' + hdr + '">max change gex</div>' +
         (frames ? [[1, GXC.d1], [5, GXC.d5], [10, GXC.d10], [15, GXC.d15], [30, GXC.d30]].map(function (m) {
@@ -6648,7 +6777,7 @@
     // touch-odds % (true whenever they sit on one price), show that % once at the
     // end instead of repeating it after every label ("Call wall · Put wall · OI
     // magnet · 87%" rather than "Call wall 87% · Put wall 87% · OI magnet 87%").
-    var merged = {}, pctRe = /\s(?:·\s)?(\d+%)$/;
+    var merged = {}, pctRe = /\s(?:·\s)?(\d+%(?: → (?:\d+% real|too few)| model \([^)]*\))?)$/;   // Dec 14: "36% → 19% real" (calibrated)
     active.forEach(function (x) {
       var key = x.price.toFixed(4);
       if (!merged[key]) { merged[key] = x; return; }
@@ -7530,9 +7659,10 @@
       var kf = gx.gamma_flip;
       var pTouch = S.chart.touch(kf);
       if (pTouch !== null) {
-        ctxUrgent += tile("Touch odds — flip", (pTouch * 100).toFixed(0) + "%",
-          "flip " + num(kf, 0) + " · " + signed((kf - S.chart.spot) / S.chart.spot * 100, 2, "%"),
-          pTouch >= 0.65 ? "warn" : "info");
+        var cTouch = window.touchCal(pTouch, S.chart.touchCalAnchor);   // Dec 14 (stage 2): calibrated only where measured
+        ctxUrgent += tile("Touch odds — flip", cTouch ? (cTouch.pct == null ? "too few" : cTouch.txt) : (pTouch * 100).toFixed(0) + "% model",
+          (cTouch ? "model " + (pTouch * 100).toFixed(0) + "% · calibrated from " + cTouch.days + " days · " : "not tested intraday / 0DTE · ") + "flip " + num(kf, 0) + " · " + signed((kf - S.chart.spot) / S.chart.spot * 100, 2, "%"),
+          cTouch && cTouch.pct != null && cTouch.pct >= 65 ? "warn" : "info");
       }
     }
     // Venue concentration — Cboe share (fills in after the fetcher's next run)
@@ -7542,7 +7672,7 @@
       var cbP = window._venuePremCopy(vc) ? null : (vc.premium_share || []).filter(function (r) { return /cboe/i.test(r.venue); })[0];
       if (cbV && has(cbV.today)) {
         ctxSecondary += tile("Venue — Cboe", num(cbV.today, 1, "%"),
-          "vol share" + (cbP && has(cbP.today) ? " · prem " + num(cbP.today, 1, "%") : ""), "dim");
+          "vol share · prem " + (cbP && has(cbP.today) ? num(cbP.today, 1, "%") : "n/a"), "dim");
       }
     }
     var ctiles = ctxUrgent + ctxMechanics + ctxSecondary +
@@ -7880,9 +8010,9 @@
       lad.push([isToday?'Last':'Close',fpx,'#e8dede',_sdF(fpx),true]);
       lad.sort(function(x,y){return y[1]-x[1];});
       dealer=(_gsLadder(lad,fpx)||lad.map(function(x){return _gsRung(x[0],x[3],x[2],fpx,!!x[4],x[1]);}).join(''))
-        +'<div style="font-size:11px;color:var(--dim)">Net GEX '+_sdBig(r.ngex)+(r.reg?' · '+r.reg.toLowerCase():'')+(r.gexLive?' · 0DTE OI, live logger':' · all-expiry OI, nightly')+' · sorted high → low</div>';
+        +'<div style="font-size:11px;color:var(--dim)">Net GEX '+_sdBig(r.ngex)+(r.reg?' · '+r.reg.toLowerCase():'')+(r.gexLive?' · walls: 0DTE (today, from 6:31), live logger':' · walls: all-expiry (big map), nightly')+' · sorted high → low</div>';
       if(r.flipFb){dv='No flip in view'+(_sdNum(r.flipEst)?' ('+r.flipEst.toFixed(0)+' = window edge)':'')+': no zero crossing in the strike window, so treat the regime with caution.';dc='#8b8ba6';}
-      else if(_sdNum(r.flip)){var below=fpx<r.flip,pos=r.reg?/POS/i.test(r.reg):!below;dv=(pos?'Positive':'Negative')+' gamma: moves tend to '+(pos?'get absorbed.':'run.');if(Math.abs(fpx-r.flip)/fpx<0.002)dv+=' Price is sitting right at the flip ('+r.flip.toFixed(2)+'), so this can switch fast.';else dv+=' Price is '+(below?'below':'above')+' the flip.';dc=pos?UP:DN;}
+      else if(_sdNum(r.flip)){var below=fpx<r.flip,pos=r.reg?/POS/i.test(r.reg):!below;dv=(pos?'Positive gamma: dealers long gamma':'Negative gamma: dealers short gamma')+' (a description of positioning; in tests it added nothing to size or direction).';/* Dec 14 (stage 2): was "moves tend to run / get absorbed" */if(Math.abs(fpx-r.flip)/fpx<0.002)dv+=' Price is sitting right at the flip ('+r.flip.toFixed(2)+'), so this can switch fast.';else dv+=' Price is '+(below?'below':'above')+' the flip.';dc=pos?UP:DN;}
       else{dv='No gamma flip in this snapshot.';dc='#8b8ba6';}
     }else{dealer='<div style="font-size:12px;color:var(--dim)">No GEX snapshot for this day.</div>';dv='GEX snapshots start Jul 14, 2026.';dc='#8b8ba6';}
     // ACTIVITY card
@@ -8145,8 +8275,11 @@
     var chart = waiting
       ? '<div style="padding:60px 16px;text-align:center;color:var(--faint)">Loading the GEX chart…</div>'
       : qqqOpeningChart(G.entry, M);
+    // Dec 14 (stage 2): the outlook header sits directly above the chart itself, under the 3x leverage card
+    var olb = outlookBar(), olAt = ['<div class="gx-wrap"', '<div class="qqq-chart-shell">'].map(function (k) { return chart.indexOf(k); }).filter(function (i) { return i >= 0; })[0];
+    chart = olAt == null ? olb + chart : chart.slice(0, olAt) + olb + chart.slice(olAt);
     return { G: G, M: M, html: secWide("QQQ · live price + synchronized GEX",
-      gsControls(G) + gsHeadline(G) + outlookBar() + chart + outlookPanel() + gsBelow(G))
+      gsControls(G) + gsHeadline(G) + chart + outlookPanel() + gsBelow(G))
       .replace('<section class="wide">', '<section class="wide qqq-market-card">'),
       dataHtml: secWide("QQQ data · month by month", gsData(G)) };
   }
@@ -8702,7 +8835,20 @@
     });
     return '<div style="margin:6px 0 10px">' + h + (o.note ? '<div style="font-size:11px;color:var(--dim);margin-top:4px">' + o.note + '</div>' : "") + '</div>';
   }
-  function _ofTouchChart(spot, sig, levels) {
+  // Dec 14 (stage 2): the calibration table itself, both periods, from touch_calib.json
+  function _touchCalTable() {
+    var D = window.TOUCH_CAL, T = D && (D.tables || {}).close;
+    if (!T || !T.all) return "";
+    var cell = function (b) { return !b || !b.n ? '<td class="num" style="color:var(--dim)">—</td>' : '<td class="num">' + (b.too_few ? '<span style="color:var(--dim)">too few</span> <span style="color:var(--dim)">(' + b.touched + "/" + b.n + ")</span>" : Math.round(b.actual) + '% <span style="color:var(--dim)">(' + b.touched + "/" + b.n + ")</span>") + "</td>"; };
+    var h = '<details><summary style="cursor:pointer;font-size:11px;letter-spacing:.12em;color:var(--dim)">CALIBRATION TABLE · ' + T.all.days + ' DAYS</summary><table><tr><th>Model says</th><th style="text-align:right">model avg</th>' +
+      '<th style="text-align:right">all</th><th style="text-align:right">Jul–Nov 12</th><th style="text-align:right">Nov 13–now</th><th style="text-align:right">shown</th></tr>';
+    T.all.buckets.forEach(function (b, i) {
+      h += "<tr><td>" + b.from + "–" + b.to + "%</td><td class=\"num\">" + (b.model_avg == null ? "—" : Math.round(b.model_avg) + "%") + "</td>" + cell(b) + cell((T.early || {}).buckets && T.early.buckets[i]) + cell((T.recent || {}).buckets && T.recent.buckets[i]) +
+        '<td class="num">' + (b.too_few ? '<span style="color:var(--dim)">too few</span>' : b.used == null ? "—" : Math.round(b.used) + "%" + (b.pooled ? '<span style="color:var(--dim)">*</span>' : "")) + "</td></tr>";
+    });
+    return h + '</table><div style="font-size:11px;color:var(--dim)">Real = share of level-days the session high / low reached the level (touched / level-days). Levels: all-expiry call wall, put wall, OI magnet, real-crossing flip, from the last nightly entry before each open. Shown = the "all" column, with neighbouring rows that run backwards pooled (*) so a higher model % never shows a lower real %. Rebuilt nightly (touch_calib_build.py).</div></details>';
+  }
+  function _ofTouchChart(spot, sig, levels, calA) {
     var P = function (K) { return Math.min(1, 2 * cdf(-Math.abs(Math.log(K / spot)) / sig)); };
     var ks = levels.map(function (l) { return l[1]; }), lo = Math.min.apply(null, ks.concat([spot * (1 - 2.6 * sig)])), hi = Math.max.apply(null, ks.concat([spot * (1 + 2.6 * sig)]));
     var pad = (hi - lo) * .04; lo -= pad; hi += pad;
@@ -8718,10 +8864,10 @@
     Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.k - b.k; }).forEach(function (L) {
       var c = cols[L.n[0]] || "#e8dede", px = X(L.k), py = Y(P(L.k)), anchor = px > W - 160 ? "end" : px < 160 ? "start" : "middle", ly = Math.max(pt + 12, py - 10 - (row++ % 2) * 14);
       g += '<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + py.toFixed(1) + '" y2="' + Y(0) + '" stroke="' + c + '" stroke-width="2"/><circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5" fill="' + c + '"/>' +
-        '<text x="' + px.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="' + c + '" font-size="11" text-anchor="' + anchor + '">' + esc(L.n.join(" + ")) + ' ' + L.k.toFixed(0) + ' · ' + Math.round(P(L.k) * 100) + '%</text>';
+        '<text x="' + px.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="' + c + '" font-size="11" text-anchor="' + anchor + '">' + esc(L.n.join(" + ")) + ' ' + L.k.toFixed(0) + ' · ' + esc(window.touchCalTxt(P(L.k), calA)) + '</text>';
     });
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;margin:4px 0 8px">' + g + '</svg>' +
-      '<div style="font-size:11px;color:var(--dim);margin-bottom:8px">Pink curve: the chance price tags each price at some point today (VIX 1-day σ ' + (sig * 100).toFixed(2) + '%). Dots: your levels.</div>';
+      '<div style="font-size:11px;color:var(--dim);margin-bottom:8px">Pink curve: the model chance price tags each price at some point today (VIX 1-day σ ' + (sig * 100).toFixed(2) + '%). Dots: the all-expiry (big map) levels, ' + (calA ? 'model % → how often it really happened (' + esc(window.touchCalNote("close")) + ')' : 'model % only (not tested on a live intraday price)') + '.</div>';
   }
   function _ofCone(spot, sig, lv) {
     var W = 1000, H = 260, pl = 10, pr = 120, pt = 14, pb = 28, T0 = 6.5, N = 60;
@@ -8870,7 +9016,7 @@
     var sorted = st.slice().sort(function (a, b) { return b.net_gex - a.net_gex; }), top = sorted[0], bot = sorted[sorted.length - 1];
     var above = st.filter(function (s) { return s.strike > spot; }).reduce(function (a, s) { return a + s.net_gex; }, 0), below = st.filter(function (s) { return s.strike <= spot; }).reduce(function (a, s) { return a + s.net_gex; }, 0);
     var pill = function (t, c) { return '<span style="padding:6px 10px;border-radius:6px;background:' + c + '1a;color:' + c + ';font-size:12px">' + t + '</span>'; };
-    return '<div style="font-size:11px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px">' + (g === LIVE_GEX ? (gexLiveStale(g) ? '<span style="color:#ffb74d">' + esc(gexLiveStale(g).toUpperCase()) + " · EXPIRED 0DTE OI</span>" : "LIVE · 0DTE OI") : esc(e.entry_date || "") + " · ALL-EXPIRY OI (NIGHTLY)") + ' · ' + st.length + ' STRIKES NEAREST PRICE · HOVER A BAR FOR CALLS / PUTS / OI</div>' +
+    return '<div style="font-size:11px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px">' + (g === LIVE_GEX ? (gexLiveStale(g) ? '<span style="color:#ffb74d">' + esc(gexLiveStale(g).toUpperCase()) + " · EXPIRED 0DTE OI</span>" : "LIVE · 0DTE (TODAY, FROM 6:31) OI") : esc(e.entry_date || "") + " · ALL-EXPIRY (BIG MAP) OI, NIGHTLY") + ' · ' + st.length + ' STRIKES NEAREST PRICE · HOVER A BAR FOR CALLS / PUTS / OI</div>' +
       '<svg viewBox="-20 -6 ' + (W + 40) + ' ' + (Hh + 10) + '" style="width:100%;height:auto;display:block">' + g2 + '</svg>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
       (top && top.net_gex > 0 ? pill("Biggest pin: $" + top.strike + " (" + fmtBig(top.net_gex) + ")", "#00e676") : "") +
@@ -9135,16 +9281,16 @@
         '<div style="color:' + t.c + ';font-weight:700">' + esc(t.v) + (t.s ? ' <span style="font-weight:400;opacity:.8">· ' + esc(t.s) + '</span>' : "") + '</div></div>';
     };
     var o = S.lv.odds || {};
-    var bar = function (label, p, c) {
-      return '<div style="display:flex;align-items:center;gap:6px"><span style="width:64px;color:' + c + '">' + label + '</span>' +
-        '<div style="flex:1;height:6px;background:#2a0c25;border-radius:3px"><div style="width:' + (p == null ? 0 : Math.round(p * 100)) + '%;height:6px;background:' + c + ';border-radius:3px"></div></div>' +
-        '<span style="width:32px;text-align:right">' + (p == null ? "—" : Math.round(p * 100) + "%") + '</span></div>';
+    var bar = function (label, p, c) {   // Dec 14 (stage 2 fix): live logger walls, time-left σ -> model % only (not calibrated)
+      return '<div style="display:flex;align-items:center;gap:6px" title="model % · not tested intraday / 0DTE"><span style="width:64px;color:' + c + '">' + label + '</span>' +
+        '<div style="flex:1;height:6px;background:#2a0c25;border-radius:3px"><div style="width:' + (p == null ? 0 : Math.round(p * 100)) + '%;height:6px;background:' + c + ';border-radius:3px;opacity:.6"></div></div>' +
+        '<span style="width:52px;text-align:right">' + (p == null ? "—" : Math.round(p * 100) + "% model") + '</span></div>';
     };
     return '<div style="border-top:1px solid #3b0e33;margin-top:6px;padding-top:6px;display:flex;flex-direction:column;gap:5px">' +
       '<div style="color:#b0408f;font-size:9px;letter-spacing:1px">WHY · 4 SIGNALS</div>' +
       '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px">' +
         tile("GEX", "NET GEX") + tile("Stretch", "STRETCH") + tile("VR(2)", "VR(2)") + tile("Edge", "EDGE") + '</div>' +
-      '<div style="color:#b0408f;font-size:9px;letter-spacing:1px;margin-top:2px">TOUCH ODDS · BY CLOSE</div>' +
+      '<div style="color:#b0408f;font-size:9px;letter-spacing:1px;margin-top:2px">TOUCH ODDS · MODEL · NOT TESTED INTRADAY / 0DTE</div>' +
       bar("call wall", o.cw, "#66ff00") + bar("put wall", o.pw, "#ff3b30") + bar("zero γ", o.zg, "#fcb103") +
     '</div>';
   }
@@ -9724,7 +9870,7 @@
             (function () { var W = window.__myLvWeek, wk = W && W.week, old = "";
               if (wk) { var days = Math.round((Date.parse(_todayPT() + "T12:00:00Z") - Date.parse(wk + "T12:00:00Z")) / 864e5);
                 if (days > 7) old = ' · <span style="color:#ff9f0a">your levels: week of ' + esc(new Date(wk + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })) + " · " + days + " days old</span>"; }
-              var meas = g ? "walls" + (g.gamma_flip != null ? " &amp; flip" : "") + ": 0DTE OI (live logger)" : "";
+              var meas = g ? "walls" + (g.gamma_flip != null ? " &amp; flip" : "") + ": 0DTE (today, from 6:31), live logger" : "";
               return meas || old ? '<div style="font-size:' + (SM ? 10 : 12) + 'px;color:var(--dim);margin-top:3px">' + meas + (meas ? old : old.replace(/^ · /, "")) + "</div>" : ""; })() + "</div>"); })();
         // light
         (function () { var lt = null;

@@ -139,7 +139,7 @@ details.fold>summary{cursor:pointer;font-size:13px;color:var(--mut);padding:4px 
   <section class="view" id="v-prep-watchlist" hidden><div class="fwrap" data-embed="watchlist"></div></section>
   <section class="view" id="v-review-performance" hidden><div class="fwrap" data-page="performance.html?v=20261207a"></div></section>
   <section class="view" id="v-review-trades" hidden><div class="fwrap" data-page="replay2.html"></div></section>
-  <section class="view" id="v-review-journal" hidden><div class="fwrap" data-page="journal2.html?v=20261207a"></div></section>
+  <section class="view" id="v-review-journal" hidden><div class="fwrap" data-page="journal2.html?v=20261214a"></div></section>
   <section class="view" id="v-study-qqqdata" hidden><div class="fwrap" data-embed="qqqdata"></div></section>
   <section class="view" id="v-study-strategy" hidden><div class="fwrap" data-embed="strategy" data-fixed="1"></div></section>
 </main>
@@ -392,11 +392,11 @@ function paintTrade() {
       (A && A.vwap ? '<span class="tk" style="left:' + P(A.vwap) + ';background:var(--b);height:14px;top:21px" title="VWAP"></span>' : "") +
       '<span class="lastp n" style="left:clamp(26px,' + P(px) + ',calc(100% - 26px))">' + f2(px) + '</span><span class="tk" style="left:' + P(px) + ';background:var(--txt);top:17px;height:22px;width:3px"></span></div>' +
       '<div class="rbl n"><span>low <b>' + f2(lo) + "</b></span>" + (open != null ? "<span>open <b>" + f2(open) + "</b></span>" : "") + "<span>high <b>" + f2(hi) + "</b></span></div>" +
-      '<div class="lgd"><span><i style="background:var(--r)"></i>put wall ' + (pw != null ? f2(pw) : "—") + '</span><span><i style="background:var(--g)"></i>call wall ' + (cw != null ? f2(cw) : "—") + "</span>" +
-      (A && A.vwap ? '<span><i style="background:var(--b)"></i>VWAP ' + f2(A.vwap) + "</span>" : "") + (gexOld(g) ? '<span class="amb">walls = ' + esc(gexOld(g)) + " (expired 0DTE)</span></div>" : '<span>walls = 0DTE OI (live logger)</span></div>');
+      '<div class="lgd"><span><i style="background:var(--r)"></i>0DTE put wall ' + (pw != null ? f2(pw) : "—") + '</span><span><i style="background:var(--g)"></i>0DTE call wall ' + (cw != null ? f2(cw) : "—") + "</span>" +
+      (A && A.vwap ? '<span><i style="background:var(--b)"></i>VWAP ' + f2(A.vwap) + "</span>" : "") + (gexOld(g) ? '<span class="amb">walls = ' + esc(gexOld(g)) + " (expired 0DTE)</span></div>" : '<span>walls = 0DTE (today, from 6:31), live logger · not the all-expiry (big map) walls of the outlook</span></div>');
   } else rb = '<div class="sub" style="margin-top:8px">No 1-min bars for today yet.</div>';
   // nearest level above / below (GLANCE levels bar: walls, top OI, flip, your weekly levels)
-  var near = (function () { var Ls = []; [["call_wall", "call wall"], ["put_wall", "put wall"], ["highest_oi_strike", "top OI"]].forEach(function (k) { if (L[k[0]] != null) Ls.push([Number(L[k[0]]), k[1]]); });
+  var near = (function () { var Ls = []; [["call_wall", "0DTE call wall"], ["put_wall", "0DTE put wall"], ["highest_oi_strike", "0DTE top OI"]].forEach(function (k) { if (L[k[0]] != null) Ls.push([Number(L[k[0]]), k[1]]); });
     if (g && g.gamma_flip != null) Ls.push([Number(g.gamma_flip), "gamma flip"]);
     var W = D.ml && D.ml.weeks && D.ml.weeks[0]; ((W && W.levels) || []).forEach(function (l) { Ls.push([Number(l.px), "your " + String(l.color).replace(" dashed", "")]); });
     var up = null, dn = null; Ls.forEach(function (x) { if (x[0] > px + 0.05 && (!up || x[0] < up[0])) up = x; if (x[0] < px - 0.05 && (!dn || x[0] > dn[0])) dn = x; });
