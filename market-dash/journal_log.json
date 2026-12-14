@@ -15,9 +15,9 @@
    "first": "10:38",
    "last": "11:22",
    "best": "11:05 P 638.0 +69",
-   "score": 6.0,
-   "kept": 6,
-   "of": 10,
+   "score": 6.4,
+   "kept": 7,
+   "of": 11,
    "checks": [
     {
      "rule": "8 trades or fewer",
@@ -76,14 +76,14 @@
     },
     {
      "rule": "Logged the day",
-     "ok": null,
-     "why": "logging started Nov 17"
+     "ok": true,
+     "why": "ramble logged"
     }
    ],
-   "summary": null,
-   "right": null,
-   "fix": null,
-   "ramble": false,
+   "summary": "Monday. 10:38\u201311:22: 5 entries, 7 contracts, +$26. QQQ opened 641.73, ran to 650.15 (the outlook's call wall / 68% top) and sold off to 631.74 (the 68% low) \u2014 the whole expected range in one day. You traded the late-morning bounce: calls 640 into it, puts 638 out of it; the P638 \u00d72 (1.14 \u2192 1.48, +$69) paid for every call loss.",
+   "right": "Small size all day (1\u20132 contracts), losers capped at $3\u2013$19 a contract, and you waited for a spot instead of trading the open. Your 11:05 puts came on the bar that closed under the 17 and 63 with ROC negative and price under VWAP \u2014 seller side ON \u2014 and you held them 17 minutes.",
+   "fix": "What the chart said: QQQ was under VWAP (about 642.7) from about 8:30 on, so the day's side was sellers. The 10:25\u201310:42 bounce (636.8 \u2192 639.69) ran straight into the 199 EMA (639.67) and the 639\u2013640 shelf (pivot P 639.18, put wall 640) and stalled there; your 10:38 and 10:44 calls were bought into that ceiling while still \u22120.7\u03c3 under VWAP, and ROC faded from +0.24 to \u22120.06 by 10:51. The 11:01\u201311:02 calls came with ROC already negative at the 17 \u2014 a markdown, not a discount. Better version of your plan: on a seller day, the bounce into the 199 / 640 shelf is where puts go (10:42\u201310:45), with the stop just above 640. Your 11:05 puts were that trade one leg later. QQQ kept going to 631.74 into the close, so a runner on one put (wider trail under the 17) would have caught the rest of the drop.",
+   "ramble": true,
    "sized": {
     "n": 2,
     "pnl": 40.0,
@@ -2574,9 +2574,9 @@
    "pnl": 26.0,
    "trades": 5,
    "wins": 1,
-   "score": 6.0,
-   "kept": 6,
-   "of": 10,
+   "score": 6.4,
+   "kept": 7,
+   "of": 11,
    "best2": 69.0,
    "rest": -43.0,
    "first20": 0,
@@ -2587,7 +2587,7 @@
     {
      "date": "2026-12-14",
      "pnl": 26.0,
-     "score": 6.0,
+     "score": 6.4,
      "trades": 5
     }
    ],
@@ -2629,6 +2629,10 @@
      1
     ],
     "Size 2 contracts or less": [
+     1,
+     1
+    ],
+    "Logged the day": [
      1,
      1
     ]
