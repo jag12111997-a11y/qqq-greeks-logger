@@ -631,6 +631,29 @@
     line-height:1.5;
   }
 
+  /* Dec 14: WATCHLIST v2 (per-Webull-list correlation heatmaps). The grid scrolls sideways inside its box, never the page. */
+  .wl2-list { border-top:1px solid #1E2340; padding:12px 0 10px; }
+  .wl2-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; margin-bottom:6px; }
+  .wl2-name { font-size:15px; color:#DDD9E8; }
+  .wl2-cnt { font-family:'Space Mono',monospace; font-size:10px; color:#5D6488; }
+  .wl2-set { margin-left:auto; font-family:'Space Mono',monospace; font-size:10px; color:#5D6488; }
+  .wl2-set select { background:#14182E; color:#DDD9E8; border:1px solid #2A3058; border-radius:6px; font-size:12px; padding:4px 6px; margin-left:4px; }
+  .wl2-line { font-size:11.5px; color:#B9B5CC; line-height:1.5; margin:2px 0 8px; }
+  .wl2-line b { color:#DDD9E8; font-weight:600; }
+  .wl2-scroll { overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; }
+  .p-panel.p-wide .wl2-grid td, .p-panel.p-wide .wl2-grid th { white-space:nowrap; }
+  .wl2-grid { width:auto; border-collapse:separate; border-spacing:2px; font-family:'Space Mono',monospace; font-size:10px; }
+  .wl2-grid th { font-weight:400; color:#9AA0C3; text-transform:none; letter-spacing:0; font-size:10px; padding:0; }
+  .wl2-grid td { padding:0; }
+  .wl2-grid .wl2-sticky { position:sticky; left:0; z-index:1; background:#0B0D17; text-align:right; padding:0 6px 0 0; font-size:10.5px; color:#DDD9E8; max-width:84px; overflow:hidden; text-overflow:ellipsis; }
+  .wl2-grid .wl2-corner { color:#3E4468; vertical-align:bottom; }
+  .wl2-grid .wl2-colh { vertical-align:bottom; height:52px; padding:0 0 2px; color:#B9B5CC; }
+  .wl2-grid .wl2-colh span { writing-mode:vertical-rl; transform:rotate(180deg); display:inline-block; max-height:52px; overflow:hidden; }
+  .wl2-grid .wl2-ret { text-align:right; padding:0 6px 0 2px; color:#5D6488; font-size:10px; }
+  .wl2-grid .wl2-c { width:34px; min-width:34px; height:24px; text-align:center; border-radius:3px; }
+  .wl2-grid .wl2-diag { background:#1B2040; }
+  .wl2-asof { font-family:'Space Mono',monospace; font-size:9.5px; color:#5D6488; margin-top:6px; line-height:1.5; }
+  @media (max-width:520px) { .wl2-grid .wl2-c { width:30px; min-width:30px; height:22px; } .wl2-grid { font-size:9.5px; } .wl2-set { margin-left:0; } }
   .p-pos { color:#3DDC84; }
   .p-neg { color:#FF5252; }
   .p-warn { color:#FFAB40; }
@@ -8435,6 +8458,98 @@
       _mxNote("Right = beat QQQ over the last 20 sessions; up = beat it over the last 5. Tails = the last 5 days of travel. Improving → leading is where new leadership shows up first.");
   }
   // 4 · correlation heatmap + what broke
+  // ── Dec 14: WATCHLIST v2 ─────────────────────────────────────────────────────────────────────────
+  // One section per Webull watchlist (market-dash/watchlists.json, synced from Webull on request) with a
+  // correlation heatmap WITHIN that list (market-dash/watchlist_corr.json). Timeframe is per list, saved in
+  // localStorage "wl2:<list id>". Read-only: never touches Webull. The old watchlist view stays folded below.
+  var WL2 = { corr: null, lists: null, loading: false, err: null, at: 0 };
+  var WL2_TFS = ["today_1m", "today_5m", "hourly_7d", "daily_20d", "daily_60d"];
+  function _wl2Load(force) {
+    if (WL2.loading || (WL2.corr && !force)) return;
+    WL2.loading = true;
+    var bust = "?t=" + Math.floor(Date.now() / 300000);
+    var get = function (u) { return fetch(u + bust, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+    Promise.all([get("watchlist_corr.json"), get("watchlists.json")]).then(function (res) {
+      WL2.loading = false; WL2.at = Date.now();
+      if (res[0] && res[0].lists) { WL2.corr = res[0]; WL2.lists = res[1]; WL2.err = null; } else if (!WL2.corr) WL2.err = "no data";
+      var root = document.getElementById("wl2root");
+      if (root) root.innerHTML = _wl2Body();
+    });
+  }
+  window._wl2Set = function (id, tf) {
+    try { localStorage.setItem("wl2:" + id, tf); } catch (x) {}
+    var l = (WL2.corr && WL2.corr.lists || []).filter(function (x) { return x.id === id; })[0], el = document.getElementById("wl2-" + id);
+    if (l && el) el.innerHTML = _wl2List(l);
+  };
+  function _wl2Tf(l) {
+    var tf = null; try { tf = localStorage.getItem("wl2:" + l.id); } catch (x) {}
+    var have = l.tfs || {};
+    if (tf && have[tf]) return tf;
+    if (have[l.default_tf]) return l.default_tf;
+    return WL2_TFS.filter(function (k) { return have[k]; })[0] || null;
+  }
+  function _wl2When(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso); if (isNaN(d)) return iso;
+    return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  function _wl2Col(r) {   // diverging: blue = move together, orange = move opposite, dark = no link
+    if (r === null || r === undefined) return { bg: "#14182E", fg: "#3E4468" };
+    var a = Math.min(1, Math.abs(r)), alpha = (0.06 + 0.84 * a).toFixed(2);
+    return { bg: r >= 0 ? "rgba(91,141,239," + alpha + ")" : "rgba(255,138,61," + alpha + ")", fg: a >= 0.62 ? "#0B0D17" : "#DDD9E8" };
+  }
+  function _wl2Sign(v, dp) { return v === null || v === undefined ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(dp); }
+  function _wl2List(l) {
+    var tf = _wl2Tf(l), b = tf ? l.tfs[tf] : null, labels = (WL2.corr.timeframes || {});
+    var opts = WL2_TFS.filter(function (k) { return l.tfs && l.tfs[k]; }).map(function (k) {
+      return '<option value="' + k + '"' + (k === tf ? " selected" : "") + '>' + esc((labels[k] || {}).label || k) + (k === l.default_tf ? " (default)" : "") + '</option>'; }).join("");
+    var head = '<div class="wl2-head"><b class="wl2-name">' + esc(l.name) + '</b><span class="wl2-cnt">' + (b ? b.tickers.length : 0) + ' tickers</span>' +
+      '<label class="wl2-set">timeframe <select onchange="window._wl2Set(\'' + esc(l.id) + '\', this.value)">' + opts + '</select></label></div>';
+    if (!b) return head + '<div class="p-val-sm p-dim">No correlation data for this list yet · say “update my watchlist”.</div>';
+    var t = b.tickers, n = t.length, M = b.matrix, N = b.n, minN = ((labels[tf] || {}).min_n) || "?";
+    var together = (b.together || []).map(function (p) { return '<b>' + esc(p[0]) + '·' + esc(p[1]) + '</b> (' + _wl2Sign(p[2], 2) + ')'; }).join(" · ");
+    var opposite = (b.opposite || []).map(function (p) { return '<b>' + esc(p[0]) + '·' + esc(p[1]) + '</b> (' + _wl2Sign(p[2], 2) + ')'; }).join(" · ");
+    var line = '<div class="wl2-line"><span style="color:#5B8DEF">moves together:</span> ' + (together || '<span class="p-dim">no pair above +0.30</span>') +
+      ' &nbsp;·&nbsp; <span style="color:#FF8A3D">moves opposite:</span> ' + (opposite || '<span class="p-dim">no pair below −0.30</span>') + '</div>';
+    var rows = "", hdr = '<tr><th class="wl2-sticky wl2-corner">ticker</th><th class="wl2-ret">ret</th>' + t.map(function (s) { return '<th class="wl2-colh"><span>' + esc(s) + '</span></th>'; }).join("") + '</tr>';
+    for (var i = 0; i < n; i++) {
+      var ret = b.ret ? b.ret[i] : null;
+      rows += '<tr><th class="wl2-sticky" title="' + esc(t[i]) + '">' + esc(t[i]) + '</th><td class="wl2-ret" style="color:' + (ret === null || ret === undefined ? "#5D6488" : ret >= 0 ? "#3DDC84" : "#FF5252") + '">' + _wl2Sign(ret, 1) + '%</td>';
+      for (var j = 0; j < n; j++) {
+        var r = M[i][j], c = _wl2Col(i === j ? null : r);
+        if (i === j) { rows += '<td class="wl2-c wl2-diag"></td>'; continue; }
+        rows += '<td class="wl2-c" style="background:' + c.bg + ';color:' + c.fg + '" title="' + esc(t[i] + " / " + t[j] + " · r " + (r === null ? "— (fewer than " + minN + " shared bars)" : _wl2Sign(r, 2)) + " · " + N[i][j] + " shared returns") + '">' +
+          (r === null ? "·" : (r < 0 ? "−" : "") + Math.abs(r).toFixed(2).replace(/^0/, "")) + '</td>';
+      }
+      rows += '</tr>';
+    }
+    var stale = (Date.now() - new Date(b.computed_at).getTime()) > (tf.indexOf("today") === 0 ? 20 : 72) * 3600000;
+    var foot = '<div class="wl2-asof">as of <b' + (stale ? ' style="color:#FFAB40"' : '') + '>' + esc(_wl2When(b.computed_at)) + '</b>' + (stale ? " (old)" : "") + ' · ' + esc(b.source || "") + ' · ' + esc(b.window || "") +
+      (b.missing && b.missing.length ? ' · no data: ' + esc(b.missing.join(", ")) : "") + ' · say “update my watchlist” to refresh</div>';
+    return head + line + '<div class="wl2-scroll" data-wl2="' + esc(l.id) + '"><table class="wl2-grid">' + hdr + rows + '</table></div>' + foot;
+  }
+  function _wl2Body() {
+    if (!WL2.corr) return '<div class="p-val-sm p-dim">' + (WL2.err ? "Watchlist correlations are not published yet (watchlist_corr.json) · say “update my watchlist”." : "Loading your Webull watchlists…") + '</div>';
+    var C = WL2.corr, L = WL2.lists || {};
+    var notShown = [];
+    (L.skipped_lists || []).filter(function (s) { return !/empty/.test(s.reason); }).forEach(function (s) { notShown.push("<b>" + esc(s.name) + "</b>: " + esc(s.reason)); });
+    var ids = {}; (L.not_shown || []).forEach(function (x) { ids[x.list] = (ids[x.list] || 0) + 1; });
+    Object.keys(ids).forEach(function (k) { notShown.push("<b>" + esc(k) + "</b>: " + ids[k] + " item" + (ids[k] > 1 ? "s" : "") + " with only a Webull ID, no symbol (likely option contracts)"); });
+    var empty = (L.skipped_lists || []).filter(function (s) { return /empty/.test(s.reason); }).length;
+    if (empty) notShown.push(empty + " empty Webull lists");
+    return '<div class="p-lbl"><span class="p-num">01</span> Your Webull watchlists · <em>what moves together</em></div>' +
+      _mxNote("Each list's own tickers only. Blue = move together, orange = move opposite (stronger = darker number box). “ret” = move over the chosen window. Pick a timeframe per list; it is remembered on this device. Lists synced " + esc(_wl2When(L.synced_at)) + ".") +
+      C.lists.map(function (l) { return '<section class="wl2-list" id="wl2-' + esc(l.id) + '">' + _wl2List(l) + '</section>'; }).join("") +
+      (notShown.length ? '<div class="wl2-asof" style="margin-top:10px">Not shown: ' + notShown.join(" · ") + '</div>' : "") +
+      '<div class="wl2-asof">' + esc(C.method || "") + '</div>';
+  }
+  function _wl2Html() {
+    // keep each grid's sideways scroll across the 60-second redraw
+    var keep = {}; try { Array.prototype.forEach.call(document.querySelectorAll(".wl2-scroll"), function (el) { keep[el.getAttribute("data-wl2")] = el.scrollLeft; }); } catch (x) {}
+    if (Object.keys(keep).length) setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll(".wl2-scroll"), function (el) { var v = keep[el.getAttribute("data-wl2")]; if (v) el.scrollLeft = v; }); }, 0);
+    if (!WL2.corr || Date.now() - WL2.at > 900000) _wl2Load(!!WL2.corr);   // first load, then re-check every 15 min
+    return '<div id="wl2root">' + _wl2Body() + '</div>';
+  }
   function _wlCorr(e) {
     var S = _wlSeries(), syms = _wlRows(e).map(function (r) { return r.symbol; }).filter(function (s) { return _WL_SKIP.indexOf(s) < 0 && (S[s] || []).length >= 30; });
     var m = {}; syms.forEach(function (s) { m[s] = {}; S[s].forEach(function (p) { if (p.pct !== null) m[s][p.d] = p.pct; }); });
@@ -9841,12 +9956,17 @@
 
     // Nov 16: Macro Outlook = economy, regime, Fed, COT, sectors, news (two columns); Watchlist = every ticker section
     var _dashBody = window.DASHV === "watch"
-      ? '<div class="p-page p-two">' + _pipeHeader.replace("Cross-Asset Research · <em>Pipeline v2</em>", "Watchlist · <em>tickers, rotation, correlations</em>") +
+      ? '<div class="p-page p-two">' + _pipeHeader.replace("Cross-Asset Research · <em>Pipeline v2</em>", "Watchlist · <em>your Webull lists, what moves together</em>") +
+        // Dec 14: WATCHLIST v2 on top (one heatmap per Webull list); everything that was here before is kept, folded below
+        '<div class="p-panel p-wide">' + _wl2Html() + '</div>' +
+        '<div class="p-panel p-wide"><details' + ((function () { try { return localStorage.getItem("md:fold:wlold") === "1"; } catch (x) { return false; } })() ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'md:fold:wlold\',this.open?\'1\':\'0\')}catch(e){}"><summary style="cursor:pointer;font-size:11px;letter-spacing:.14em;color:#5D6488">OLD WATCHLIST VIEW · the 26-ticker table, small caps, vs QQQ, stretch, correlation map, today\'s moves, classic view</summary>' +
+        '<div class="p-page p-two" style="min-height:0;margin-top:10px">' +
         '<div class="p-panel p-wide">' + _wlTable(e) + '</div>' +
         '<div class="p-panel p-wide">' + _wlSmall(e) + '</div>' +
         '<div class="p-panel">' + _wlVsQQQ(e) + '</div><div class="p-panel">' + _wlStretch(e) + '</div>' +
         '<div class="p-panel">' + _wlCorr(e) + '</div><div class="p-panel">' + _wlMoves(e) + '</div>' +
         '<div class="p-panel p-wide"><details' + ((function () { try { return localStorage.getItem("md:fold:wlclassic") === "1"; } catch (x) { return false; } })() ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'md:fold:wlclassic\',this.open?\'1\':\'0\')}catch(e){}"><summary style="cursor:pointer;font-size:11px;letter-spacing:.14em;color:#5D6488">CLASSIC VIEW · rotation scanner, rebased overlay chart, correlation list, dollar moves, stretch wheel, full table</summary><div style="margin-top:10px">' + _centerCol + (_wlRow ? _wlRow.replace('<div class="p-panel p-wide">', '<div>') : "") + '</div></details></div>' +
+        '</div></details></div>' +
         _pipeFooter + '</div>'
       : '<div class="p-page p-two">' + _pipeHeader.replace("Cross-Asset Research · <em>Pipeline v2</em>", "Macro Outlook · <em>economy, regime, Fed, sectors</em>") +
         // Nov 16 structure: scoreboard across the top, then two balanced rows of panels

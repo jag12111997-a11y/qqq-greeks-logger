@@ -96,3 +96,15 @@ jobs:
           done
           echo "Publishing failed after 3 attempts" >&2
           exit 1
+
+      # Dec 14: WATCHLIST tab - correlations within each of the trader's Webull lists (Yahoo via yfinance, no key).
+      # Only on the 3 PM run (and manual runs; the 6:45 AM run is too early for intraday blocks). Runs AFTER the main data commit and publishes its one
+      # file on its own (never inside the main commit); if anything fails the page keeps the last file.
+      - name: Watchlist correlations (watchlist_corr.json)
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 23 * * 1-5') }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          python market-dash/watchlist_corr.py --yahoo > /tmp/wl_written.txt || true
+          cat /tmp/wl_written.txt || true
+          python -c "from pathlib import Path; from publish_history import publish; p=[l.strip() for l in open('/tmp/wl_written.txt') if l.strip()]; print('published' if p and publish(Path('.').resolve(), p) else 'nothing new')" || true

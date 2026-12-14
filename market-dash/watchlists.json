@@ -1,0 +1,852 @@
+{
+ "_sync": "Manual re-sync: say 'update my watchlist'. Claude pulls the lists with the Webull MCP read tools (get_watchlists, get_watchlist_instruments, get_instruments), saves the raw pull, then runs `python3 market-dash/watchlist_sync.py RAW.json` (this file) and `python3 market-dash/watchlist_corr.py --yahoo` (the heatmaps). Steps: /home/claude/mine/watchlist/SYNC.md",
+ "synced_at": "2026-12-14T16:31:00Z",
+ "source": "Webull account watchlists (read-only MCP pull)",
+ "lists": [
+  {
+   "name": "♾️",
+   "id": "24b9d30a10384feca8d1305944de5973",
+   "default_tf": "daily_20d",
+   "tickers": [
+    {
+     "symbol": "SOLUSD",
+     "name": "Solana",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950190134",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "XRPUSD",
+     "name": "XRPUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950990203",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "ETHUSD",
+     "name": "ETHUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950160804",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "TLT",
+     "name": "iShares 20+ Year Treasury Bond ETF",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "913243154",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "EWY",
+     "name": "iShares MSCI South Korea ETF",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913243133",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "SCHX",
+     "name": "Schwab U.S. Large-Cap ETF",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913247504",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "MU",
+     "name": "MICRON TECHNOLOGY INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "913324077",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "M",
+     "name": "MACYS INC",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "913255508",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "IWM",
+     "name": "iShares Russell 2000 ETF",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913243073",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "DIA",
+     "name": "State Street® SPDR® Dow Jones Industrial Average® ETF Trust",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913243250",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "SLV",
+     "name": "iShares Silver Trust",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913244503",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "BNO",
+     "name": "United States Brent Oil Fund, LP",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913243566",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "IEF",
+     "name": "iShares 7-10 Year Treasury Bond ETF",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "913243140",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "VIXY",
+     "name": "ProShares VIX Short-Term Futures ETF",
+     "exchange": "BAT",
+     "type": "etf",
+     "instrument_id": "913247365",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "UUP",
+     "name": "Invesco DB US Dollar Index Bullish Fund",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913247399",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "BTCUSD",
+     "name": "BTCUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950160802",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "VIX",
+     "name": "CBOE Market Volatility Index",
+     "exchange": "CBOE_CSMI",
+     "type": "index",
+     "instrument_id": "925323875",
+     "bars_category": "US_INDEX"
+    },
+    {
+     "symbol": "GLD",
+     "name": "SPDR® Gold Shares",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913244089",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "USO",
+     "name": "United States Oil Fund, LP",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913244544",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "DXY",
+     "name": "DXY US Dollar Currency Index",
+     "exchange": "CURRENCY_DELAY",
+     "type": "index",
+     "instrument_id": "913420440",
+     "bars_category": "US_INDEX"
+    },
+    {
+     "symbol": "SPY",
+     "name": "State Street® SPDR® S&P 500® ETF Trust",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913243251",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "QQQ",
+     "name": "Invesco QQQ Trust",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "913243249",
+     "bars_category": "US_ETF"
+    }
+   ]
+  },
+  {
+   "name": "°♡♥︎♡♥︎♡°",
+   "id": "69782cd3d2f422161d1d5998",
+   "default_tf": "today_1m",
+   "tickers": [
+    {
+     "symbol": "QNDX",
+     "name": "State Street® SPDR® Portfolio Nasdaq® 100 ETF",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "951016180",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "IQQ",
+     "name": "iShares Nasdaq 100 ETF",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "951016530",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "QQQE",
+     "name": "Direxion NASDAQ-100® Equal Weighted Index Shares",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "913247325",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "SQQQ",
+     "name": "ProShares UltraPro Short QQQ",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "913244796",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "TQQQ",
+     "name": "ProShares UltraPro QQQ",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "913732468",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "QQQM",
+     "name": "Invesco NASDAQ 100 ETF",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "950176711",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "NDX",
+     "name": "NASDAQ 100 Index",
+     "exchange": "INDEXNASDAQ",
+     "type": "index",
+     "instrument_id": "913354088",
+     "bars_category": "US_INDEX"
+    },
+    {
+     "symbol": "QQQ",
+     "name": "Invesco QQQ Trust",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "913243249",
+     "bars_category": "US_ETF"
+    }
+   ]
+  },
+  {
+   "name": "🕷️",
+   "id": "69d70991a534cd0000295f8c",
+   "default_tf": "today_5m",
+   "tickers": [
+    {
+     "symbol": "VIX",
+     "name": "CBOE Market Volatility Index",
+     "exchange": "CBOE_CSMI",
+     "type": "index",
+     "instrument_id": "925323875",
+     "bars_category": "US_INDEX"
+    },
+    {
+     "symbol": "XSP",
+     "name": "Mini-SPX Index based on the S&P 500 Index",
+     "exchange": "CBOE_CSMI",
+     "type": "index",
+     "instrument_id": "925377660",
+     "bars_category": "US_INDEX"
+    },
+    {
+     "symbol": "SPY",
+     "name": "State Street® SPDR® S&P 500® ETF Trust",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913243251",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "SPX",
+     "name": "S&P 500 Index - CME",
+     "exchange": "SP",
+     "type": "index",
+     "instrument_id": "913354362",
+     "bars_category": "US_INDEX"
+    }
+   ]
+  },
+  {
+   "name": "👑",
+   "id": "a685652bbfce41b3b3b16f6871cdf1e8",
+   "default_tf": "hourly_7d",
+   "tickers": [
+    {
+     "symbol": "SOLZ",
+     "name": "Solana ETF",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "951004408",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "DOGEUSD",
+     "name": "DOGEUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950181551",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "BNTUSD",
+     "name": "Bancor Network Token",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950192465",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "AVAXUSD",
+     "name": "AVAXUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950189896",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "XLMUSD",
+     "name": "XLMUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950181553",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "NEARUSD",
+     "name": "NEARUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950990227",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "ETCUSD",
+     "name": "Ethereum Classic",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950184636",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "BONKUSD",
+     "name": "BONKUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "951001308",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "SHIBUSD",
+     "name": "SHIBUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950187162",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "UNIUSD",
+     "name": "UNIUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950188155",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "WIFUSD",
+     "name": "WIFUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "951002069",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "LINKUSD",
+     "name": "LINKUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950188154",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "PEPEUSD",
+     "name": "PEPEUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "950990285",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "PUMPUSD",
+     "name": "Pump.fun",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "951007842",
+     "bars_category": "US_CRYPTO"
+    },
+    {
+     "symbol": "TRUMPUSD",
+     "name": "TRUMPUSD",
+     "exchange": "CCC",
+     "type": "crypto",
+     "instrument_id": "951002910",
+     "bars_category": "US_CRYPTO"
+    }
+   ]
+  },
+  {
+   "name": "Wealth",
+   "id": "6abc500ae3110300009728ef",
+   "default_tf": "daily_60d",
+   "tickers": [
+    {
+     "symbol": "SFIX",
+     "name": "STITCH FIX INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "925382051",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "LCID",
+     "name": "LUCID GROUP INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "950173643",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "GLD",
+     "name": "SPDR® Gold Shares",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913244089",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "PINS",
+     "name": "PINTEREST INC",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "950118597",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "VIX",
+     "name": "CBOE Market Volatility Index",
+     "exchange": "CBOE_CSMI",
+     "type": "index",
+     "instrument_id": "925323875",
+     "bars_category": "US_INDEX"
+    },
+    {
+     "symbol": "IBIT",
+     "name": "iShares Bitcoin Trust ETF",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "950990698",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "ETHA",
+     "name": "iShares Ethereum Trust ETF",
+     "exchange": "NMS",
+     "type": "etf",
+     "instrument_id": "950999899",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "SLV",
+     "name": "iShares Silver Trust",
+     "exchange": "PSE",
+     "type": "etf",
+     "instrument_id": "913244503",
+     "bars_category": "US_ETF"
+    },
+    {
+     "symbol": "DRS",
+     "name": "LEONARDO DRS INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "913253782",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "VRA",
+     "name": "VERA BRADLEY INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "913255620",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "ANT",
+     "name": "ANTHROPIC PBC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "951025944",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "CHWY",
+     "name": "CHEWY INC",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "950125342",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "NOW",
+     "name": "SERVICENOW INC",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "913254427",
+     "bars_category": "US_STOCK"
+    }
+   ]
+  },
+  {
+   "name": "?¿?¿?¿♡",
+   "id": "6939b892627279519e4cca58",
+   "default_tf": "daily_60d",
+   "tickers": [
+    {
+     "symbol": "BBVA",
+     "name": "BANCO BILBAO VIZCAYA ARGENTARI",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "913323290",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "SAN",
+     "name": "BANCO SANTANDER SA",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "913324369",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "MRNA",
+     "name": "MODERNA INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "950102542",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "ALT",
+     "name": "ALTIMMUNE INC",
+     "exchange": "NMS",
+     "type": "stock",
+     "instrument_id": "925293492",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "LCID",
+     "name": "LUCID GROUP INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "950173643",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "RIVN",
+     "name": "RIVIAN AUTOMOTIVE INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "950188536",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "INTC",
+     "name": "INTEL CORP",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "913257268",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "PINS",
+     "name": "PINTEREST INC",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "950118597",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "DKNG",
+     "name": "DRAFTKINGS INC NEW",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "950153166",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "FBIN",
+     "name": "FORTUNE BRANDS INNOVATIONS INC",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "913254394",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "IBRX",
+     "name": "IMMUNITYBIO INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "913256050",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "RXRX",
+     "name": "RECURSION PHARMACEUTICALS INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "950182579",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "RXT",
+     "name": "RACKSPACE TECHNOLOGY INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "950169876",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "OSPN",
+     "name": "ONESPAN INC",
+     "exchange": "NAS",
+     "type": "stock",
+     "instrument_id": "913254205",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "SHLS",
+     "name": "SHOALS TECHNOLOGIES GROUP INC",
+     "exchange": "NMS",
+     "type": "stock",
+     "instrument_id": "950179631",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "TE",
+     "name": "T1 ENERGY INC",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "950153159",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "BB",
+     "name": "BLACKBERRY LTD",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "913433508",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "KEEL",
+     "name": "KEEL INFRASTRUCTURE CORP",
+     "exchange": "NMS",
+     "type": "stock",
+     "instrument_id": "950174696",
+     "bars_category": "US_STOCK"
+    }
+   ]
+  },
+  {
+   "name": ")*",
+   "id": "51af8823f13241b09e767e5dfca1eb7b",
+   "default_tf": "daily_60d",
+   "tickers": [
+    {
+     "symbol": "SSP",
+     "name": "SCRIPPS E W CO OHIO",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "913324370",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "BHF",
+     "name": "BRIGHTHOUSE FINL INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "925342636",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "SBGI",
+     "name": "SINCLAIR INC",
+     "exchange": "NSQ",
+     "type": "stock",
+     "instrument_id": "913257513",
+     "bars_category": "US_STOCK"
+    }
+   ]
+  },
+  {
+   "name": "————————-",
+   "id": "698e2a53e3b1680000de58d8",
+   "default_tf": "daily_60d",
+   "tickers": [
+    {
+     "symbol": "MPT",
+     "name": "MEDICAL PROPERTIES TRUST INC",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "913323808",
+     "bars_category": "US_STOCK"
+    },
+    {
+     "symbol": "SMP",
+     "name": "STANDARD MTR PRODS INC",
+     "exchange": "NYSE",
+     "type": "stock",
+     "instrument_id": "913324338",
+     "bars_category": "US_STOCK"
+    }
+   ]
+  }
+ ],
+ "skipped_lists": [
+  {
+   "name": "Weird activity",
+   "id": "6ac63b5bcac1ec0000aa9672",
+   "reason": "empty list"
+  },
+  {
+   "name": "Portfolios",
+   "id": "56c2fc1bb6584bcfbf512a0200ad89572006",
+   "reason": "empty list"
+  },
+  {
+   "name": "Mutual Funds",
+   "id": "56c2fc1bb6584bcfbf512a0200ad89572005",
+   "reason": "empty list"
+  },
+  {
+   "name": "All Stocks",
+   "id": "56c2fc1bb6584bcfbf512a0200ad8957-1",
+   "reason": "empty list"
+  },
+  {
+   "name": "Bond",
+   "id": "699aabebf7cd1400005a7d0e",
+   "reason": "only one ticker (SHY): nothing to correlate"
+  },
+  {
+   "name": "$",
+   "id": "efada004bb2640c0b79ec4e052476446",
+   "reason": "no item with a symbol"
+  },
+  {
+   "name": "MA",
+   "id": "a7d58329511c4ac298846f8d339cedae",
+   "reason": "only one ticker (SPCX): nothing to correlate"
+  },
+  {
+   "name": "Crypto",
+   "id": "56c2fc1bb6584bcfbf512a0200ad89572004",
+   "reason": "empty list"
+  },
+  {
+   "name": "My Bonds",
+   "id": "56c2fc1bb6584bcfbf512a0200ad89572003",
+   "reason": "empty list"
+  },
+  {
+   "name": "HK",
+   "id": "56c2fc1bb6584bcfbf512a0200ad89572",
+   "reason": "empty list"
+  },
+  {
+   "name": "US",
+   "id": "56c2fc1bb6584bcfbf512a0200ad89576",
+   "reason": "empty list"
+  },
+  {
+   "name": "CN",
+   "id": "56c2fc1bb6584bcfbf512a0200ad89571",
+   "reason": "empty list"
+  },
+  {
+   "name": "My Positions",
+   "id": "56c2fc1bb6584bcfbf512a0200ad8957",
+   "reason": "empty list"
+  },
+  {
+   "name": "Events",
+   "id": "56c2fc1bb6584bcfbf512a0200ad8957event_trade",
+   "reason": "empty list"
+  }
+ ],
+ "not_shown": [
+  {
+   "list": "$",
+   "instrument_id": "1056289712",
+   "reason": "Webull gave only an ID, no symbol; get_instruments could not resolve it (10-digit IDs like this are usually option contracts)"
+  },
+  {
+   "list": "$",
+   "instrument_id": "1054974123",
+   "reason": "Webull gave only an ID, no symbol; get_instruments could not resolve it (10-digit IDs like this are usually option contracts)"
+  },
+  {
+   "list": "$",
+   "instrument_id": "1057106137",
+   "reason": "Webull gave only an ID, no symbol; get_instruments could not resolve it (10-digit IDs like this are usually option contracts)"
+  },
+  {
+   "list": "————————-",
+   "instrument_id": "1062869963",
+   "reason": "Webull gave only an ID, no symbol; get_instruments could not resolve it (10-digit IDs like this are usually option contracts)"
+  },
+  {
+   "list": "————————-",
+   "instrument_id": "1057390070",
+   "reason": "Webull gave only an ID, no symbol; get_instruments could not resolve it (10-digit IDs like this are usually option contracts)"
+  },
+  {
+   "list": "————————-",
+   "instrument_id": "1057004320",
+   "reason": "Webull gave only an ID, no symbol; get_instruments could not resolve it (10-digit IDs like this are usually option contracts)"
+  },
+  {
+   "list": "————————-",
+   "instrument_id": "1064054028",
+   "reason": "Webull gave only an ID, no symbol; get_instruments could not resolve it (10-digit IDs like this are usually option contracts)"
+  }
+ ]
+}
