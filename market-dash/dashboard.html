@@ -661,6 +661,17 @@
   .wl2-grid .wl2-diag { background:#1B2040; }
   .wl2-asof { font-family:'Space Mono',monospace; font-size:9.5px; color:#5D6488; margin-top:6px; line-height:1.5; }
   @media (max-width:520px) { .wl2-grid .wl2-c { width:30px; min-width:30px; height:22px; } .wl2-grid { font-size:9.5px; } .wl2-set { margin-left:0; } }
+  /* Dec 14 (v3): the old quant panels, once per Webull list; each list folds (wl2fold:<id>) */
+  .wl2-fold > summary { cursor:pointer; list-style:none; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; padding:2px 0 4px; }
+  .wl2-fold > summary::-webkit-details-marker { display:none; }
+  .wl2-fold > summary::before { content:"▸"; color:#5D6488; font-size:11px; width:10px; }
+  .wl2-fold[open] > summary::before { content:"▾"; }
+  .wl2-qgrid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px 20px; margin-top:8px; }
+  .wl2-qgrid > div { min-width:0; overflow-x:auto; }
+  .wl2-qgrid > .wl2-qw { grid-column:1 / -1; }
+  .wl2-qgrid .wl2-head { margin-bottom:4px; }
+  .wl2-sub > summary { cursor:pointer; font-size:10px; letter-spacing:.14em; color:#5D6488; font-family:'Space Mono',monospace; }
+  @media (max-width:620px) { .wl2-qgrid { grid-template-columns:minmax(0,1fr); } }
   .p-pos { color:#3DDC84; }
   .p-neg { color:#FF5252; }
   .p-warn { color:#FFAB40; }
@@ -8550,7 +8561,7 @@
   }
   // 2 · upgraded scanner table
   function _wlTable(e) {
-    var rows = _wlRows(e).slice().sort(function (a, b) { return (b.z20 || 0) - (a.z20 || 0); }), S = _wlSeries(); if (!rows.length) return "";
+    var rows = _wlRows(e).slice().sort(function (a, b) { return (b.z20 || 0) - (a.z20 || 0); }), S = e._S || _wlSeries(); if (!rows.length) return "";
     var mr = Math.max.apply(null, rows.map(function (r) { return Math.max(Math.abs(r.ret_5d || 0), Math.abs(r.ret_1m || 0), Math.abs(r.ret_3m || 0)); })) || 1;
     var rb = function (v) { if (v === null || v === undefined) return '<span style="color:' + _MX.dim + '">—</span>'; var w = Math.min(50, Math.abs(v) / mr * 50), up = v >= 0;
       return '<div style="position:relative;height:9px;background:rgba(255,255,255,.03);border-radius:2px" title="' + (up ? "+" : "") + v.toFixed(1) + '%"><div style="position:absolute;left:50%;top:-1px;bottom:-1px;border-left:1px solid rgba(255,255,255,.15)"></div><div style="position:absolute;top:0;bottom:0;' + (up ? "left:50%" : "right:50%") + ';width:' + w.toFixed(1) + '%;background:' + (up ? _MX.up : _MX.dn) + ';opacity:.7"></div></div><div style="font-size:9.5px;text-align:center;color:' + (up ? _MX.up : _MX.dn) + '">' + (up ? "+" : "") + v.toFixed(1) + '%</div>'; };
@@ -8570,7 +8581,7 @@
   }
   // 1 · small multiples
   function _wlSmall(e) {
-    var S = _wlSeries(), syms = _wlRows(e).map(function (r) { return r.symbol; }).filter(function (s) { return _WL_SKIP.indexOf(s) < 0; }), cells = "";
+    var S = e._S || _wlSeries(), skip = e._skip || _WL_SKIP, syms = _wlRows(e).map(function (r) { return r.symbol; }).filter(function (s) { return skip.indexOf(s) < 0; }), cells = "";
     syms.forEach(function (sym) { var s = (S[sym] || []).filter(function (p) { return p.last !== null && p.last > 0; }).slice(-60); if (s.length < 5) return;
       var b = s[0].last, pts = s.map(function (p) { return (p.last / b - 1) * 100; }), lo = Math.min.apply(null, pts.concat([0])), hi = Math.max.apply(null, pts.concat([0])); if (hi === lo) hi = lo + 1;
       var r = pts[pts.length - 1], col = r >= 0 ? _MX.up : _MX.dn, Y = function (v) { return 3 + (hi - v) / (hi - lo) * 44; }, d = pts.map(function (v, i) { return (i ? "L" : "M") + (i / (pts.length - 1) * 200).toFixed(1) + " " + Y(v).toFixed(1); }).join("");
@@ -8581,8 +8592,8 @@
   }
   // 3 · beating QQQ map
   function _wlVsQQQ(e) {
-    var S = _wlSeries(), q = S.QQQ || []; if (q.length < 25) return ""; var qm = {}; q.forEach(function (p) { qm[p.d] = p.pct; });
-    var P = _wlRows(e).map(function (r) { return r.symbol; }).filter(function (s) { return s !== "QQQ" && _WL_SKIP.indexOf(s) < 0; }).map(function (sym) {
+    var S = e._SV || e._S || _wlSeries(), skip = e._skip || _WL_SKIP, q = S.QQQ || []; if (q.length < 25) return ""; var qm = {}; q.forEach(function (p) { qm[p.d] = p.pct; });
+    var P = _wlRows(e).map(function (r) { return r.symbol; }).filter(function (s) { return s !== "QQQ" && skip.indexOf(s) < 0; }).map(function (sym) {
       var s = (S[sym] || []).filter(function (p) { return p.pct !== null && qm[p.d] !== null && qm[p.d] !== undefined; }), rel = s.map(function (p) { return p.pct - qm[p.d]; }), n = rel.length, tr = [];
       for (var k = 4; k >= 0; k--) { var end = n - 1 - k; if (end < 19) { tr.push(null); continue; } var a = 0, b = 0; for (var i = end - 19; i <= end; i++) a += rel[i]; for (var j = end - 4; j <= end; j++) b += rel[j]; tr.push({ x: a, y: b }); }
       return { nm: sym, tr: tr };
@@ -8595,24 +8606,25 @@
   // One section per Webull watchlist (market-dash/watchlists.json, synced from Webull on request) with a
   // correlation heatmap WITHIN that list (market-dash/watchlist_corr.json). Timeframe is per list, saved in
   // localStorage "wl2:<list id>". Read-only: never touches Webull. The old watchlist view stays folded below.
-  var WL2 = { corr: null, lists: null, loading: false, err: null, at: 0 };
+  var WL2 = { corr: null, lists: null, quant: null, loading: false, err: null, at: 0, e: null };
   var WL2_TFS = ["today_1m", "today_5m", "hourly_7d", "daily_20d", "daily_60d"];
   function _wl2Load(force) {
     if (WL2.loading || (WL2.corr && !force)) return;
     WL2.loading = true;
     var bust = "?t=" + Math.floor(Date.now() / 300000);
     var get = function (u) { return fetch(u + bust, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
-    Promise.all([get("watchlist_corr.json"), get("watchlists.json")]).then(function (res) {
+    Promise.all([get("watchlist_corr.json"), get("watchlists.json"), get("watchlist_quant.json")]).then(function (res) {
       WL2.loading = false; WL2.at = Date.now();
       if (res[0] && res[0].lists) { WL2.corr = res[0]; WL2.lists = res[1]; WL2.err = null; } else if (!WL2.corr) WL2.err = "no data";
+      if (res[2] && res[2].rows) WL2.quant = res[2];
       var root = document.getElementById("wl2root");
       if (root) root.innerHTML = _wl2Body();
     });
   }
   window._wl2Set = function (id, tf) {
     try { localStorage.setItem("wl2:" + id, tf); } catch (x) {}
-    var l = (WL2.corr && WL2.corr.lists || []).filter(function (x) { return x.id === id; })[0], el = document.getElementById("wl2-" + id);
-    if (l && el) el.innerHTML = _wl2List(l);
+    var l = (WL2.corr && WL2.corr.lists || []).filter(function (x) { return x.id === id; })[0], el = document.getElementById("wl2g-" + id);
+    if (l && el) el.innerHTML = _wl2List(l, true);
   };
   function _wl2Tf(l) {
     var tf = null; try { tf = localStorage.getItem("wl2:" + l.id); } catch (x) {}
@@ -8632,11 +8644,11 @@
     return { bg: r >= 0 ? "rgba(91,141,239," + alpha + ")" : "rgba(255,138,61," + alpha + ")", fg: a >= 0.62 ? "#0B0D17" : "#DDD9E8" };
   }
   function _wl2Sign(v, dp) { return v === null || v === undefined ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(dp); }
-  function _wl2List(l) {
+  function _wl2List(l, sub) {   // sub: inside a list section (the list name is already in its header)
     var tf = _wl2Tf(l), b = tf ? l.tfs[tf] : null, labels = (WL2.corr.timeframes || {});
     var opts = WL2_TFS.filter(function (k) { return l.tfs && l.tfs[k]; }).map(function (k) {
       return '<option value="' + k + '"' + (k === tf ? " selected" : "") + '>' + esc((labels[k] || {}).label || k) + (k === l.default_tf ? " (default)" : "") + '</option>'; }).join("");
-    var head = '<div class="wl2-head"><b class="wl2-name">' + esc(l.name) + '</b><span class="wl2-cnt">' + (b ? b.tickers.length : 0) + ' tickers</span>' +
+    var head = '<div class="wl2-head">' + (sub ? '<span class="p-lbl" style="margin:0"><span class="p-num">05</span> What moves together · correlation grid</span>' : '<b class="wl2-name">' + esc(l.name) + '</b>') + '<span class="wl2-cnt">' + (b ? b.tickers.length : 0) + ' tickers</span>' +
       '<label class="wl2-set">timeframe <select onchange="window._wl2Set(\'' + esc(l.id) + '\', this.value)">' + opts + '</select></label></div>';
     if (!b) return head + '<div class="p-val-sm p-dim">No correlation data for this list yet · say “update my watchlist”.</div>';
     var t = b.tickers, n = t.length, M = b.matrix, N = b.n, minN = ((labels[tf] || {}).min_n) || "?";
@@ -8661,6 +8673,75 @@
       (b.missing && b.missing.length ? ' · no data: ' + esc(b.missing.join(", ")) : "") + ' · say “update my watchlist” to refresh</div>';
     return head + line + '<div class="wl2-scroll" data-wl2="' + esc(l.id) + '"><table class="wl2-grid">' + hdr + rows + '</table></div>' + foot;
   }
+  // Dec 14 (v3): the OLD view's quant panels (_wlTable, _wlVsQQQ, _wlStretch, _wlMoves, _wlSmall) for EACH Webull list.
+  // Rows: a ticker the old view also tracks keeps the old view's own row object (same numbers, live day % painted in place),
+  // except ^index tickers (VIX, NDX), whose old horizon numbers come from a Webull read the fetch script itself flags as a
+  // misread: those take watchlist_quant.json's Yahoo numbers plus the old row's live day %. Every other ticker comes from
+  // watchlist_quant.json (market_dash_fetch.fetch_watchlist maths over Yahoo, 6:45 AM + 3 PM). Series likewise: logged
+  // history for old-view tickers, the quant file's daily closes for the rest. QQQ is always the vs-QQQ reference.
+  function _wl2Syms(l) {
+    var L = (WL2.lists && WL2.lists.lists || []).filter(function (x) { return x.id === l.id; })[0];
+    if (L && L.tickers) return L.tickers.map(function (t) { return t.symbol; });
+    var seen = {}, out = []; WL2_TFS.forEach(function (k) { ((l.tfs && l.tfs[k] && l.tfs[k].tickers) || []).forEach(function (s) { if (!seen[s]) { seen[s] = 1; out.push(s); } }); });
+    return out;
+  }
+  function _wl2Entry(l) {
+    var E = WL2.e, latest = !!(E && E === FULL[FULL.length - 1]), Q = WL2.quant || {}, qr = Q.rows || {}, qs = Q.series || {};
+    var old = {}; if (latest) (E.watchlist || []).forEach(function (r) { if (r && r.symbol) old[r.symbol] = r; });
+    var HS = WL2._S || (WL2._S = _wlSeries()), S = {}, rows = [], nOld = 0, missing = [], idx = [];
+    var qSer = function (sym) { return (qs[sym] || []).map(function (p) { return { d: p[0], last: _orN(p[1]), pct: _orN(p[2]) }; }); };
+    _wl2Syms(l).forEach(function (sym) {
+      var o = old[sym], q = qr[sym], r = null;
+      if (o && !/^\^/.test(String(o.ticker || ""))) { r = o; nOld++; }
+      else if (o && q) { r = {}; Object.keys(q).forEach(function (k) { r[k] = q[k]; }); r.last = o.last; r.pct_change = o.pct_change; r.name = o.name || q.name; nOld++; idx.push(sym); }
+      else r = q || o || null;
+      if (!r) { missing.push(sym); return; }
+      rows.push(r);
+      S[sym] = o && HS[sym] && HS[sym].length ? HS[sym] : qSer(sym);
+    });
+    S.QQQ = latest && HS.QQQ && HS.QQQ.length >= 25 ? HS.QQQ : (S.QQQ && S.QQQ.length >= 25 ? S.QQQ : qSer("QQQ"));
+    // vs-QQQ map: ONE source for every dot (Yahoo close-to-close from the quant file, QQQ included); the logged QQQ day %
+    // uses an extended-hours print and would shift every Yahoo ticker's dot
+    var SV = {}; rows.forEach(function (r) { SV[r.symbol] = qSer(r.symbol); }); SV.QQQ = qSer("QQQ");
+    var hasQ = rows.some(function (r) { return r.symbol === "QQQ"; });   // the moves note names the QQQ price only when QQQ is on the list
+    return { watchlist: rows, _S: S, _SV: SV, _skip: [], _e: latest && hasQ ? E : null, fetched_utc: Q.computed_at, _nOld: nOld, _missing: missing, _idx: idx,
+      _coarse: rows.filter(function (r) { return r.data_warning; }).map(function (r) { return r.symbol; }) };
+  }
+  function _wl2Num(h, n) { return String(h || "").replace(/<span class="p-num">\d\d<\/span>/, '<span class="p-num">' + n + '</span>'); }
+  function _wl2Quant(l) {
+    var pe = _wl2Entry(l), id = esc(l.id), small;
+    var none = function (t) { return '<div class="p-val-sm p-dim">' + t + '</div>'; };
+    var tbl = pe.watchlist.length ? _wl2Num(_wlTable(pe), "01") : none("No quant rows for this list yet (watchlist_quant.json).");
+    var vq = _wl2Num(_wlVsQQQ(pe), "02") || none("vs QQQ needs 25 sessions of QQQ and at least one other ticker.");
+    var st = _wl2Num(_wlStretch(pe), "03") || none("Stretch vs trend needs 3 or more tickers with a z20 and 1-month return.");
+    var mv = _wl2Num(_wlMoves(pe), "04") || none("No day % yet.");
+    try { small = localStorage.getItem("wl2small:" + l.id) === "1"; } catch (x) { small = false; }
+    return '<div class="wl2-qgrid"><div class="wl2-qw" data-wl2t="' + id + '">' + tbl + '</div><div>' + vq + '</div><div>' + st + '</div><div class="wl2-qw">' + mv + '</div>' +
+      '<div class="wl2-qw" id="wl2g-' + id + '">' + _wl2List(l, true) + '</div>' +
+      '<div class="wl2-qw"><details class="wl2-sub"' + (small ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'wl2small:' + id + '\',this.open?\'1\':\'0\')}catch(e){}"><summary>SMALL CHARTS · every ticker, last 60 sessions</summary><div style="margin-top:8px">' + _wl2Num(_wlSmall(pe), "06") + '</div></details></div></div>' +
+      (pe._idx.length ? '<div class="wl2-asof">' + esc(pe._idx.join(", ")) + ': day % as in the old view; 5D / 1M / 3M / z20 / vol from Yahoo (the old view reads this index through Webull, which market_dash_fetch itself notes misreads ^index symbols).</div>' : "") +
+      (pe._coarse.length ? '<div class="wl2-asof" style="color:#FFAB40">⚠ ' + esc(pe._coarse.join(", ")) + ': Yahoo serves this coin on a coarse price grid (many identical daily closes), so its numbers here are unreliable.</div>' : "") +
+      (pe._missing.length ? '<div class="wl2-asof">No quant row: ' + esc(pe._missing.join(", ")) + '</div>' : "");
+  }
+  function _wl2Open(l, i) {
+    var v = null; try { v = localStorage.getItem("wl2fold:" + l.id); } catch (x) {}
+    return v === null ? i === 0 : v === "1";
+  }
+  window._wl2Fold = function (el, id) {
+    try { localStorage.setItem("wl2fold:" + id, el.open ? "1" : "0"); } catch (x) {}
+    var b = el.querySelector(".wl2-qbody"), l = (WL2.corr && WL2.corr.lists || []).filter(function (x) { return x.id === id; })[0];
+    if (el.open && b && !b.getAttribute("data-on") && l) { b.innerHTML = _wl2Quant(l); b.setAttribute("data-on", "1"); }
+  };
+  function _wl2Section(l, i) {
+    var Q = WL2.quant, open = _wl2Open(l, i), n = _wl2Syms(l).length;
+    var asof = Q ? "quant " + _ptStamp(Q.computed_at) : "quant rows not published yet";
+    var E = WL2.e, latest = !!(E && E === FULL[FULL.length - 1]);
+    var oldN = latest ? _wl2Syms(l).filter(function (s) { return (E.watchlist || []).some(function (r) { return r && r.symbol === s; }); }).length : 0;
+    if (oldN) asof += " · " + oldN + " old-view ticker" + (oldN > 1 ? "s" : "") + ": snapshot " + _ptStamp(E.fetched_utc) + " + live day %";
+    return '<section class="wl2-list" id="wl2-' + esc(l.id) + '"><details class="wl2-fold"' + (open ? " open" : "") + ' ontoggle="window._wl2Fold(this,\'' + esc(l.id) + '\')">' +
+      '<summary><b class="wl2-name">' + esc(l.name) + '</b><span class="wl2-cnt">' + n + ' tickers</span><span class="wl2-cnt">as of ' + esc(asof) + '</span></summary>' +
+      '<div class="wl2-qbody"' + (open ? ' data-on="1">' + _wl2Quant(l) : '>') + '</div></details></section>';
+  }
   function _wl2Body() {
     if (!WL2.corr) return '<div class="p-val-sm p-dim">' + (WL2.err ? "Watchlist correlations are not published yet (watchlist_corr.json) · say “update my watchlist”." : "Loading your Webull watchlists…") + '</div>';
     var C = WL2.corr, L = WL2.lists || {};
@@ -8671,15 +8752,20 @@
     var empty = (L.skipped_lists || []).filter(function (s) { return /empty/.test(s.reason); }).length;
     if (empty) notShown.push(empty + " empty Webull lists");
     return '<div class="p-lbl"><span class="p-num">01</span> Your Webull watchlists · <em>what moves together</em></div>' +
-      _mxNote("Each list's own tickers only. Blue = move together, orange = move opposite (stronger = darker number box). “ret” = move over the chosen window. Pick a timeframe per list; it is remembered on this device. Lists synced " + esc(_wl2When(L.synced_at)) + ".") +
-      C.lists.map(function (l) { return '<section class="wl2-list" id="wl2-' + esc(l.id) + '">' + _wl2List(l) + '</section>'; }).join("") +
+      _mxNote("One section per Webull list (tap a name to open or close it; remembered on this device). Each runs the old watchlist view's numbers on that list: scanner table, vs QQQ, stretch, today's moves, then the correlation grid (blue = move together, orange = move opposite; “ret” = move over the chosen window; timeframe per list) and small charts. Tickers the old view also tracks show its exact numbers (VIX and NDX: see the note under the list); the rest come from Yahoo with the same maths, refreshed 6:45 AM and 3 PM PT. Lists synced " + esc(_wl2When(L.synced_at)) + ".") +
+      C.lists.map(_wl2Section).join("") +
       (notShown.length ? '<div class="wl2-asof" style="margin-top:10px">Not shown: ' + notShown.join(" · ") + '</div>' : "") +
       '<div class="wl2-asof">' + esc(C.method || "") + '</div>';
   }
-  function _wl2Html() {
+  function _wl2Html(e) {
+    WL2.e = e || null; WL2._S = null;   // old-view rows / history series are re-read on every redraw
     // keep each grid's sideways scroll across the 60-second redraw
     var keep = {}; try { Array.prototype.forEach.call(document.querySelectorAll(".wl2-scroll"), function (el) { keep[el.getAttribute("data-wl2")] = el.scrollLeft; }); } catch (x) {}
     if (Object.keys(keep).length) setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll(".wl2-scroll"), function (el) { var v = keep[el.getAttribute("data-wl2")]; if (v) el.scrollLeft = v; }); }, 0);
+    // same for each list's scanner table (its own sideways scroller), keyed by list id
+    var keepT = {}, TS = '[data-wl2t] > div[style*="overflow-x"]';
+    try { Array.prototype.forEach.call(document.querySelectorAll(TS), function (el) { if (el.scrollLeft) keepT[el.parentNode.getAttribute("data-wl2t")] = el.scrollLeft; }); } catch (x) {}
+    if (Object.keys(keepT).length) setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll(TS), function (el) { var v = keepT[el.parentNode.getAttribute("data-wl2t")]; if (v) el.scrollLeft = v; }); }, 0);
     if (!WL2.corr || Date.now() - WL2.at > 900000) _wl2Load(!!WL2.corr);   // first load, then re-check every 15 min
     return '<div id="wl2root">' + _wl2Body() + '</div>';
   }
@@ -8700,7 +8786,7 @@
   }
   // 5 · stretch scatter
   function _wlStretch(e) {
-    var rows = _wlRows(e).filter(function (r) { return has(r.z20) && has(r.ret_1m) && _WL_SKIP.indexOf(r.symbol) < 0; }); if (rows.length < 3) return "";
+    var skip = e._skip || _WL_SKIP, rows = _wlRows(e).filter(function (r) { return has(r.z20) && has(r.ret_1m) && skip.indexOf(r.symbol) < 0; }); if (rows.length < 3) return "";
     var W = 600, Hh = 340, mz = Math.max(3, Math.max.apply(null, rows.map(function (r) { return Math.abs(r.z20); })) * 1.1), mr = Math.max.apply(null, rows.map(function (r) { return Math.abs(r.ret_1m); })) * 1.15 || 1;
     var X = function (v) { return W / 2 + v / mz * (W / 2 - 24); }, Y = function (v) { return Hh / 2 - v / mr * (Hh / 2 - 22); }, g = "";
     g += '<rect x="' + X(-mz) + '" y="0" width="' + (X(-2) - X(-mz)) + '" height="' + Hh + '" fill="rgba(255,82,82,.06)"/><rect x="' + X(2) + '" y="0" width="' + (X(mz) - X(2)) + '" height="' + Hh + '" fill="rgba(61,220,132,.06)"/>' +
@@ -8717,9 +8803,9 @@
   function _wlMoves(e) {
     // Dec 7: QQQ's move uses the same QQQ price as the GEX chart (live first, snapshot only as a fallback), measured
     // against the same previous close the snapshot used (last / (1 + pct)). Other tickers are unchanged.
-    var qsp = _qqqSpot(e), qpct = function (r) { var l = Number(r.last), p = Number(r.pct_change), pc = isFinite(l) && isFinite(p) && (1 + p / 100) ? l / (1 + p / 100) : null;
+    var qsp = _qqqSpot(e._e || e), qpct = function (r) { var l = Number(r.last), p = Number(r.pct_change), pc = isFinite(l) && isFinite(p) && (1 + p / 100) ? l / (1 + p / 100) : null;
       return qsp && qsp.live && pc > 0 ? (qsp.px / pc - 1) * 100 : p; };
-    var S = _wlSeries(), rows = _wlRows(e).filter(function (r) { return has(r.pct_change) && _WL_SKIP.indexOf(r.symbol) < 0; }).map(function (r) {
+    var S = e._S || _wlSeries(), skip = e._skip || _WL_SKIP, rows = _wlRows(e).filter(function (r) { return has(r.pct_change) && skip.indexOf(r.symbol) < 0; }).map(function (r) {
       var pp = r.symbol === "QQQ" ? qpct(r) : Number(r.pct_change);
       var hist = (S[r.symbol] || []).map(function (p) { return p.pct; }).filter(function (v) { return v !== null; }), sd = _mxStats(hist).s; return { s: r.symbol, p: pp, z: sd ? pp / sd : null }; }).sort(function (a, b) { return b.p - a.p; });
     if (!rows.length) return ""; var mx = Math.max.apply(null, rows.map(function (r) { return Math.abs(r.p); })) || 1;
@@ -10104,7 +10190,7 @@
     var _dashBody = window.DASHV === "watch"
       ? '<div class="p-page p-two">' + _pipeHeader.replace("Cross-Asset Research · <em>Pipeline v2</em>", "Watchlist · <em>your Webull lists, what moves together</em>") +
         // Dec 14: WATCHLIST v2 on top (one heatmap per Webull list); everything that was here before is kept, folded below
-        '<div class="p-panel p-wide">' + _wl2Html() + '</div>' +
+        '<div class="p-panel p-wide">' + _wl2Html(e) + '</div>' +
         '<div class="p-panel p-wide"><details' + ((function () { try { return localStorage.getItem("md:fold:wlold") === "1"; } catch (x) { return false; } })() ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'md:fold:wlold\',this.open?\'1\':\'0\')}catch(e){}"><summary style="cursor:pointer;font-size:11px;letter-spacing:.14em;color:#5D6488">OLD WATCHLIST VIEW · the 26-ticker table, small caps, vs QQQ, stretch, correlation map, today\'s moves, classic view</summary>' +
         '<div class="p-page p-two" style="min-height:0;margin-top:10px">' +
         '<div class="p-panel p-wide">' + _wlTable(e) + '</div>' +
