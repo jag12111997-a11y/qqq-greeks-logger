@@ -175,6 +175,40 @@
                    color:var(--dim); font-size:10.5px; }
   .qqq-chart-key i { display:inline-block; width:13px; height:2px; margin-right:6px;
                      vertical-align:3px; background:currentColor; }
+  /* Dec 14: Today's outlook (outlook.json) — one-line header over the chart, meaning legend under it */
+  .ol-bar { display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; margin:4px 0 6px; padding:5px 8px;
+            border:1px solid #2a2a3a; border-radius:6px; background:#101019; color:#c9cbd6; font-size:12px; line-height:1.45; }
+  .ol-bar b { color:#e8eaed; font-weight:600; }
+  .ol-bar .ol-sep { color:#5f6368; }
+  .ol-bar .ol-stale { color:#ffb74d; }
+  .ol-bar .ol-old { color:#ff8a80; font-weight:600; }
+  .ol-bar .ol-tog { margin-left:auto; padding:3px 8px; }
+  .ol-panel { margin:8px 0 4px; padding:8px 10px; border:1px solid #2a2a3a; border-radius:6px; background:#0f0f17;
+              color:#c9cbd6; font-size:12px; line-height:1.5; }
+  .ol-panel h4 { margin:8px 0 3px; font-size:11px; letter-spacing:.8px; text-transform:uppercase; color:#8b8ba6; font-weight:600; }
+  .ol-panel h4:first-child { margin-top:0; }
+  .ol-row { display:flex; flex-wrap:wrap; gap:0 8px; padding:3px 0; border-top:1px solid #1c1c28; }
+  .ol-row:first-of-type { border-top:0; }
+  .ol-row .ol-px { min-width:118px; font-weight:600; color:#e8eaed; font-variant-numeric:tabular-nums; }
+  .ol-row .ol-px i { display:inline-block; width:14px; height:3px; margin-right:6px; vertical-align:3px; }
+  .ol-row .ol-room { min-width:56px; color:#8b8ba6; font-variant-numeric:tabular-nums; }
+  .ol-row .ol-txt { flex:1 1 260px; min-width:0; }
+  .ol-row .ol-test { display:block; color:#8b8ba6; font-size:11.5px; }
+  .ol-tag { display:inline; padding:0 5px; border-radius:4px; font-size:10.5px; border:1px solid #3a3a4a; color:#b0b3c0; overflow-wrap:anywhere; }
+  .ol-tag.holds { color:#3ddc84; border-color:rgba(61,220,132,.4); }
+  .ol-tag.weak { color:#ffd54f; border-color:rgba(255,213,79,.4); }
+  .ol-tag.failed { color:#ff8a80; border-color:rgba(255,138,128,.4); }
+  .ol-tag.untested { color:#90caf9; border-color:rgba(144,202,249,.4); }
+  .ol-panel details { margin-top:6px; }
+  .ol-panel summary { cursor:pointer; color:#b0b3c0; }
+  .ol-panel .ol-src { color:#8b8ba6; font-size:11px; }
+  @media (max-width:520px) {
+    .ol-bar { font-size:11px; padding:4px 6px; gap:0 4px; line-height:1.4; }
+    .ol-bar .ol-tog { padding:1px 6px; font-size:10px; }
+    .ol-panel { padding:7px 8px; font-size:12.5px; }
+    .ol-row .ol-px { min-width:0; flex:1 1 auto; }
+    .ol-row .ol-txt { flex-basis:100%; }
+  }
   .qqq-top-grid { display:grid; grid-template-columns:minmax(0,2.05fr) minmax(320px,.95fr);
                   gap:12px; align-items:stretch; margin:0; }
   .qqq-top-grid > .qqq-primary-chart,
@@ -3958,7 +3992,7 @@
   // real data remount. The ordinary 60-second quote refresh no longer remounts
   // the chart at all while the user is working in it.
   var QQQ_VIEW_STATE = { userAdjusted: false, logicalRange: null };
-  var QQQ_LAYERS = { core: true, ranges: true, flow: true, mylv: true, vp: true };
+  var QQQ_LAYERS = { core: true, ranges: true, flow: true, mylv: true, vp: true, outlook: true };
   // Session mode (GEX Chart day picker). date=null means all history, as before.
   var QQQ_SESSION = { date: null, past: false, noGex: false };
   var QQQ_SESS_FMT = null;
@@ -3971,7 +4005,7 @@
   var QQQ_CHART_VIEW = { mode: "raw", ema: true, pane: "adl" };
   try {
     var _ql = JSON.parse(localStorage.getItem("md:qqq-layers") || "{}");
-    ["core", "ranges", "flow", "mylv", "vp"].forEach(function (k) {
+    ["core", "ranges", "flow", "mylv", "vp", "outlook"].forEach(function (k) {
       if (typeof _ql[k] === "boolean") QQQ_LAYERS[k] = _ql[k];
     });
   } catch (eQqqLayers) {}
@@ -4013,6 +4047,288 @@
     if (!qqqMarketOpen()) return { text: "MARKET CLOSED · LAST BARS", tone: "" };
     if (M.quoteFresh) return { text: "LIVE 1M BAR · 15S QUOTES", tone: "up" };
     return { text: "WAITING FOR FRESH QUOTE", tone: "warn" };
+  }
+
+  // Dec 14: the 0DTE logger map is only "live" once today's logger has written (first frame ~6:25 PT). Before that
+  // gex_live.json still holds the last session's expired 0DTE map. Returns null when the map is today's, else
+  // "Last session's map · Fri Dec 11 1:30 PM PT" (the label the page shows instead of LIVE).
+  var _glsDay = null, _glsStamp = null;
+  function gexLiveStale(g) {
+    g = g || LIVE_GEX;
+    if (!g || !g.generated_utc) return null;
+    var s = String(g.generated_utc);
+    var t = Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(s) ? s.replace(" ", "T") : s.replace(" ", "T") + "Z");
+    if (!isFinite(t)) return null;
+    _glsDay = _glsDay || new Intl.DateTimeFormat("en-CA", { timeZone: PT, year: "numeric", month: "2-digit", day: "2-digit" });
+    if (_glsDay.format(new Date(t)) === _glsDay.format(new Date())) return null;
+    _glsStamp = _glsStamp || new Intl.DateTimeFormat("en-US", { timeZone: PT, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return "Last session's map · " + _glsStamp.format(new Date(t)).replace(/,/g, "") + " PT";
+  }
+
+  // ---------- Dec 14: TODAY'S OUTLOOK (Stage 1) ----------
+  // market-dash/outlook.json (outlook_build.py, nightly) is ONE fixed map for the next session: the regime line (all-expiry
+  // gamma flip), the 68% / 95% band from the prior close, the all-expiry walls, yesterday's value area (the box), the pivot
+  // ladder and the overnight high / low when the pipeline has it. Nothing in it moves with price or the clock. Short titles
+  // go on the lines; the meaning and test record of each line sit in the legend under the chart. A past day draws its
+  // archived copy (archive/<day>/outlook.json) when one exists. Display only: nothing here feeds any other card.
+  var OUTLOOK = { doc: null, at: 0, byDay: {} };
+  var OUTLOOK_FIRST_DAY = "2026-12-14";   // first archived outlook; no fetch (and no 404) for days before it
+  function loadOutlook(force) {
+    if (!force && Date.now() - OUTLOOK.at < 10 * 60000) return Promise.resolve(false);
+    OUTLOOK.at = Date.now();
+    return fetchWithin(LIVE_DATA_BASE + "outlook.json?t=" + Date.now(), null, 20000)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.date || !Array.isArray(j.levels)) return false;
+        var old = OUTLOOK.doc, changed = !old || old.date !== j.date || (old.built_at || {}).utc !== (j.built_at || {}).utc;
+        OUTLOOK.doc = j;
+        return changed;
+      }).catch(function () { return false; });
+  }
+  function outlookArchive(day) {
+    if (!day || day < OUTLOOK_FIRST_DAY) return null;
+    if (OUTLOOK.doc && OUTLOOK.doc.date === day) return OUTLOOK.doc;
+    var h = OUTLOOK.byDay[day];
+    if (h) return h.state === "ok" ? h.doc : null;
+    OUTLOOK.byDay[day] = { state: "loading" };
+    fetchWithin(LIVE_DATA_BASE + "archive/" + day + "/outlook.json?t=" + Date.now(), null, 20000)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        OUTLOOK.byDay[day] = j && Array.isArray(j.levels) ? { state: "ok", doc: j } : { state: "none" };
+        if (j && QQQ_SESSION.date === day) renderAllWidgets();
+      }).catch(function () { OUTLOOK.byDay[day] = { state: "none" }; });
+    return null;
+  }
+  // The outlook the chart in view draws: the live file on the latest session, the archived copy on a past day.
+  function outlookForView() {
+    if (QQQ_SESSION.past && QQQ_SESSION.date) return outlookArchive(QQQ_SESSION.date);
+    return OUTLOOK.doc;
+  }
+  function outlookTodayPT() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: PT, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  }
+  var OL_STYLE = {
+    flip:      { color: "#f5c542", width: 2,   style: "solid"  },
+    call_wall: { color: "#3ddc84", width: 2,   style: "solid"  },
+    put_wall:  { color: "#ff5a5a", width: 2,   style: "solid"  },
+    oi_magnet: { color: "#b388ff", width: 1,   style: "dotted" },
+    vah:       { color: "#b388ff", width: 1.5, style: "solid"  },
+    val:       { color: "#b388ff", width: 1.5, style: "solid"  },
+    poc:       { color: "#d1c4e9", width: 1,   style: "dotted" },
+    prior_high:{ color: "#cfd3d8", width: 1,   style: "dashed" },
+    prior_low: { color: "#cfd3d8", width: 1,   style: "dashed" },
+    on_high:   { color: "#4dd0e1", width: 1.5, style: "dashed" },
+    on_low:    { color: "#4dd0e1", width: 1.5, style: "dashed" },
+    pivot:     { color: "#8d8da6", width: 1,   style: "dotted" },
+    band68:    { color: "#29b6f6", width: 1,   style: "dashed" },
+    band95:    { color: "#5c6bc0", width: 1,   style: "dotted" }
+  };
+  // Every fixed line of one outlook, highest price first: levels (merged ones thicker) plus the 68% / 95% band edges.
+  function outlookLines(O) {
+    var out = [];
+    (O.levels || []).forEach(function (l) {
+      var p = Number(l.price); if (!isFinite(p)) return;
+      var s = OL_STYLE[l.kind] || OL_STYLE.pivot;
+      out.push({ price: p, kind: l.kind, color: s.color, width: s.width + (l.merged ? 1.5 : 0), style: l.merged ? "solid" : s.style,
+                 title: String(l.title || ""), name: String(l.title || "").replace(/\s[\d.]+$/, ""), key: l.kind !== "pivot" || l.merged });
+    });
+    var R = O.range;
+    if (R && R.band68 && R.band95) {
+      [["band68", R.band68, "68%"], ["band95", R.band95, "95%"]].forEach(function (b) {
+        b[1].forEach(function (v) {
+          var p = Number(v); if (!isFinite(p)) return;
+          out.push({ price: p, kind: b[0], color: OL_STYLE[b[0]].color, width: 1, style: OL_STYLE[b[0]].style,
+                     title: b[2] + " " + p.toFixed(2), name: b[2], key: b[0] === "band68" });
+        });
+      });
+    }
+    return out.sort(function (a, b) { return b.price - a.price; });
+  }
+  function olTagClass(tag) {
+    tag = String(tag || "");
+    return /^holds/.test(tag) ? "holds" : /^weak/.test(tag) ? "weak" : /^fail/.test(tag) ? "failed" : /^untested/.test(tag) ? "untested" : "";
+  }
+  function olTag(tag) { return tag ? ' <span class="ol-tag ' + olTagClass(tag) + '">' + esc(tag) + '</span>' : ""; }
+  // One-line header over the chart: date · regime · expected move · built time · stale warnings, plus the on/off button.
+  function outlookBar() {
+    var O = outlookForView(), on = QQQ_LAYERS.outlook;
+    var btn = '<button type="button" class="qqq-layer ol-tog" data-qqq-layer="outlook" aria-pressed="' + (on ? "true" : "false") +
+      '" title="Show or hide the outlook lines and legend">' + (on ? "Lines on" : "Lines off") + '</button>';
+    var sep = ' <span class="ol-sep">·</span> ';
+    if (!O) {
+      var why = QQQ_SESSION.past ? "no outlook saved for " + (QQQ_SESSION.date || "this day") : "outlook.json not loaded yet";
+      return '<div class="ol-bar" id="ol-bar"><b>Today\'s outlook</b>' + sep + '<span class="ol-stale">' + esc(why) + '</span>' + btn + '</div>';
+    }
+    var R = O.regime || {}, G = O.range || {};
+    var tdy = outlookTodayPT(), old = !QQQ_SESSION.past && O.date < tdy;
+    var head = QQQ_SESSION.past ? "<b>Outlook</b>" + sep + esc(O.date_label || O.date)
+      : old ? '<b>Today\'s outlook</b>' + sep + '<span class="ol-old">Outlook from ' + esc(O.date_label || O.date) + ' (old)</span>'
+      : O.date > tdy ? '<b>Next session</b>' + sep + esc(O.date_label || O.date)
+      : '<b>Today\'s outlook</b>' + sep + esc(O.date_label || O.date);
+    var rc = R.zone === "fast" ? "#ff8a80" : R.zone === "calm" ? "#3ddc84" : "#b0b3c0";
+    var reg = '<span style="color:' + rc + '" title="' + esc(R.label || "") + ' (map, not a forecast)">' + esc(R.short || "regime n/a") +
+      (R.flip != null ? " " + Number(R.flip).toFixed(2) : "") + '</span>';
+    var mv = G.move_68 != null ? "±$" + Number(G.move_68).toFixed(2) + " expected" : "expected move n/a";
+    var built = O.built_at && O.built_at.pt ? "built " + esc(O.built_at.pt) : "";
+    var st = (O.stale || []).length ? sep + '<span class="ol-stale">' + esc(O.stale.join(" · ")) + '</span>' : "";
+    return '<div class="ol-bar" id="ol-bar">' + head + sep + reg + sep + esc(mv) + (built ? sep + built : "") + st + btn + '</div>';
+  }
+  // Legend under the chart: what each fixed line means and how it tested, the if / then lines, context and sources.
+  function outlookPanel() {
+    var O = outlookForView();
+    if (!O || !QQQ_LAYERS.outlook) return "";
+    var R = O.regime || {}, G = O.range || {}, S = O.morning_size, h = '<div class="ol-panel" id="ol-panel">';
+    h += '<h4>Kind of morning · map, not a forecast</h4><div>' + esc(R.label || "n/a") +
+      (R.flip != null ? ": price " + Number(R.close).toFixed(2) + " vs regime line " + Number(R.flip).toFixed(2) + " (" + (R.distance >= 0 ? "+" : "−") + "$" + Math.abs(R.distance).toFixed(2) + ")" : "") +
+      (R.days_in_zone ? ", " + R.days_in_zone + " night" + (R.days_in_zone === 1 ? "" : "s") + " in this zone" : "") + "." + olTag(R.tag) +
+      '<span class="ol-test" style="display:block;color:#8b8ba6;font-size:11.5px">' + esc(R.note || "") + '</span></div>';
+    if (G.band68) {
+      h += '<h4>How far · fixed at the ' + esc(G.anchor_label || "prior close") + ' ' + Number(G.anchor).toFixed(2) + '</h4><div><i style="display:inline-block;width:14px;height:2px;margin-right:5px;vertical-align:3px;background:' + OL_STYLE.band68.color + '"></i>68%: ' +
+        Number(G.band68[0]).toFixed(2) + "–" + Number(G.band68[1]).toFixed(2) + ' · <i style="display:inline-block;width:14px;height:2px;margin-right:5px;vertical-align:3px;background:' + OL_STYLE.band95.color + '"></i>95%: ' + Number(G.band95[0]).toFixed(2) + "–" + Number(G.band95[1]).toFixed(2) +
+        " (±$" + Number(G.move_68).toFixed(2) + ", VIX " + Number(G.vix).toFixed(2) + ")." + olTag(G.tag) +
+        '<span style="display:block;color:#8b8ba6;font-size:11.5px">' + esc(G.track || "") + " " + esc(G.caveat || "") + '</span></div>';
+    }
+    if (S && S.text) h += '<div style="margin-top:4px">' + esc(S.text) + olTag(S.tag) + (S.c1_note ? '<span style="display:block;color:#8b8ba6;font-size:11.5px">' + esc(S.c1_note) + '</span>' : "") + '</div>';
+    h += '<h4>The map · ' + esc((O.prior_session || {}).label || "") + ' data · $ from the close</h4>';
+    var lines = outlookLines(O), lv = {};
+    (O.levels || []).forEach(function (l) { lv[l.price + "|" + l.kind] = l; });
+    lines.forEach(function (x) {
+      var l = lv[x.price + "|" + x.kind], room = G.anchor != null ? x.price - Number(G.anchor) : null;
+      if ((x.kind === "pivot" && !(l && l.merged)) || x.kind === "band68" || x.kind === "band95") return;   // listed once below / under "How far"
+      if (!l) return;
+      var txt, test = "";
+      {
+        txt = '<b>' + esc(l.name) + '</b>: ' + esc(l.meaning) + (l.near_band ? " Near the " + esc(l.near_band) + "." : "");
+        test = esc(l.test || "") + olTag(l.tag) + ' <span class="ol-src">' + esc(l.source || "") + '</span>';
+        (l.also || []).forEach(function (a) {
+          txt += '<br>+ <b>' + esc(a.name) + ' ' + Number(a.price).toFixed(2) + '</b>: ' + esc(a.meaning);
+          test += '<br>' + esc(a.test || "") + olTag(a.tag);
+        });
+      }
+      h += '<div class="ol-row"><span class="ol-px"><i style="background:' + x.color + '"></i>' + esc(x.title) + '</span>' +
+        '<span class="ol-room">' + (room === null ? "" : (room >= 0 ? "+" : "−") + "$" + Math.abs(room).toFixed(2)) + '</span>' +
+        '<span class="ol-txt">' + txt + (test ? '<span class="ol-test">' + test + '</span>' : "") + '</span></div>';
+    });
+    var VA = O.value_area;
+    if (VA) h += '<div style="margin-top:4px">The box: ' + esc(day3(VA.date)) + ' value ' + Number(VA.val).toFixed(2) + "–" + Number(VA.vah).toFixed(2) +
+      (VA.poc != null ? " (POC " + Number(VA.poc).toFixed(2) + ")" : "") + '. <span class="ol-src">' + esc(VA.source || "") + '</span></div>';
+    if (O.pivots) h += '<div style="margin-top:2px"><i style="display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:3px;background:' + OL_STYLE.pivot.color + '"></i>Pivot ladder (thin dotted, untested on this site): ' + ["R3", "R2", "R1", "P", "S1", "S2", "S3"].map(function (k) { return k + " " + Number(O.pivots[k]).toFixed(2); }).join(" · ") +
+      '. <span class="ol-src">' + esc(O.pivots.source || "") + '</span></div>';
+    h += '<div style="margin-top:2px">Overnight high / low: ' + (O.overnight ? Number(O.overnight.high).toFixed(2) + " / " + Number(O.overnight.low).toFixed(2) +
+      ' <span class="ol-src">' + esc(O.overnight.source || "") + '</span>' : '<span class="ol-stale" style="color:#ffb74d">not drawn: ' + esc(O.overnight_reason || "no data") + '</span>') + '</div>';
+    (O.excluded || []).forEach(function (x) { h += '<div style="margin-top:2px;color:#8b8ba6">' + esc(x.name) + ": " + esc(x.reason) + '</div>'; });
+    if ((O.scenarios || []).length) {
+      h += '<h4>If / then · counts from saved days</h4>';
+      O.scenarios.forEach(function (s) {
+        h += '<div class="ol-row"><span class="ol-txt"><b>If</b> ' + esc(s.if) + ' → ' + esc(s.then) + "." + olTag(s.tag) +
+          '<span class="ol-test">' + esc(s.source || "") + '</span></span></div>';
+      });
+    }
+    if ((O.context || []).length) {
+      h += '<details><summary>Context, not signals (' + O.context.length + ')</summary>';
+      O.context.forEach(function (c) {
+        h += '<div class="ol-row"><span class="ol-px" style="font-weight:500">' + esc(c.name) + '</span><span class="ol-txt">' + esc(c.value) + " — " + esc(c.describes) + olTag(c.tag) +
+          '<span class="ol-test">' + esc(c.test || "") + '</span></span></div>';
+      });
+      h += '</details>';
+    }
+    if ((O.sources || []).length) {
+      h += '<details><summary>Sources and data age</summary>';
+      O.sources.forEach(function (s) {
+        h += '<div class="ol-row"><span class="ol-px" style="font-weight:500">' + esc(s.label) + '</span><span class="ol-txt">' + esc(s.as_of || "none") +
+          (s.stale ? ' <span class="ol-tag weak">stale</span>' : "") + (s.note ? '<span class="ol-test">' + esc(s.note) + '</span>' : "") + '</span></div>';
+      });
+      h += '</details>';
+    }
+    h += '<div class="ol-src" style="margin-top:6px">' + esc(O.fixed || "") + " " + esc(O.note || "") + '</div></div>';
+    // Phone (<= 520 px): a short summary, one line per level; the full explanations only when expanded.
+    var phone = window.matchMedia && window.matchMedia("(max-width:520px)").matches;
+    if (!phone) return h;
+    var sh = '<div class="ol-panel" id="ol-panel"><div>' + esc(R.label || "regime n/a") + olTag(R.tag) + '</div>';
+    if (G.band68) sh += '<div>68% ' + Number(G.band68[0]).toFixed(2) + "–" + Number(G.band68[1]).toFixed(2) + " · 95% " + Number(G.band95[0]).toFixed(2) + "–" + Number(G.band95[1]).toFixed(2) + olTag(G.tag) + '</div>';
+    lines.forEach(function (x) {
+      var l = lv[x.price + "|" + x.kind];
+      if (!l || (x.kind === "pivot" && !l.merged)) return;
+      var room = G.anchor != null ? x.price - Number(G.anchor) : null;
+      sh += '<div class="ol-row"><span class="ol-px"><i style="background:' + x.color + '"></i>' + esc(x.title) + '</span><span class="ol-room">' +
+        (room === null ? "" : (room >= 0 ? "+" : "−") + "$" + Math.abs(room).toFixed(2)) + '</span>' + olTag(l.tag) + '</div>';
+    });
+    if (O.pivots) sh += '<div class="ol-src">Pivots ' + ["R2", "R1", "S1", "S2"].map(function (k) { return k + " " + Number(O.pivots[k]).toFixed(2); }).join(" · ") + '</div>';
+    return sh + '<details' + (window._olMore ? " open" : "") + ' ontoggle="window._olMore=this.open"><summary>What each line means, if / then, context</summary>' +
+      h.replace('<div class="ol-panel" id="ol-panel">', '<div class="ol-full">') + '</details></div>';
+  }
+  function day3(d) {
+    var p = String(d || "").split("-").map(Number);
+    if (p.length !== 3) return String(d || "");
+    var t = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12));
+    return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getUTCDay()] + " " + MONTHS[p[1] - 1].slice(0, 3) + " " + p[2];
+  }
+  // SVG GEX chart (1m/5m/15m): regime tint, the value-area box, fixed lines and short tags. Returns { back, tags }:
+  // `back` goes inside the plot clip under the candles, `tags` on top. Y / inR / KB / KT are the chart's own scale.
+  function outlookSvg(c) {
+    var O = QQQ_LAYERS.outlook && !QQQ_SESSION.noGex ? outlookForView() : null;
+    if (!O) return { back: "", tags: "" };
+    var back = "", tags = "", W = c.PX1 - c.PX0, R = O.regime || {}, VA = O.value_area;
+    function clampY(v) { return Math.max(c.PY0, Math.min(c.PY1, c.Y(v))); }
+    if (R.flip != null && isFinite(Number(R.flip))) {
+      var yf = clampY(Number(R.flip));
+      if (yf > c.PY0) back += '<rect x="' + c.PX0 + '" y="' + c.PY0 + '" width="' + W + '" height="' + (yf - c.PY0).toFixed(1) + '" fill="rgba(0,230,118,.045)"/>';
+      if (yf < c.PY1) back += '<rect x="' + c.PX0 + '" y="' + yf.toFixed(1) + '" width="' + W + '" height="' + (c.PY1 - yf).toFixed(1) + '" fill="rgba(255,69,58,.06)"/>';
+    }
+    if (VA && isFinite(Number(VA.vah)) && isFinite(Number(VA.val))) {
+      var ya = clampY(Number(VA.vah)), yb = clampY(Number(VA.val));
+      if (yb > ya) back += '<rect x="' + c.PX0 + '" y="' + ya.toFixed(1) + '" width="' + W + '" height="' + (yb - ya).toFixed(1) + '" fill="rgba(179,136,255,.06)"/>';
+    }
+    var dash = { solid: "", dashed: "7 4", dotted: "2 4" }, tg = [];
+    outlookLines(O).forEach(function (l) {
+      if (c.inR(l.price)) {
+        var y = c.Y(l.price);
+        back += '<line x1="' + c.PX0 + '" x2="' + c.PX1 + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + l.color + '" stroke-width="' + l.width + '"' +
+          (dash[l.style] ? ' stroke-dasharray="' + dash[l.style] + '"' : "") + ' opacity="' + (l.kind === "pivot" && !l.key ? ".75" : ".95") + '"/>';
+        tg.push({ y: y, t: l.title, c: l.color });
+      } else if (l.key && (l.kind === "flip" || l.kind === "call_wall" || l.kind === "put_wall")) {
+        tg.push({ y: l.price > c.KT ? c.PY0 + 8 : c.PY1 - 8, t: (l.price > c.KT ? "↑ " : "↓ ") + l.title, c: l.color });
+      }
+    });
+    tg.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 1; i < tg.length; i++) if (tg[i].y - tg[i - 1].y < 15) tg[i].y = tg[i - 1].y + 15;
+    var over = tg.length ? tg[tg.length - 1].y - (c.PY1 - 7) : 0;
+    if (over > 0) tg.forEach(function (p) { p.y -= over; });
+    var xr = c.PX1 - 118;
+    tg.forEach(function (p) {
+      var tw = p.t.length * 6.6 + 10;
+      tags += '<rect x="' + (xr - tw).toFixed(1) + '" y="' + (p.y - 7.5).toFixed(1) + '" width="' + tw.toFixed(1) + '" height="15" rx="3" fill="rgba(12,12,20,.85)" stroke="' + p.c + '" stroke-opacity=".55"/>' +
+        '<text x="' + (xr - tw / 2).toFixed(1) + '" y="' + (p.y + 4).toFixed(1) + '" fill="' + p.c + '" text-anchor="middle" style="' + c.sty + ';font-size:11px;font-weight:600">' + esc(p.t) + '</text>';
+    });
+    return { back: back, tags: tags };
+  }
+  // Lightweight Charts (1H / 4H / All history): the same fixed lines as price lines with short titles, and the regime tint
+  // as two baseline series anchored on the flip and kept out of the price autoscale.
+  function qqqOutlookLwc(series, chart, candles, TV) {
+    var O = QQQ_LAYERS.outlook && !QQQ_SESSION.noGex ? outlookForView() : null;
+    if (!O || !series) return;
+    var ST = { solid: TV.LineStyle.Solid, dashed: TV.LineStyle.Dashed, dotted: TV.LineStyle.Dotted };
+    outlookLines(O).forEach(function (l) {
+      try {
+        series.createPriceLine({ price: l.price, color: l.color, lineWidth: Math.max(1, Math.round(l.width)), lineStyle: ST[l.style] || ST.solid,
+          axisLabelVisible: l.kind === "flip" || l.kind === "call_wall" || l.kind === "put_wall", axisLabelColor: l.color, axisLabelTextColor: "#0c0c14", title: l.name });
+      } catch (eOlLine) {}
+    });
+    var R = O.regime || {}, flip = Number(R.flip);
+    if (!QQQ_SESSION.date || R.flip == null || !isFinite(flip) || !candles.length || !TV.BaselineSeries) return;
+    function tint(value, top, bottom) {
+      var s = chart.addSeries(TV.BaselineSeries, {
+        baseValue: { type: "price", price: flip }, lineWidth: 1, topLineColor: "rgba(0,0,0,0)", bottomLineColor: "rgba(0,0,0,0)",
+        topFillColor1: top, topFillColor2: top, bottomFillColor1: bottom, bottomFillColor2: bottom,
+        priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+        autoscaleInfoProvider: function () { return null; }
+      });
+      s.setData(candles.map(function (b) { return { time: b.time, value: value }; }));
+    }
+    try {
+      tint(flip + 1000, "rgba(0,230,118,.045)", "rgba(0,0,0,0)");
+      tint(flip - 1000, "rgba(0,0,0,0)", "rgba(255,69,58,.06)");
+    } catch (eOlTint) {}
   }
 
   function qqqChartModel(e) {
@@ -4343,7 +4659,7 @@
       '</div>' +
       '<div class="qqq-chart-controls"><span class="label">Overlays</span>' +
         layerButton("core", "GEX history + odds") + layerButton("ranges", "Expected ranges") +
-        layerButton("flow", "Vanna / charm / theta history") + layerButton("mylv", "My levels") + layerButton("vp", "Volume profile") + "</div>" +
+        layerButton("outlook", "Today's outlook") + layerButton("flow", "Vanna / charm / theta history") + layerButton("mylv", "My levels") + layerButton("vp", "Volume profile") + "</div>" +
       '<div class="qqq-chart-shell"><div id="qqq-tv-chart" class="qqq-chart-canvas" ' +
       'role="img" aria-label="Interactive live QQQ price chart with GEX, expected range, vanna, charm and theta overlays"></div>' +
       '</div>' +
@@ -4458,7 +4774,7 @@
     var stampDate = toDate(stamp);
     var ageMin = stampDate ? Math.max(0, Math.round((Date.now() - stampDate.getTime()) / 60000)) : null;
     var freshness = ageMin === null ? "time unavailable" : ageMin <= 1 ? "updated now" : ageMin + "m old";
-    var scope = liveLogger ? "LIVE 0DTE LOGGER" : "SAVED SESSION MAP";
+    var scope = liveLogger ? (gexLiveStale(g) ? gexLiveStale(g).toUpperCase() : "LIVE 0DTE LOGGER") : "SAVED SESSION MAP";
     var body =
       '<div id="qqq-gex-profile" data-kmin="' + kMin + '" data-kmax="' + kMax +
         '" data-pad-top="' + padT + '" data-plot-height="' + plotH +
@@ -4927,7 +5243,9 @@
     lo = Math.min(lo, spot); hi = Math.max(hi, spot);
     var pad = Math.max(0.6, (hi - lo) * 0.15);
     if (GX_VIEW.zoom === "wide") {
-      [zgNow, callWall, putWall, magnet, QQQ_LAYERS.ranges && sigLeft ? spot * (1 + sigLeft) : null, QQQ_LAYERS.ranges && sigLeft ? spot * (1 - sigLeft) : null].forEach(function (k) {
+      var _olB = QQQ_LAYERS.outlook && !QQQ_SESSION.noGex ? (outlookForView() || {}).range : null;   // Dec 14: keep the outlook's fixed 68% band in view
+      [zgNow, callWall, putWall, magnet, QQQ_LAYERS.ranges && sigLeft ? spot * (1 + sigLeft) : null, QQQ_LAYERS.ranges && sigLeft ? spot * (1 - sigLeft) : null,
+       _olB && _olB.band68 ? _olB.band68[0] : null, _olB && _olB.band68 ? _olB.band68[1] : null].forEach(function (k) {
         k = Number(k); if (isFinite(k) && k > 0 && Math.abs(k - spot) / spot < 0.025) { lo = Math.min(lo, k); hi = Math.max(hi, k); }
       });
       pad = Math.max(0.8, (hi - lo) * 0.06);
@@ -4987,6 +5305,10 @@
       svg += '<rect x="' + gx0.toFixed(1) + '" y="' + PY0 + '" width="' + gw.toFixed(1) + '" height="' + (PY1 - PY0) + '" fill="url(#gx-hatch)"/>';
       if (gw > 90) svg += '<text x="' + (gx0 + gw / 2).toFixed(1) + '" y="' + (PY0 + 18) + '" fill="#8a8f94" text-anchor="middle" style="' + sty + '">no GEX snapshots ' + gxClock(gapSrc[gi - 1]) + '–' + gxClock(gapSrc[gi]) + '</text>';
     }
+    // Dec 14: today's outlook (fixed for the day): regime tint, value-area box and lines under the candles; tags drawn last
+    var olSvg = { back: "", tags: "" };
+    try { olSvg = outlookSvg({ Y: Y, inR: inR, KB: KB, KT: KT, PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, sty: sty }); } catch (eOlSvg) {}
+    svg += olSvg.back;
     // rebuilt minutes (saved days): a thin band on top, lines dimmed underneath
     var rbSpans = [];
     if (frames) frames.forEach(function (f) {
@@ -5196,6 +5518,7 @@
     }
     pills(leftPills, 2, 66, false);
     pills(rightPills, PX1 - 4, 60, true);
+    svg += olSvg.tags;
 
     // ---- lower pane ----
     if (paneOn) {
@@ -5266,6 +5589,7 @@
       var rowOf = function (title, inner) { return '<div style="font-size:11.5px;color:#9aa0a6;margin:10px 0 4px">' + title + '</div><div style="display:flex;gap:4px">' + inner + '</div>'; };
       setHtml = '<div style="margin-top:4px">' +
         tog("xhair", "Cursor crosshair", S.xhair) +
+        tog("", '<span style="color:#f5c542">Today\'s outlook</span> <span style="color:#5f6368">(fixed map: regime, 68/95%, walls, box, pivots)</span>', QQQ_LAYERS.outlook, 'data-qqq-layer="outlook"') +
         tog("", '<span style="color:' + GXC.zg + '">GEX history + odds</span>', QQQ_LAYERS.core, 'data-qqq-layer="core"') +
         tog("zg", '<span style="color:' + GXC.zg + '">Zero gamma</span>', S.zg) +
         tog("cw", '<span style="color:' + GXC.cw + '">Call wall / major +</span>', S.cw) +
@@ -5300,7 +5624,7 @@
       side = '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:20px">gex chart</span>' +
           '<button type="button" data-gx="settings" aria-label="Settings" title="Settings" style="background:transparent;border:0;color:#e8eaed;cursor:pointer;width:34px;height:34px">' +
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>' +
-        '<div style="font-size:12px;color:#9aa0a6;margin:2px 0 10px">QQQ · ' + (frames ? (FR && FR.sources ? "saved day · per-minute" : "logger · per-minute") : M.latest ? "live 0DTE logger" : "saved session map") + ' · ' + cur.ks.length + ' strikes</div>' +
+        '<div style="font-size:12px;color:#9aa0a6;margin:2px 0 10px">QQQ · ' + (frames ? (FR && FR.sources ? "saved day · per-minute" : "logger · per-minute") : M.latest ? (g === LIVE_GEX && gexLiveStale(g) ? '<span style="color:#ffb74d">' + esc(gexLiveStale(g)) + "</span>" : "live 0DTE logger") : "saved session map") + ' · ' + cur.ks.length + ' strikes</div>' +
         seg([{ label: "latest (" + md + ")", on: true }, { label: "next", dis: true, title: "Next expiry isn't captured yet (logger)" }, { label: "90d (agg)", dis: true, title: "90-day aggregate isn't captured yet (logger)" }]) +
         '<div style="display:flex;gap:4px;margin-top:8px">' + ["vol", "oi", "both"].map(function (v) {
           var on = frames ? GX_VIEW.w === v : v === "oi", dis = !frames && v !== "oi";
@@ -6318,6 +6642,7 @@
       var made = level(merged[k]);
       if (merged[k].group === "spot") spotLine = made;
     });
+    try { if (candles.length) qqqOutlookLwc(series, chart, candles, TV); } catch (eOlLwc) {}   // Dec 14: today's outlook (fixed lines)
 
     // VWAP + opening range folded onto the chart (moved off the Auction pills).
     try {
@@ -6548,7 +6873,7 @@
       "load at ~0.2% of daily liquidity (de minimis). Walls still tend to hold and break the way the map " +
       "suggests, but the mechanism is often crowd-reflexivity rather than forced hedging.</div>");
 
-    return sec("GEX — LIVE · 0DTE · ±$15 strikes · 5-min logger", body,
+    return sec("GEX — " + (gexLiveStale(g) ? gexLiveStale(g) + " (expired)" : "LIVE") + " · 0DTE · ±$15 strikes · 5-min logger", body,
       '<details class="read" open><summary><b>Read</b></summary><div>' +
       lines.join("") + "</div></details>");
   }
@@ -7798,7 +8123,7 @@
       ? '<div style="padding:60px 16px;text-align:center;color:var(--faint)">Loading the GEX chart…</div>'
       : qqqOpeningChart(G.entry, M);
     return { G: G, M: M, html: secWide("QQQ · live price + synchronized GEX",
-      gsControls(G) + gsHeadline(G) + chart + gsBelow(G))
+      gsControls(G) + gsHeadline(G) + outlookBar() + chart + outlookPanel() + gsBelow(G))
       .replace('<section class="wide">', '<section class="wide qqq-market-card">'),
       dataHtml: secWide("QQQ data · month by month", gsData(G)) };
   }
@@ -8430,7 +8755,7 @@
     var sorted = st.slice().sort(function (a, b) { return b.net_gex - a.net_gex; }), top = sorted[0], bot = sorted[sorted.length - 1];
     var above = st.filter(function (s) { return s.strike > spot; }).reduce(function (a, s) { return a + s.net_gex; }, 0), below = st.filter(function (s) { return s.strike <= spot; }).reduce(function (a, s) { return a + s.net_gex; }, 0);
     var pill = function (t, c) { return '<span style="padding:6px 10px;border-radius:6px;background:' + c + '1a;color:' + c + ';font-size:12px">' + t + '</span>'; };
-    return '<div style="font-size:11px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px">' + (g === LIVE_GEX ? "LIVE · 0DTE OI" : esc(e.entry_date || "") + " · ALL-EXPIRY OI (NIGHTLY)") + ' · ' + st.length + ' STRIKES NEAREST PRICE · HOVER A BAR FOR CALLS / PUTS / OI</div>' +
+    return '<div style="font-size:11px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px">' + (g === LIVE_GEX ? (gexLiveStale(g) ? '<span style="color:#ffb74d">' + esc(gexLiveStale(g).toUpperCase()) + " · EXPIRED 0DTE OI</span>" : "LIVE · 0DTE OI") : esc(e.entry_date || "") + " · ALL-EXPIRY OI (NIGHTLY)") + ' · ' + st.length + ' STRIKES NEAREST PRICE · HOVER A BAR FOR CALLS / PUTS / OI</div>' +
       '<svg viewBox="-20 -6 ' + (W + 40) + ' ' + (Hh + 10) + '" style="width:100%;height:auto;display:block">' + g2 + '</svg>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
       (top && top.net_gex > 0 ? pill("Biggest pin: $" + top.strike + " (" + fmtBig(top.net_gex) + ")", "#00e676") : "") +
@@ -9298,7 +9623,7 @@
         // Dec 7: the flip line reads price vs the flip with the same price and flip as the Today headline and dealer map
         // (was "flips above/below" guessed from the regime); no zero crossing -> "No flip in view (N = window edge)".
         if (g && g.regime) { var neg = /NEG/i.test(g.regime), _gsp = _qqqSpot(FULL[FULL.length - 1]), _fr = _flipRead(g, _gsp ? _gsp.px : g.spot);
-          T.push(tile("GEX · 0DTE OI", neg ? "γ < 0" : "γ > 0", (neg ? "dealers buy rips, sell dips → moves run" : "dealers sell rips, buy dips → moves stall") + (_fr ? "<br>" + (_fr.none ? _fr.txt : _fr.side ? "price $" + _fr.gap.toFixed(2) + " " + _fr.side + " flip " + _fr.flip.toFixed(2) : "flip " + _fr.flip.toFixed(2)) : ""), neg ? 8 : 2, (neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.") + " Measure: live 0DTE logger, open-interest weighted.")); }
+          T.push(tile("GEX · 0DTE OI", neg ? "γ < 0" : "γ > 0", (neg ? "dealers buy rips, sell dips → moves run" : "dealers sell rips, buy dips → moves stall") + (_fr ? "<br>" + (_fr.none ? _fr.txt : _fr.side ? "price $" + _fr.gap.toFixed(2) + " " + _fr.side + " flip " + _fr.flip.toFixed(2) : "flip " + _fr.flip.toFixed(2)) : ""), neg ? 8 : 2, (neg ? "Dealers short gamma: price tends to run." : "Dealers long gamma: price tends to stall.") + " Measure: live 0DTE logger, open-interest weighted." + (gexLiveStale(g) ? " " + gexLiveStale(g) + ": the expired 0DTE map until today's logger starts (~6:25 PT)." : ""))); }
         // lean (our fear & greed)
         (function () { var vx = H.map(function (x) { return get(x, "markets.VIX.last", null); }).filter(function (v) { return v != null; }),
             pcs = H.map(function (x) { return get(x, "options.equity_pc", null); }).filter(function (v) { return v != null; });
@@ -9811,6 +10136,7 @@
       loadGexIntraday();
       loadGexFrames();
       loadAuction();
+      loadOutlook().then(function (ch) { if (ch && TAB === "nasdaq" && !(QQQ_TV && QQQ_VIEW_STATE.userAdjusted)) renderAllWidgets(); });   // Dec 14: outlook.json (re-read every 10 min)
       fetchAll().then(function () {
         var info = applyLive();
         // Repaint without losing scroll or which session you are viewing.

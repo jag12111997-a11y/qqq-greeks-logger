@@ -325,6 +325,10 @@ function f2(v) { return Number(v).toFixed(2); }
 function sgn(v, dp) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(dp == null ? 2 : dp); }
 function ptStamp(s) { var t = tOf(s); if (!isFinite(t)) return ""; var d = new Date(t), hm = d.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" });
   return (pt(d).day === todayPT() ? "" : d.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", weekday: "short" }) + " ") + hm + " PT"; }
+// Dec 14: before today's logger writes (~6:25 PT) gex_live.json still holds the last session's expired 0DTE map: say so.
+function gexOld(g) { if (!g || !g.generated_utc) return ""; var t = tOf(g.generated_utc); if (!isFinite(t) || pt(new Date(t)).day === todayPT()) return "";
+  var d = new Date(t); return "Last session's map · " + d.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", month: "short", day: "numeric" }).replace(/,/g, "") + " " +
+    d.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" }) + " PT"; }
 function mdLabel(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }); }
 function addDays(s, n) { var d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function spot() {   // same order as dashboard.html _qqqSpot: live quote → logger (auction, then GEX) → nothing
@@ -389,7 +393,7 @@ function paintTrade() {
       '<span class="lastp n" style="left:clamp(26px,' + P(px) + ',calc(100% - 26px))">' + f2(px) + '</span><span class="tk" style="left:' + P(px) + ';background:var(--txt);top:17px;height:22px;width:3px"></span></div>' +
       '<div class="rbl n"><span>low <b>' + f2(lo) + "</b></span>" + (open != null ? "<span>open <b>" + f2(open) + "</b></span>" : "") + "<span>high <b>" + f2(hi) + "</b></span></div>" +
       '<div class="lgd"><span><i style="background:var(--r)"></i>put wall ' + (pw != null ? f2(pw) : "—") + '</span><span><i style="background:var(--g)"></i>call wall ' + (cw != null ? f2(cw) : "—") + "</span>" +
-      (A && A.vwap ? '<span><i style="background:var(--b)"></i>VWAP ' + f2(A.vwap) + "</span>" : "") + '<span>walls = 0DTE OI (live logger)</span></div>';
+      (A && A.vwap ? '<span><i style="background:var(--b)"></i>VWAP ' + f2(A.vwap) + "</span>" : "") + (gexOld(g) ? '<span class="amb">walls = ' + esc(gexOld(g)) + " (expired 0DTE)</span></div>" : '<span>walls = 0DTE OI (live logger)</span></div>');
   } else rb = '<div class="sub" style="margin-top:8px">No 1-min bars for today yet.</div>';
   // nearest level above / below (GLANCE levels bar: walls, top OI, flip, your weekly levels)
   var near = (function () { var Ls = []; [["call_wall", "call wall"], ["put_wall", "put wall"], ["highest_oi_strike", "top OI"]].forEach(function (k) { if (L[k[0]] != null) Ls.push([Number(L[k[0]]), k[1]]); });
@@ -413,7 +417,7 @@ function paintTrade() {
   var T = [];
   if (g && g.regime) { var neg = /NEG/i.test(g.regime), fr2 = flipRead(g, px);
     T.push(tile("GEX · 0DTE OI", neg ? "Runs" : "Stalls", neg ? "var(--r)" : "var(--g)", (neg ? "Short gamma: dealers chase moves, so they run." : "Long gamma: dealers lean against moves, so they stall.") +
-      (g.net_gex != null ? " Net " + (g.net_gex < 0 ? "−$" : "$") + (Math.abs(g.net_gex) / 1e6).toFixed(1) + "M." : "") + (fr2 ? " " + (fr2.none ? esc(fr2.txt) : "Price $" + fr2.gap.toFixed(2) + " " + fr2.side + " flip " + f2(fr2.flip)) + "." : ""), ageOf(g), 180000)); }
+      (g.net_gex != null ? " Net " + (g.net_gex < 0 ? "−$" : "$") + (Math.abs(g.net_gex) / 1e6).toFixed(1) + "M." : "") + (fr2 ? " " + (fr2.none ? esc(fr2.txt) : "Price $" + fr2.gap.toFixed(2) + " " + fr2.side + " flip " + f2(fr2.flip)) + "." : "") + (gexOld(g) ? " " + esc(gexOld(g)) + "." : ""), ageOf(g), 180000)); }
   else T.push(tile("GEX · 0DTE OI", "—", "var(--mut)", "gex_live.json not loaded.", null, 180000));
   var V = D.vix; if (V) { var vp = typeof V.pct === "number" ? V.pct : null, w = vp == null ? "VIX" : vp >= 5 ? "Fear rising" : vp > 0.5 ? "Rising" : vp <= -5 ? "Fear easing" : vp < -0.5 ? "Easing" : "Flat";
     T.push(tile("VIX", w, vp != null && vp > 0.5 ? "var(--a)" : vp != null && vp < -0.5 ? "var(--g)" : "var(--txt)", f2(V.last) + (vp != null ? ", " + (vp >= 0 ? "up " : "down ") + Math.abs(vp).toFixed(1) + "%" + (V.prev_close ? " from " + f2(V.prev_close) : "") : "") + ".", ageOf(V), 600000)); }
@@ -481,7 +485,7 @@ function paintPlan() {
   var ah = mg.last_was_big ? mg.big_after_big : mg.big_after_small;
   V.push(vt("P(BIG MORNING)", ah && ah[1] ? Math.round(ah[0] / ah[1] * 100) + "%" : "—", ah ? ah[0] + " of " + ah[1] + " mornings after a " + (mg.last_was_big ? "big" : "small") + " one. Size only, never direction — weak." : "size_gauge.json not loaded.", S.updated ? "nightly " + mdLabel(S.updated) : ""));
   V.push(vt("TYPICAL MORNING", mg.next_median20 ? "$" + Number(mg.next_median20).toFixed(2) : "—", mg.last_range != null ? "6:30–9:00 range, 20-day median. Last: $" + Number(mg.last_range).toFixed(2) + " (" + (mg.last_day ? mdLabel(mg.last_day) : "") + ")." : "", ""));
-  if (g && g.regime) { var neg = /NEG/i.test(g.regime), fr = flipRead(g, g.spot); V.push(vt("GEX · 0DTE OI", '<span style="color:' + (neg ? "var(--r)" : "var(--g)") + '">' + (neg ? "Runs" : "Stalls") + "</span>", (fr ? (fr.none ? fr.txt : "flip " + f2(fr.flip)) + ". " : "") + "As of " + ptStamp(g.generated_utc) + ".", "")); }
+  if (g && g.regime) { var neg = /NEG/i.test(g.regime), fr = flipRead(g, g.spot); V.push(vt("GEX · 0DTE OI", '<span style="color:' + (neg ? "var(--r)" : "var(--g)") + '">' + (neg ? "Runs" : "Stalls") + "</span>", (fr ? (fr.none ? fr.txt : "flip " + f2(fr.flip)) + ". " : "") + "As of " + ptStamp(g.generated_utc) + "." + (gexOld(g) ? " " + gexOld(g) + " (expired 0DTE; today's map from ~6:25 PT)." : ""), "")); }
   if (D.vix) V.push(vt("VIX", f2(D.vix.last), typeof D.vix.pct === "number" ? sgn(D.vix.pct, 1) + "% d/d" : "", ptStamp(D.vix.generated_utc)));
   if (D.dxy && D.dxy.last != null) V.push(vt("DXY", f2(D.dxy.last), typeof D.dxy.pct === "number" ? sgn(D.dxy.pct, 2) + "% d/d" : "", "relay"));
   if (D.pulse && D.pulse.qqq_vol) V.push(vt("QQQ SHARES", (D.pulse.qqq_vol / 1e6).toFixed(1) + "M", "session volume (not options)", "relay"));
