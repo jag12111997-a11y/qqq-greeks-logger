@@ -952,6 +952,7 @@
 <script src="bigfish_layer.js?v=20261110d"></script>
 <script src="v92_card.js?v=20261118a"></script>
 <script src="straddle_gauge.js?v=20261129a"></script>
+<script src="story_engine.js?v=20261215a"></script>
 
 <script>
 (function () {
@@ -4060,7 +4061,7 @@
   // real data remount. The ordinary 60-second quote refresh no longer remounts
   // the chart at all while the user is working in it.
   var QQQ_VIEW_STATE = { userAdjusted: false, logicalRange: null };
-  var QQQ_LAYERS = { core: true, ranges: true, flow: true, mylv: true, vp: true, outlook: true };
+  var QQQ_LAYERS = { core: true, ranges: true, flow: true, mylv: true, vp: true, outlook: true, story: true };
   // Session mode (GEX Chart day picker). date=null means all history, as before.
   var QQQ_SESSION = { date: null, past: false, noGex: false };
   var QQQ_SESS_FMT = null;
@@ -4070,10 +4071,91 @@
     var m = Number(p.hour) * 60 + Number(p.minute);
     return (m >= 570 && m < 960) ? p.year + '-' + p.month + '-' + p.day : null;
   }
+
+  // Dec 15: morning story line (6:30-9:00 PT) from the momentum-to-chop research (story_engine.js).
+  // Today: computed live from the site's IEX bars (approximate). Past days: story_history.json (full-volume bars).
+  var STORY = { hist: null, loading: false, cache: null };
+  function storyLoadHist() {
+    if (STORY.hist || STORY.loading) return;
+    STORY.loading = true;
+    fetch(LIVE_DATA_BASE + "story_history.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (j) { STORY.hist = j || { days: {} }; if (QQQ_SESSION.date) renderAllWidgets(); });
+  }
+  function storyLive(minute) {
+    if (!window.StoryEngine || !minute || !minute.length) return null;
+    var L = minute[minute.length - 1], key = L.time + ":" + minute.length + ":" + L.close + ":" + L.volume;
+    if (STORY.cache && STORY.cache.key === key) return STORY.cache.v;
+    var P = window.StoryEngine.prepare(minute), day = P.dates[P.dates.length - 1], s = P.bars[day], v = null;
+    if (s && s.length && !s.some(function (x) { return isNaN(x.sma17); })) {
+      var st = window.StoryEngine.runDay(s), ph = [];
+      st.forEach(function (o) { ph.push({ at: o.clock, phase: o.phase, side: o.side, line: o.line, why: o.why }); });
+      var last = st[st.length - 1];
+      v = { day: day, live: true, feed: "iex", phases: ph, now: last.line, why: last.why, done: st.length >= 75, end: st.length };
+    }
+    STORY.cache = { key: key, v: v };
+    return v;
+  }
+  function storyPaint(shell, minute) {
+    var old = shell.querySelector(".qqq-story");
+    if (old) old.remove();
+    var h = storyHtml(minute);
+    if (h) shell.insertAdjacentHTML("beforeend", h);
+  }
+  function storyHtml(minute) {
+    if (!QQQ_LAYERS.story) return "";
+    if (!minute) minute = LIVE_CANDLE_HISTORY && Array.isArray(LIVE_CANDLE_HISTORY.minute) ? LIVE_CANDLE_HISTORY.minute : [];
+    var today = minute && minute.length ? qqqSessionDay(minute[minute.length - 1].time) : null;
+    var day = QQQ_SESSION.date || today, v = null;
+    if (day && day === today) v = storyLive(minute);
+    if (!v && day) {
+      storyLoadHist();
+      var h = STORY.hist && STORY.hist.days ? STORY.hist.days[day] : null;
+      if (h && h.phases && h.phases.length) v = { day: day, live: false, feed: h.feed, phases: h.phases, now: h.now,
+        why: h.phases[h.phases.length - 1].why, done: h.complete, by9: h.by_nine, right: h.call_right, call: h.call, callAt: h.call_at };
+    }
+    if (!v || !v.phases || !v.phases.length) return "";
+    var mins = function (c) { var a = c.split(":"); return (+a[0]) * 60 + (+a[1]) - 390; };
+    var dn = function (side) { return side < 0 ? "#ff453a" : "#00e676"; };
+    var col = function (p) {
+      if (p.phase === "BOX") return "#5f6368";
+      if (p.phase === "RIDE" || p.phase === "LEG2" || p.phase === "TREND") return dn(p.side);
+      if (p.phase === "FLIP") return dn(-p.side);
+      if (p.phase === "CHOP") return "#f5c542";
+      return "#4da3ff";
+    };
+    var name = function (p) { return p.phase === "RIDE" ? (p.side < 0 ? "SELL" : "BUY") : (p.phase === "WATCH" ? "AT VWAP" : (p.phase === "LEG2" ? "LEG 2" : p.phase)); };
+    var segs = [];
+    v.phases.forEach(function (p) { var q = segs[segs.length - 1]; if (q && q.phase === p.phase) return; segs.push(p); });
+    var endM = v.done ? 150 : Math.min(150, 2 * (v.end || 0));
+    if (!v.live) endM = 150;
+    var strip = segs.map(function (p, i) {
+      var a = mins(p.at), b = i + 1 < segs.length ? mins(segs[i + 1].at) : endM;
+      if (b <= a) b = a + 2;
+      var w = 100 * (b - a) / 150;
+      return '<div style="position:absolute;top:0;bottom:0;left:' + (100 * a / 150).toFixed(2) + '%;width:' + w.toFixed(2) + '%;background:' + col(p) +
+        ';color:#0c0c14;font-weight:700;font-size:9.5px;line-height:15px;text-align:center;overflow:hidden;white-space:nowrap">' + (w >= 13 ? esc(name(p) + " " + p.at) : "") + '</div>';
+    }).join("");
+    var ticks = ["6:30", "7:00", "7:30", "8:00", "8:30", "9:00"].map(function (t) {
+      return '<span style="position:absolute;left:' + (100 * mins(t) / 150) + '%;transform:translateX(-' + (t === "9:00" ? 100 : (t === "6:30" ? 0 : 50)) + '%)">' + t + '</span>';
+    }).join("");
+    var foot = v.live ? (v.done ? "story ends at 9:00 · " : "live · ") + "site feed (IEX), approximate"
+      : "by 9:00: " + (v.by9 || "—") + (v.right === true ? " · call ✓" : (v.right === false ? " · call ✗" : "")) + (v.feed === "sip" ? " · full-volume bars" : " · site feed (IEX)");
+    var html = '<style>.qqq-story{position:absolute;top:6px;left:58px;z-index:4;pointer-events:none;max-width:calc(100% - 120px);width:400px}' +
+      '@media (max-width:640px){.qqq-story{left:34px;width:auto;max-width:calc(100% - 84px);padding:3px 5px 2px!important}.qqq-story .qs-why,.qqq-story .qs-ticks,.qqq-story .qs-foot{display:none!important}.qqq-story .qs-now{font-size:10.5px!important}}</style>' +
+      '<div class="qqq-story" style="' +
+      'background:rgba(12,12,20,.86);border:1px solid rgba(245,197,66,.45);border-radius:6px;padding:5px 7px 3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">' +
+      '<div class="qs-now" style="color:#f5c542;font-weight:700;font-size:12px;line-height:1.3">' + esc(v.now) + '</div>' +
+      '<div class="qs-why" style="color:#9aa0b5;font-size:10.5px;line-height:1.3;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(v.why || "") + '</div>' +
+      '<div style="position:relative;height:15px;margin-top:5px;background:#1e1e2a;border-radius:3px;overflow:hidden">' + strip + '</div>' +
+      '<div class="qs-ticks" style="position:relative;height:12px;color:#5f6368;font-size:9px;margin-top:1px">' + ticks + '</div>' +
+      '<div class="qs-foot" style="color:#5f6368;font-size:9.5px">' + esc(foot) + '</div></div>';
+    return html;
+  }
   var QQQ_CHART_VIEW = { mode: "raw", ema: true, pane: "adl" };
   try {
     var _ql = JSON.parse(localStorage.getItem("md:qqq-layers") || "{}");
-    ["core", "ranges", "flow", "mylv", "vp", "outlook"].forEach(function (k) {
+    ["core", "ranges", "flow", "mylv", "vp", "outlook", "story"].forEach(function (k) {
       if (typeof _ql[k] === "boolean") QQQ_LAYERS[k] = _ql[k];
     });
   } catch (eQqqLayers) {}
@@ -5200,6 +5282,7 @@
     function icon(path) { return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>'; }
     var chartBox = '<div id="gx-chart-box" class="gx-box" style="flex:999 1 560px;min-width:0;position:relative;background:' + GXC.bg + '">' +
       '<div id="gx-dyn">' + D.chart + '</div>' +
+      '<div id="gx-story-slot">' + (function () { try { return storyHtml(); } catch (eS) { return ""; } })() + '</div>' +
       '<div style="' + tb + ';opacity:.4;transition:opacity .15s" onmouseenter="this.style.opacity=1" onmouseleave="this.style.opacity=.4" onfocusin="this.style.opacity=1" onfocusout="this.style.opacity=.4">' +
         '<button type="button" data-gx="side" aria-label="' + (GX_VIEW.side ? "Hide data column" : "Show data column") + '" title="' + (GX_VIEW.side ? "Hide data column" : "Show data column") + '" style="' + ib + '">' +
           icon(GX_VIEW.side ? '<path d="M9 6l6 6-6 6"/>' : '<path d="M15 6l-6 6 6 6"/>') + '</button>' +
@@ -5751,6 +5834,7 @@
       var rowOf = function (title, inner) { return '<div style="font-size:11.5px;color:#9aa0a6;margin:10px 0 4px">' + title + '</div><div style="display:flex;gap:4px">' + inner + '</div>'; };
       setHtml = '<div style="margin-top:4px">' +
         tog("xhair", "Cursor crosshair", S.xhair) +
+        tog("", '<span style="color:#f5c542">Morning story</span> <span style="color:#5f6368">(6:30–9:00 box / ride / back at VWAP / chop)</span>', QQQ_LAYERS.story, 'data-qqq-layer="story"') +
         tog("", '<span style="color:#f5c542">Today\'s outlook</span> <span style="color:#5f6368">(fixed map: regime, 68/95%, walls, box, pivots)</span>', QQQ_LAYERS.outlook, 'data-qqq-layer="outlook"') +
         tog("", '<span style="color:' + GXC.zg + '">GEX history + odds</span>', QQQ_LAYERS.core, 'data-qqq-layer="core"') +
         tog("zg", '<span style="color:' + GXC.zg + '">Zero gamma</span>', S.zg) +
@@ -5837,6 +5921,8 @@
     if (!dyn || !L) return;
     var D = gxDynamic(L.e, L.M);
     dyn.innerHTML = D.chart;
+    var ss = document.getElementById("gx-story-slot");
+    if (ss) { try { ss.innerHTML = storyHtml(); } catch (eS2) {} }
     var sd = document.getElementById("gx-side-dyn");
     if (sd) { var st = sd.scrollTop; sd.innerHTML = D.side; sd.scrollTop = st; }
     var r = document.getElementById("gx-replay"), c = document.getElementById("gx-replay-clock"), p = document.getElementById("gx-play");
@@ -6639,6 +6725,7 @@
     var oldStatus = el.parentElement.querySelector('.qqq-candle-status');
     if (oldStatus) oldStatus.remove();
     el.parentElement.appendChild(status);
+    try { storyPaint(el.parentElement, minuteCandles); } catch (eStory) {}
     if (QQQ_SESSION.date && !calendarTimeframe && !candles.length) status.textContent = 'No intraday candles for ' + QQQ_SESSION.date + ' (1-minute history starts Aug 10, 2026). The day\'s numbers are below; pick All history + 1D to see it on the daily chart.';
     var displayCandles = QQQ_CHART_VIEW.mode === "ha" ? qqqHaCandles(candles) : qqqRawDisplay(candles);
 
