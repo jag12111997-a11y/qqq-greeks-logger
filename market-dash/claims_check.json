@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-14",
- "built": "2026-12-15 16:32 UTC",
+ "built": "2026-12-15 16:44 UTC",
  "periods": {
   "early": [
    "2026-07-14",
@@ -90,7 +90,7 @@
    "where": "header size chip (size_gauge.json next30)",
    "claim": "The next 30 minutes' range is about k times the average 1-minute bar range so far today.",
    "measure": "$ per decision the gauge's miss beats a naive guess (median next-30 range of the prior 20 days); decisions every 5 min 6:45-8:30 PT",
-   "k_site": 3.85,
+   "k_site": 3.84,
    "k_walk_forward_last": 3.85,
    "early": {
     "frm": "2026-08-11",
@@ -576,15 +576,15 @@
     ]
    },
    "recent": {
-    "with_n": 87,
-    "without_n": 198,
+    "with_n": 88,
+    "without_n": 197,
     "days": 20,
     "days_with": 17,
     "days_without": 20,
-    "with_minus_without": 5.59,
+    "with_minus_without": 5.39,
     "range": [
-     -4.52,
-     19.28
+     -4.8,
+     18.84
     ]
    },
    "note": "site calls it 'unproven'",
@@ -757,27 +757,27 @@
     ]
    },
    "recent": {
-    "days": 19,
+    "days": 20,
     "same_as_today_right": [
      12,
-     19
+     20
     ],
     "base_rate_right": [
-     10,
-     19
+     11,
+     20
     ],
     "reverse_after_reverse": [
      9,
      11
     ],
     "reverse_after_other": [
-     1,
-     8
+     2,
+     9
     ],
-    "edge_pct": 10.53,
+    "edge_pct": 5.0,
     "range_pct": [
-     -10.53,
-     31.58
+     -15.0,
+     25.0
     ]
    },
    "note": "Labels use a lagging 20-day ruler (Nov 28 check): when vol jumps, a run of the same label can come from the ruler.",
@@ -801,8 +801,8 @@
     "saved_actual_size": 260.0,
     "saved_vs_random": 153.47,
     "range": [
-     -133.77,
-     441.21
+     -137.39,
+     448.13
     ]
    },
    "recent": {
