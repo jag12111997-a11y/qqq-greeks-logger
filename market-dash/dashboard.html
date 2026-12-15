@@ -952,7 +952,7 @@
 <script src="bigfish_layer.js?v=20261110d"></script>
 <script src="v92_card.js?v=20261118a"></script>
 <script src="straddle_gauge.js?v=20261129a"></script>
-<script src="story_engine.js?v=20261215a"></script>
+<script src="story_engine.js?v=20261215b"></script>
 
 <script>
 (function () {
@@ -4074,7 +4074,18 @@
 
   // Dec 15: morning story line (6:30-9:00 PT) from the momentum-to-chop research (story_engine.js).
   // Today: computed live from the site's IEX bars (approximate). Past days: story_history.json (full-volume bars).
-  var STORY = { hist: null, loading: false, cache: null };
+  var STORY = { hist: null, loading: false, cache: null, odds: null, oddsLoading: false };
+  // Dec 15: odds row. Live = story_odds.json (all past full-volume mornings); past days = walk-forward odds saved in story_history.json.
+  function storyLoadOdds() {
+    if (STORY.odds || STORY.oddsLoading) return;
+    STORY.oddsLoading = true;
+    fetch(LIVE_DATA_BASE + "story_odds.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (j) {
+        STORY.odds = j && j.cells ? j : { cells: {} };
+        try { document.querySelectorAll(".qqq-story").forEach(function (el) { var p = el.parentElement; if (!p) return; if (p.id === "gx-story-slot") p.innerHTML = storyHtml(); else storyPaint(p); }); } catch (eOd) {}
+      });
+  }
   function storyLoadHist() {
     if (STORY.hist || STORY.loading) return;
     STORY.loading = true;
@@ -4091,7 +4102,7 @@
       var st = window.StoryEngine.runDay(s), ph = [];
       st.forEach(function (o) { ph.push({ at: o.clock, phase: o.phase, side: o.side, line: o.line, why: o.why }); });
       var last = st[st.length - 1];
-      v = { day: day, live: true, feed: "iex", phases: ph, now: last.line, why: last.why, done: st.length >= 75, end: st.length };
+      v = { day: day, live: true, feed: "iex", phases: ph, now: last.line, why: last.why, done: st.length >= 75, end: st.length, row: last, rows: st };
     }
     STORY.cache = { key: key, v: v };
     return v;
@@ -4115,6 +4126,29 @@
         why: h.phases[h.phases.length - 1].why, done: h.complete, by9: h.by_nine, right: h.call_right, call: h.call, callAt: h.call_at };
     }
     if (!v || !v.phases || !v.phases.length) return "";
+    var od = [], odAt = "";
+    if (v.live) {
+      storyLoadOdds();
+      var odMap = function (r) { return window.StoryEngine.odds(r, STORY.odds).map(function (o) { return { l: o.label, s: o.short, p: o.pct, x: o.x, n: o.n, w: o.weak ? 1 : 0 }; }); };
+      if (STORY.odds && v.row && window.StoryEngine.odds) {
+        od = odMap(v.row);
+        // after 9:00: the odds shown at the last story change that had odds (same as past days)
+        for (var ri = v.rows.length - 1; !od.length && ri >= 0; ri--) {
+          var r0 = v.rows[ri], r1 = v.rows[ri - 1];
+          if (!r1 || r1.phase !== r0.phase || r1.line !== r0.line) { od = odMap(r0); odAt = od.length ? r0.clock : ""; }
+        }
+      }
+    } else {
+      for (var oi = v.phases.length - 1; oi >= 0; oi--) if (v.phases[oi].odds && v.phases[oi].odds.length) { od = v.phases[oi].odds; odAt = v.phases[oi].at; break; }
+    }
+    var oddsFmt = function (lng) {
+      // phone: "≈base" goes first so the ellipsis cannot cut it off
+      if (!lng && od.some(function (o) { return o.w; })) return '<span style="color:#5f6368">≈base </span>' + od.map(function (o) { return '<span style="color:' + (o.w ? '#9aa0b5' : '#e8eaed') + '">' + esc(o.s + " " + o.p + "% " + o.x + "/" + o.n) + '</span>'; }).join(" · ");
+      return od.map(function (o) { return '<span style="color:' + (o.w ? '#9aa0b5' : '#e8eaed') + '">' + esc(lng ? o.l + " " + o.p + "% (" + o.x + " of " + o.n + ")" : o.s + " " + o.p + "% " + o.x + "/" + o.n) + '</span>'; }).join(" · ") +
+        (od.some(function (o) { return o.w; }) ? '<span style="color:#5f6368">' + (lng ? " · ≈ base rate" : " ≈base") + '</span>' : "");
+    };
+    var oddsRow = od.length ? '<div class="qs-odds" style="font-size:10.5px;line-height:1.3;margin-top:2px">' +
+      '<span class="qs-ol">' + (odAt ? '<span style="color:#5f6368">at ' + esc(odAt) + ': </span>' : "") + oddsFmt(true) + '</span><span class="qs-os" style="display:none">' + oddsFmt(false) + '</span></div>' : "";
     var mins = function (c) { var a = c.split(":"); return (+a[0]) * 60 + (+a[1]) - 390; };
     var dn = function (side) { return side < 0 ? "#ff453a" : "#00e676"; };
     var col = function (p) {
@@ -4142,10 +4176,10 @@
     var foot = v.live ? (v.done ? "story ends at 9:00 · " : "live · ") + "site feed (IEX), approximate"
       : "by 9:00: " + (v.by9 || "—") + (v.right === true ? " · call ✓" : (v.right === false ? " · call ✗" : "")) + (v.feed === "sip" ? " · full-volume bars" : " · site feed (IEX)");
     var html = '<style>.qqq-story{position:absolute;top:6px;left:58px;z-index:4;pointer-events:none;max-width:calc(100% - 120px);width:400px}' +
-      '@media (max-width:640px){.qqq-story{left:34px;width:auto;max-width:calc(100% - 84px);padding:3px 5px 2px!important}.qqq-story .qs-why,.qqq-story .qs-ticks,.qqq-story .qs-foot{display:none!important}.qqq-story .qs-now{font-size:10.5px!important}}</style>' +
+      '@media (max-width:640px){.qqq-story{left:34px;width:auto;max-width:calc(100% - 84px);padding:3px 5px 2px!important}.qqq-story .qs-why,.qqq-story .qs-ticks,.qqq-story .qs-foot{display:none!important}.qqq-story .qs-now{font-size:10.5px!important}.qqq-story .qs-odds{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px!important}.qqq-story .qs-ol{display:none!important}.qqq-story .qs-os{display:inline!important}}</style>' +
       '<div class="qqq-story" style="' +
       'background:rgba(12,12,20,.86);border:1px solid rgba(245,197,66,.45);border-radius:6px;padding:5px 7px 3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">' +
-      '<div class="qs-now" style="color:#f5c542;font-weight:700;font-size:12px;line-height:1.3">' + esc(v.now) + '</div>' +
+      '<div class="qs-now" style="color:#f5c542;font-weight:700;font-size:12px;line-height:1.3">' + esc(v.now) + '</div>' + oddsRow +
       '<div class="qs-why" style="color:#9aa0b5;font-size:10.5px;line-height:1.3;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(v.why || "") + '</div>' +
       '<div style="position:relative;height:15px;margin-top:5px;background:#1e1e2a;border-radius:3px;overflow:hidden">' + strip + '</div>' +
       '<div class="qs-ticks" style="position:relative;height:12px;color:#5f6368;font-size:9px;margin-top:1px">' + ticks + '</div>' +

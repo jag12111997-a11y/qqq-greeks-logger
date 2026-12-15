@@ -96,6 +96,7 @@ jobs:
           cat /tmp/bars_written.txt >> /tmp/v92_written.txt || true
           # My-trades replay cards: rebuild every night from the day's history files (summary line to the log, only the path to the publish list)
           node market-dash/my_replay_build.js >&2 && echo market-dash/my_replay.js >> /tmp/v92_written.txt || true
+          node market-dash/story_odds_build.js market-dash/history market-dash/story_odds.json >&2 && echo market-dash/story_odds.json >> /tmp/v92_written.txt || true   # story odds (Dec 15): of past full-volume mornings in the same story state, what happened by 9:00 -> story_odds.json (live odds row in the Morning story box)
           node market-dash/story_backfill.js market-dash/history market-dash/qqq_candle_history.json market-dash/story_history.json >&2 && echo market-dash/story_history.json >> /tmp/v92_written.txt || true   # morning story (Dec 15): story line 6:30-9:00 for every saved session -> story_history.json (chart layer, past days)
           cat /tmp/night_written.txt >> /tmp/v92_written.txt
           cat /tmp/v92_written.txt

@@ -99,7 +99,7 @@
           o.phase = "RIDE"; o.side = d; o.flags = { sigma: sig, exc: exc };
           o.line = (d < 0 ? "SELLERS ON" : "BUYERS ON") + " since " + ptClock(st) + " · " + Math.abs(E - opn).toFixed(2) + " from open";
           o.why = "Ride started " + ptClock(st) + ". Median 12 min (IQR 6–42) from ride start to the trip back to VWAP." +
-            (sig > 2.2 ? " Stretched " + sig.toFixed(2) + "σ: after the trip back to VWAP, a new extreme came 3 of 23 times (by the close)." : "");
+            (sig > 2.2 ? " Stretched " + sig.toFixed(2) + "σ: after the trip back to VWAP, a new extreme came 3 of 23 times (by the close, in-sample)." : "");
         }
       }
       if (k >= 0 && k === i) {
@@ -114,8 +114,8 @@
       }
       if (k >= 0) {
         var v = verdict, warn = [];
-        if (v.big) warn.push("a 1.64% (~$" + (0.0164 * opn).toFixed(0) + ") move from the open came 0 of 23 times after a big ride got back to VWAP");
-        if (v.stretched) warn.push("stretched " + v.sigma.toFixed(2) + "σ rides made a new extreme only 3 of 23 times (by the close)");
+        if (v.big) warn.push("a 1.64% (~$" + (0.0164 * opn).toFixed(0) + ") move from the open came 0 of 23 times after a big ride got back to VWAP (in-sample)");
+        if (v.stretched) warn.push("stretched " + v.sigma.toFixed(2) + "σ rides made a new extreme only 3 of 23 times (by the close, in-sample)");
         o.side = d; o.flags = { early: v.early, big: v.big, stretched: v.stretched, sigma: v.sigma, exc: v.exc };
         if (done) {
           o.phase = done.kind === "B" ? "LEG2" : "FLIP";
@@ -125,19 +125,19 @@
         } else if (!v.early) {
           o.phase = "CHOP";
           o.line = "CHOP · back at VWAP after 7:30 → range plays";
-          o.why = "Late touches (after 7:30) ground to 9:00 in 18 of 24 mornings." + (warn.length ? " Also: " + warn.join("; ") + "." : "");
+          o.why = "Late touches (after 7:30) ground to 9:00 in 18 of 24 mornings (in-sample)." + (warn.length ? " Also: " + warn.join("; ") + "." : "");
         } else if (v.stretched) {
           o.phase = "WATCH";
-          o.line = "BACK AT VWAP " + ptClock(v.k) + " · new " + (d < 0 ? "low" : "high") + " unlikely, flip possible";
-          o.why = "Early touch after a " + v.sigma.toFixed(2) + "σ stretch: by 9:00 it flipped 2σ the other way 10 of 15 times, ground 2, new extreme 3." + (v.big ? " And " + warn[0] + "." : "");
+          o.line = "BACK AT VWAP " + ptClock(v.k) + " · new " + (d < 0 ? "low" : "high") + " / flip / neither — see odds";
+          o.why = "Early touch after a " + v.sigma.toFixed(2) + "σ stretch: by 9:00 it flipped 2σ the other way 10 of 15 times, ground 2, new extreme 3 (in-sample; walk-forward the stretch added no edge, so go by the odds row)." + (v.big ? " And " + warn[0] + "." : "");
         } else if (v.big) {
           o.phase = "WATCH";
           o.line = "BACK AT VWAP " + ptClock(v.k) + " · toss-up, don't hold for a 1.64% move";
-          o.why = "Early touch after a big ride, 13 past mornings by 9:00: grind 3 · another leg 5 · flip 5. " + warn[0].charAt(0).toUpperCase() + warn[0].slice(1) + ".";
+          o.why = "Early touch after a big ride, 13 past mornings by 9:00 (in-sample): grind 3 · another leg 5 · flip 5. " + warn[0].charAt(0).toUpperCase() + warn[0].slice(1) + ".";
         } else {
           o.phase = "WATCH";
           o.line = "BACK AT VWAP " + ptClock(v.k) + " · watch for another leg or a flip";
-          o.why = "Early touches (by 7:30) with no stretch and no big ride went another leg or flipped 33 of 37 times; only 4 ground.";
+          o.why = "Early touches (by 7:30) with no stretch and no big ride went another leg or flipped 33 of 37 times; only 4 ground (in-sample).";
         }
       }
       out.push(o);
@@ -157,6 +157,75 @@
     return last.phase;
   }
 
-  var API = { prepare: prepare, runDay: runDay, ptClock: ptClock, outcome: outcome, etParts: etParts, mom: mom };
+  // ---- Odds (Dec 15): of past mornings in the same state, what happened between now and 9:00 ----
+  // State = phase x 30-min clock bucket (0 = 6:30-7:00 ... 4 = 8:30-9:00) x at most one flag (ODDS_CFG.flags).
+  // Fallback: flag cell -> phase x clock -> phase; n < ODDS_CFG.min everywhere -> no odds. Built by story_odds_build.js.
+  var ODDS_Q = { BOX: ["ride"], RIDE: ["ext", "vwap"], WATCH: ["leg2", "flip", "none"], CHOP: ["leg2", "flip", "none"] };
+  // flags: walk-forward tests (story_odds_build.js) found no flag that beats plain phase x clock, so none is used.
+  // weak: questions that do not clearly beat the always-base-rate baseline (walk-forward Brier skill < 0.05): shown, labelled.
+  var ODDS_CFG = { flags: { BOX: "none", RIDE: "none", WATCH: "none", CHOP: "none" }, min: 10, drop: [],
+    weak: ["BOX.ride", "WATCH.leg2", "WATCH.flip", "WATCH.none", "CHOP.leg2", "CHOP.flip", "CHOP.none"] };
+  function oddsFlag(row, f) {
+    var g = row.flags || {};
+    if (f === "stretch") return row.phase === "RIDE" ? g.sigma > 2.2 : !!g.stretched;
+    if (f === "big") return row.phase === "RIDE" ? (g.exc >= 0.6 && g.exc < 1.64) : !!g.big;
+    return false;
+  }
+  function oddsKeys(row, cfg) {            // finest cell first
+    if (!row || !ODDS_Q[row.phase] || row.bar >= WIN - 1) return [];
+    var f = ((cfg || ODDS_CFG).flags || {})[row.phase] || "none", c = Math.min(4, Math.floor(row.bar / 15)), k = [];
+    if (f !== "none") k.push(row.phase + "|" + c + "|" + f + "=" + (oddsFlag(row, f) ? 1 : 0));
+    k.push(row.phase + "|" + c); k.push(row.phase);
+    return k;
+  }
+  // One complete morning -> samples. A sample is taken when a cell is entered (first time that day), so a day counts
+  // once per cell, not once per bar. y = what happened from the next bar to 9:00 (0/1 per question).
+  function oddsSamples(s, st, cfg) {
+    var out = [], seen = {}, rs = -1;
+    if (s.length < WIN || st.length < WIN) return out;
+    var fin = st[WIN - 1].phase;
+    for (var i = 0; i < WIN - 1; i++) {
+      var o = st[i];
+      if (rs < 0 && o.phase !== "BOX") rs = i;
+      var keys = oddsKeys(o, cfg), fresh = keys.filter(function (k) { return !seen[k]; });
+      if (!fresh.length) continue;
+      var y = {}, j;
+      if (o.phase === "BOX") { y.ride = 0; for (j = i + 1; j < WIN; j++) if (st[j].phase !== "BOX") { y.ride = 1; break; } }
+      else if (o.phase === "RIDE") {
+        var d = o.side, E = NaN;
+        for (j = rs; j <= i; j++) { var p = d < 0 ? s[j].l : s[j].h; if (isNaN(E) || d * (p - E) > 0) E = p; }
+        y.ext = 1; y.vwap = 0;
+        for (j = i + 1; j < WIN; j++) { if (d * (s[j].c - E) > 0) y.ext = 0; if (s[j].l <= s[j].vw && s[j].vw <= s[j].h) y.vwap = 1; }
+      } else { y.leg2 = fin === "LEG2" ? 1 : 0; y.flip = fin === "FLIP" ? 1 : 0; y.none = 1 - y.leg2 - y.flip; }
+      out.push({ bar: i, phase: o.phase, isNew: fresh[0] === keys[0], fresh: fresh, y: y, row: o });
+      fresh.forEach(function (k) { seen[k] = 1; });
+    }
+    return out;
+  }
+  function oddsTable(sampleLists, cfg) {   // [[samples of day 1], ...] -> {flags, min, drop, cells:{key:{n, q:x...}}}
+    cfg = cfg || ODDS_CFG;
+    var cells = {};
+    sampleLists.forEach(function (L) { L.forEach(function (sm) { sm.fresh.forEach(function (k) {
+      var c = cells[k] || (cells[k] = { n: 0 }); c.n++;
+      Object.keys(sm.y).forEach(function (q) { c[q] = (c[q] || 0) + sm.y[q]; });
+    }); }); });
+    return { flags: cfg.flags, min: cfg.min, drop: cfg.drop || [], weak: cfg.weak || [], cells: cells };
+  }
+  // Odds for one runDay row: [{q, label, short, pct, x, n, cell, weak}] ([] when no cell has n >= min).
+  function odds(row, table) {
+    if (!row || !table || !table.cells) return [];
+    var keys = oddsKeys(row, table), min = table.min || 10, c = null, key = null;
+    for (var i = 0; i < keys.length; i++) { var t = table.cells[keys[i]]; if (t && t.n >= min) { c = t; key = keys[i]; break; } }
+    if (!c) return [];
+    var lo = row.side < 0, L = { ride: "Ride by 9:00", ext: lo ? "Low in" : "High in", vwap: "Back to VWAP", leg2: lo ? "New low" : "New high", flip: "Flip", none: "Neither" },
+      S = { ride: "Ride", vwap: "VWAP", leg2: lo ? "New lo" : "New hi", none: "None" };
+    return ODDS_Q[row.phase].filter(function (q) { return (table.drop || []).indexOf(row.phase + "." + q) < 0; }).map(function (q) {
+      var x = c[q] || 0;
+      return { q: q, label: L[q], short: S[q] || L[q], pct: Math.round(100 * x / c.n), x: x, n: c.n, cell: key, weak: (table.weak || []).indexOf(row.phase + "." + q) >= 0 };
+    });
+  }
+
+  var API = { prepare: prepare, runDay: runDay, ptClock: ptClock, outcome: outcome, etParts: etParts, mom: mom,
+    ODDS_Q: ODDS_Q, ODDS_CFG: ODDS_CFG, oddsKeys: oddsKeys, oddsSamples: oddsSamples, oddsTable: oddsTable, odds: odds };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.StoryEngine = API;
 })(typeof window !== "undefined" ? window : this);
