@@ -7,6 +7,98 @@
  },
  "entries": [
   {
+   "date": "2026-12-15",
+   "pnl": -323.0,
+   "trades": 10,
+   "wins": 0,
+   "losses": 9,
+   "first": "6:30",
+   "last": "7:46",
+   "best": "6:47 P 627.0 -0",
+   "score": 2.7,
+   "kept": 3,
+   "of": 11,
+   "checks": [
+    {
+     "rule": "8 trades or fewer",
+     "ok": false,
+     "why": "10 trades"
+    },
+    {
+     "rule": "No entry against the 20-min candle",
+     "ok": false,
+     "why": "5 against: 6:33 call, 6:38 call, 6:44 call, 7:23 put"
+    },
+    {
+     "rule": "Max 2 entries per 20-min candle",
+     "ok": false,
+     "why": "candle #1 had 6"
+    },
+    {
+     "rule": "Never add to a loser",
+     "ok": false,
+     "why": "2 adds into red"
+    },
+    {
+     "rule": "Stops $0.15\u20130.20",
+     "ok": true,
+     "why": "median loser \u2212$0.17 a contract"
+    },
+    {
+     "rule": "Done after 3 losses in a row or \u2212$75",
+     "ok": false,
+     "why": "kept trading at 6:38 after \u2212$75"
+    },
+    {
+     "rule": "No chasing ($0.10+ past entry)",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Waited for a setup (no open whiplash)",
+     "ok": false,
+     "why": "5 entries 6:30\u20136:45, both sides"
+    },
+    {
+     "rule": "Held a winner (8+ min)",
+     "ok": false,
+     "why": "no winners"
+    },
+    {
+     "rule": "Sat out on time (+$60 on a flipping tape)",
+     "ok": null,
+     "why": "never up $60 on a flipping tape"
+    },
+    {
+     "rule": "Size 2 contracts or less",
+     "ok": false,
+     "why": "5 entries at 3+"
+    },
+    {
+     "rule": "Logged the day",
+     "ok": true,
+     "why": "ramble logged"
+    }
+   ],
+   "summary": "Tuesday. 6:30\u20137:46: 10 entries, 21 contracts, \u2212$323, no winners. Opening chop box 635.8\u2013639.2 (6:30\u20136:47), leg down 6:48\u20137:15 to 630.63 on the day's biggest volume, ride to VWAP 7:24 (rejected), chop between the lower band (~632.4) and VWAP (~634.4), rides to VWAP again at 8:09 and 8:22. In my words: \"I was okay spending the $300 because I thought the dump was going to continue \u2014 we were hitting the 630 low again \u2014 but it turned into chop, then nothing. I even held a 627 put because I was so sure it was going to pop, and then everything vanished. I picked a cheaper strike because I can buy more. I didn't take the ladder because I was so sure it was going to keep dumping. Every time I think it's going to dump it doesn't, and when I think it isn't, it does \u2014 maybe that's the psychological part. Once we finally broke I was like, here we go; maybe everyone thought the same.\"",
+   "right": "The idea was reasonable (a second break of an obvious low often runs) and the 6:47 P627 \u00d73 was the right trade on the right strike: on the same money the cheap 627 beat every closer strike into the 7:15 flush (+$467 at the peak vs +$291 at the money). Your read of today as a pin/chop day was correct, and you spotted the VWAP rejections on your own chart.",
+   "fix": "What the chart said (your 2-min chart: SMA 17/63/199, VWAP \u00b11\u03c3, ROC 9/5): 6:30\u20136:47 every line was tangled within ~$0.50 and ROC sat at zero \u2014 no side, which is where the calls and the first put lost. The flush to 630.63 came on the day's biggest volume \u2014 the end of the leg, not the start of the next. The retest at 7:34\u20137:47 made a higher low (631.45\u2013631.9 vs 630.63) on weaker ROC (\u22120.17 to 0 vs \u22120.49): sellers out of push. 630 was also today's 0DTE put wall right under yesterday's low (631.76) \u2014 the obvious level, with puts piled there. Better version of your plan: take the 6:48 break, and let the ladder pay you, not your conviction \u2014 first rung at the \u22122\u03c3 tag at 7:13\u20137:15 (the P627 was 1.65\u20131.92). For a retest or waiting trade use a strike $1\u20132 out of the money: on the 7:32\u21927:42 stall the 627 lost 26% vs 15% for the 633/635 on the same money.",
+   "ramble": true,
+   "sized": {
+    "n": 6,
+    "pnl": -264.0,
+    "wins": 0,
+    "list": [
+     "6:30 C645 \u00d73 -55",
+     "6:33 C644 \u00d73 -63",
+     "6:40 P627 \u00d73 -36",
+     "6:44 C644 \u00d73 -51",
+     "6:47 P627 \u00d73 -0",
+     "7:32 P627 \u00d72 -59"
+    ]
+   }
+  },
+  {
    "date": "2026-12-14",
    "pnl": 26.0,
    "trades": 5,
@@ -2569,82 +2661,88 @@
  "weeks": [
   {
    "week": "2026-12-14",
-   "days": 1,
+   "days": 2,
    "green": 1,
-   "pnl": 26.0,
-   "trades": 5,
+   "pnl": -297.0,
+   "trades": 15,
    "wins": 1,
-   "score": 6.4,
-   "kept": 7,
-   "of": 11,
+   "score": 4.6,
+   "kept": 10,
+   "of": 22,
    "best2": 69.0,
-   "rest": -43.0,
-   "first20": 0,
-   "after8": 0.0,
+   "rest": -366.0,
+   "first20": -215.0,
+   "after8": -78.0,
    "days8": 1,
-   "worst_low": -43.0,
+   "worst_low": -323.0,
    "daily": [
     {
      "date": "2026-12-14",
      "pnl": 26.0,
      "score": 6.4,
      "trades": 5
+    },
+    {
+     "date": "2026-12-15",
+     "pnl": -323.0,
+     "score": 2.7,
+     "trades": 10
     }
    ],
    "rules": {
     "8 trades or fewer": [
      1,
-     1
+     2
     ],
     "No entry against the 20-min candle": [
      0,
-     1
+     2
     ],
     "Max 2 entries per 20-min candle": [
      0,
-     1
+     2
     ],
     "Never add to a loser": [
      0,
-     1
+     2
     ],
     "Stops $0.15\u20130.20": [
-     0,
-     1
+     1,
+     2
     ],
     "Done after 3 losses in a row or \u2212$75": [
      1,
-     1
+     2
     ],
     "No chasing ($0.10+ past entry)": [
-     1,
-     1
+     2,
+     2
     ],
     "Waited for a setup (no open whiplash)": [
      1,
-     1
+     2
     ],
     "Held a winner (8+ min)": [
      1,
-     1
+     2
     ],
     "Size 2 contracts or less": [
      1,
-     1
+     2
     ],
     "Logged the day": [
-     1,
-     1
+     2,
+     2
     ]
    },
    "sized": {
-    "n": 2,
-    "pnl": 40.0,
+    "n": 8,
+    "pnl": -224.0,
     "wins": 1
    },
    "single": {
-    "n": 3,
-    "pnl": -14.0,
+    "n": 7,
+    "pnl": -73.0,
     "wins": 0
    }
   },
