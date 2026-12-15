@@ -12,8 +12,8 @@
   "close_source": "last 1-min candle close (history/2026-12-14.json)"
  },
  "built_at": {
-  "utc": "2026-12-15T12:07:09Z",
-  "pt": "Tue Dec 15 4:07 AM PT"
+  "utc": "2026-12-15T14:25:44Z",
+  "pt": "Tue Dec 15 6:25 AM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -81,6 +81,14 @@
    "label": "Level touch record (levels_log.json)",
    "as_of": "2026-12-12T12:19",
    "date": "2026-12-12",
+   "stale": false,
+   "note": ""
+  },
+  {
+   "key": "overnight",
+   "label": "Overnight QQQ",
+   "as_of": "2026-12-15 06:25 AM PT",
+   "date": "2026-12-15",
    "stale": false,
    "note": ""
   },
@@ -244,22 +252,44 @@
    "test": "All-expiry put wall failed as a floor (optpos F2). Held 53% of 197 touches vs 60% for random lines (levels_log, since Jul). Separate, weak: the 0DTE put wall was touched first vs its mirror 28 of 45 (gex #8).",
    "tag": "failed",
    "source": "all-exp · OI 2026-12-10",
-   "title": "PUT WALL (all-exp) 640",
-   "merged": false,
+   "also": [
+    {
+     "kind": "on_high",
+     "short": "ON HIGH",
+     "price": 639.22,
+     "name": "Overnight high",
+     "meaning": "Overnight session high.",
+     "test": "Untested.",
+     "tag": "untested"
+    }
+   ],
+   "title": "PUT WALL (all-exp)·ON HIGH 640",
+   "merged": true,
    "room": 8.2
   },
   {
-   "kind": "pivot",
-   "price": 637.91,
-   "short": "P",
-   "name": "Pivot P",
-   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
-   "test": "Untested on this site.",
+   "kind": "on_low",
+   "price": 636.95,
+   "short": "ON LOW",
+   "name": "Overnight low",
+   "meaning": "Overnight session low.",
+   "test": "Untested.",
    "tag": "untested",
-   "source": "pivot · 2026-12-14",
-   "title": "P 637.91",
-   "merged": false,
-   "room": 6.11
+   "source": "overnight",
+   "also": [
+    {
+     "kind": "pivot",
+     "short": "P",
+     "price": 637.91,
+     "name": "Pivot P",
+     "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
+     "test": "Untested on this site.",
+     "tag": "untested"
+    }
+   ],
+   "title": "ON LOW·P 636.95",
+   "merged": true,
+   "room": 5.15
   },
   {
    "kind": "prior_low",
@@ -332,8 +362,14 @@
   "R3": 662.45,
   "S3": 607.25
  },
- "overnight": null,
- "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
+ "overnight": {
+  "high": 639.22,
+  "low": 636.95,
+  "feed": "iex",
+  "as_of": "2026-12-15 06:25 AM PT",
+  "source": "overnight_snapshot.json (pre-market, iex feed: partial tape)"
+ },
+ "overnight_reason": null,
  "scenarios": [],
  "context": [
   {
