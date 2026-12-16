@@ -114,7 +114,7 @@
       if (k >= 0) {
         // Dec 15 wording: phase 1 complete at the touch, then PHASE 2 (engine LEG2) or FLIP. Phase logic unchanged.
         var v = verdict, lo = d < 0 ? "low" : "high";
-        o.side = d; o.flags = { early: v.early, big: v.big, stretched: v.stretched, sigma: v.sigma, exc: v.exc };
+        o.side = d; o.flags = { early: v.early, big: v.big, stretched: v.stretched, sigma: v.sigma, exc: v.exc, E: v.E };
         if (done) {
           o.phase = done.kind === "B" ? "LEG2" : "FLIP";
           o.line = done.kind === "B" ? "PHASE 2 · new " + lo + " " + (d < 0 ? s[done.at].l : s[done.at].h).toFixed(2) + " at " + ptClock(done.at)
@@ -143,19 +143,31 @@
     return last.phase;
   }
 
-  // ---- Phase 1 odds (Dec 15): during the ride (RIDE, before the first VWAP touch) only ----
-  // ext  = "Low in" / "High in": no later 2-min CLOSE beyond the ride's extreme-so-far before 9:00.
-  // vwap = "Back to VWAP": a later 2-min bar trades through VWAP before 9:00.
+  // ---- Morning odds (Dec 15 phase 1; Dec 16: every completed 2-min close from phase 1 start to 9:00) ----
+  // Groups: RIDE (phase 1), P1C (phase 1 complete, unresolved: WATCH/CHOP), POST (after PHASE 2 / FLIP).
+  // RIDE  ext  = "Low in" / "High in": no later 2-min CLOSE beyond the ride's extreme-so-far before 9:00.
+  //       vwap = "Back to VWAP": a later 2-min bar trades through VWAP before 9:00.
+  // P1C   p2 = the first resolution before 9:00 is a close beyond the phase 1 extreme (PHASE 2);
+  //       flip = it is a close 2σ past VWAP the other way (FLIP); none = neither by 9:00. (p2+flip+none = 1, same order as runDay)
+  // POST  hi = a later 2-min close above the session high so far; lo = a later close below the session low so far;
+  //       back = a later bar trades through VWAP; if the close now is inside the 1σ band (floored σ), a close outside
+  //       the band must come first and the touch must be on a later bar.
   // Each odds = plain average of three cell rates: 2-min slot (bar), 10-min slot (bar/5), 30-min slot (bar/15, max 4).
-  // A cell with n = 0 uses the RIDE phase rate. A day counts once per cell (at its first ride bar in that cell).
+  // A cell with n = 0 uses the group (phase) rate. A day counts once per cell (at its first bar in that cell).
   // Built by story_odds_build.js (story_odds.json); past days: walk-forward in story_history.json.
-  var ODDS_Q = { RIDE: ["ext", "vwap"] };
-  var ODDS_CFG = { min: 10 };              // no odds until the phase cell has 10 past mornings
-  function oddsKeys(row) {                 // [2-min, 10-min, 30-min, phase]
-    if (!row || row.phase !== "RIDE" || row.bar >= WIN - 1) return [];
-    return ["RIDE|2|" + row.bar, "RIDE|10|" + Math.floor(row.bar / 5), "RIDE|30|" + Math.min(4, Math.floor(row.bar / 15)), "RIDE"];
+  var ODDS_Q = { RIDE: ["ext", "vwap"], P1C: ["p2", "flip", "none"], POST: ["hi", "lo", "back"] };
+  var ODDS_CFG = { min: 10 };              // no odds until the group cell has 10 past mornings
+  function oddsGroup(row) {
+    if (!row) return null;
+    var p = row.phase;
+    return p === "RIDE" ? "RIDE" : (p === "WATCH" || p === "CHOP") ? "P1C" : (p === "LEG2" || p === "FLIP") ? "POST" : null;
   }
-  // One complete morning -> one sample per ride bar. y = what happened from the next bar to 9:00 (0/1).
+  function oddsKeys(row) {                 // [2-min, 10-min, 30-min, group]
+    var g = oddsGroup(row);
+    if (!g || row.bar >= WIN - 1) return [];
+    return [g + "|2|" + row.bar, g + "|10|" + Math.floor(row.bar / 5), g + "|30|" + Math.min(4, Math.floor(row.bar / 15)), g];
+  }
+  // One complete morning -> one sample per bar per new cell. y = what happened from the next bar to 9:00 (0/1).
   function oddsSamples(s, st) {
     var out = [], seen = {}, rs = -1;
     if (s.length < WIN || st.length < WIN) return out;
@@ -164,15 +176,37 @@
       if (rs < 0 && o.phase !== "BOX") rs = i;
       var keys = oddsKeys(o), fresh = keys.filter(function (k) { return !seen[k]; });
       if (!fresh.length) continue;
-      var d = o.side, E = NaN, y = { ext: 1, vwap: 0 }, j;
-      for (j = rs; j <= i; j++) { var p = d < 0 ? s[j].l : s[j].h; if (isNaN(E) || d * (p - E) > 0) E = p; }
-      for (j = i + 1; j < WIN; j++) { if (d * (s[j].c - E) > 0) y.ext = 0; if (s[j].l <= s[j].vw && s[j].vw <= s[j].h) y.vwap = 1; }
-      out.push({ bar: i, phase: o.phase, fresh: fresh, y: y, row: o });
+      var g = oddsGroup(o), d = o.side, E = NaN, y, j;
+      if (g === "RIDE") {
+        y = { ext: 1, vwap: 0 };
+        for (j = rs; j <= i; j++) { var p = d < 0 ? s[j].l : s[j].h; if (isNaN(E) || d * (p - E) > 0) E = p; }
+        for (j = i + 1; j < WIN; j++) { if (d * (s[j].c - E) > 0) y.ext = 0; if (s[j].l <= s[j].vw && s[j].vw <= s[j].h) y.vwap = 1; }
+      } else if (g === "P1C") {
+        E = o.flags.E; y = { p2: 0, flip: 0, none: 1 };
+        for (j = i + 1; j < WIN; j++) {
+          if (d * (s[j].c - E) > 0) { y.p2 = 1; y.none = 0; break; }
+          if (-d * (s[j].c - s[j].vw) >= 2 * s[j].sde) { y.flip = 1; y.none = 0; break; }
+        }
+      } else {
+        var H = -Infinity, L = Infinity;
+        for (j = 0; j <= i; j++) { H = Math.max(H, s[j].h); L = Math.min(L, s[j].l); }
+        var left = Math.abs(s[i].c - s[i].vw) > s[i].sde;
+        y = { hi: 0, lo: 0, back: 0 };
+        for (j = i + 1; j < WIN; j++) {
+          if (s[j].c > H) y.hi = 1;
+          if (s[j].c < L) y.lo = 1;
+          if (!y.back) {
+            if (left && s[j].l <= s[j].vw && s[j].vw <= s[j].h) y.back = 1;
+            else if (!left && Math.abs(s[j].c - s[j].vw) > s[j].sde) left = true;
+          }
+        }
+      }
+      out.push({ bar: i, phase: o.phase, g: g, fresh: fresh, y: y, row: o });
       fresh.forEach(function (k) { seen[k] = 1; });
     }
     return out;
   }
-  function oddsTable(sampleLists, cfg) {   // [[samples of day 1], ...] -> {min, cells:{key:{n, ext, vwap}}}
+  function oddsTable(sampleLists, cfg) {   // [[samples of day 1], ...] -> {min, cells:{key:{n, q...}}}
     var cells = {};
     sampleLists.forEach(function (L) { L.forEach(function (sm) { sm.fresh.forEach(function (k) {
       var c = cells[k] || (cells[k] = { n: 0 }); c.n++;
@@ -180,28 +214,33 @@
     }); }); });
     return { min: (cfg || ODDS_CFG).min, cells: cells };
   }
-  // Raw blended probabilities for one row: {ext, vwap, n} or null (not in phase 1 / no past rides).
+  // Raw blended probabilities for one row: {g, n, q...} or null (no group / no past mornings in the group).
   function oddsP(row, table) {
-    var keys = oddsKeys(row), base = table && table.cells ? table.cells.RIDE : null;
-    if (!keys.length || !base || !base.n) return null;
-    var out = { n: base.n };
-    ODDS_Q.RIDE.forEach(function (q) {
+    var keys = oddsKeys(row), g = oddsGroup(row), base = keys.length && table && table.cells ? table.cells[g] : null;
+    if (!base || !base.n) return null;
+    var out = { g: g, n: base.n };
+    ODDS_Q[g].forEach(function (q) {
       var t = 0;
       for (var i = 0; i < 3; i++) { var c = table.cells[keys[i]]; t += c && c.n ? (c[q] || 0) / c.n : (base[q] || 0) / base.n; }
       out[q] = t / 3;
     });
     return out;
   }
-  // Odds shown in the box: [{q, label, short, pct}] ([] outside phase 1 or with < min past rides).
+  function oddsLabels(g, side) {           // [{q, label, short}] for a group
+    var lo = side < 0;
+    if (g === "RIDE") return [{ q: "ext", label: lo ? "Low in" : "High in", short: lo ? "Low in" : "High in" }, { q: "vwap", label: "Back to VWAP", short: "VWAP" }];
+    if (g === "P1C") return [{ q: "p2", label: "Phase 2", short: "P2" }, { q: "flip", label: "Flip", short: "Flip" }, { q: "none", label: "Neither", short: "Neither" }];
+    if (g === "POST") return [{ q: "hi", label: "New high by 9:00", short: "New hi" }, { q: "lo", label: "New low by 9:00", short: "New lo" }, { q: "back", label: "Back to VWAP by 9:00", short: "VWAP" }];
+    return [];
+  }
+  // Odds shown in the box: [{q, g, label, short, pct}] ([] outside 6:30-8:58 after phase 1 starts, or < min past mornings).
   function odds(row, table) {
     var p = oddsP(row, table);
     if (!p || p.n < ((table && table.min) || ODDS_CFG.min)) return [];
-    var lo = row.side < 0;
-    return [{ q: "ext", label: lo ? "Low in" : "High in", short: lo ? "Low in" : "High in", pct: Math.round(100 * p.ext) },
-            { q: "vwap", label: "Back to VWAP", short: "VWAP", pct: Math.round(100 * p.vwap) }];
+    return oddsLabels(p.g, row.side).map(function (x) { return { q: x.q, g: p.g, label: x.label, short: x.short, pct: Math.round(100 * p[x.q]) }; });
   }
 
   var API = { prepare: prepare, runDay: runDay, ptClock: ptClock, outcome: outcome, etParts: etParts, mom: mom,
-    ODDS_Q: ODDS_Q, ODDS_CFG: ODDS_CFG, oddsKeys: oddsKeys, oddsSamples: oddsSamples, oddsTable: oddsTable, oddsP: oddsP, odds: odds };
+    ODDS_Q: ODDS_Q, ODDS_CFG: ODDS_CFG, oddsKeys: oddsKeys, oddsGroup: oddsGroup, oddsLabels: oddsLabels, oddsSamples: oddsSamples, oddsTable: oddsTable, oddsP: oddsP, odds: odds };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.StoryEngine = API;
 })(typeof window !== "undefined" ? window : this);

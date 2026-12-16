@@ -19,12 +19,13 @@ function one(feed, d) {
   if (!s || s.length < 2 || s.some(x => isNaN(x.sma17))) return null;
   if (s.slice(0, 75).some(x => isNaN(x.vnorm))) { warm.push(feed + " " + d); return null; }   // <5 prior sessions: no volume norm, story not real
   const st = SE.runDay(s), T = oddsBefore(d);
-  const phases = [], p1 = [];
+  const phases = [], p1 = [], odl = [];
   st.forEach((o, i) => {
     const prev = phases[phases.length - 1];
     if (!prev || prev.phase !== o.phase || prev.line !== o.line) phases.push({ at: o.clock, phase: o.phase, side: o.side, line: o.line, why: o.why });
-    const od = SE.odds(o, T);   // phase 1 only: the odds shown once this 2-min bar has closed
-    if (od.length) p1.push({ at: o.clock, ext: od[0].pct, vwap: od[1].pct });
+    const od = SE.odds(o, T);   // from phase 1 start to 9:00: the odds shown once this 2-min bar has closed
+    if (od.length && od[0].g === "RIDE") p1.push({ at: o.clock, ext: od[0].pct, vwap: od[1].pct });
+    if (od.length) { const e = { at: o.clock, g: od[0].g, side: o.side }; od.forEach(x => { e[x.q] = x.pct; }); odl.push(e); }
   });
   const iT = st.findIndex(o => ["CHOP", "WATCH", "LEG2", "FLIP"].includes(o.phase));
   const call = iT >= 0 ? st[iT] : null, last = st[st.length - 1];
@@ -35,13 +36,13 @@ function one(feed, d) {
     if (call.phase === "CHOP") right = end === "grind";
     else if (call.phase === "WATCH") right = (call.flags.stretched || call.flags.big) ? null : end !== "grind";   // stretched early touch: no claim since Dec 15 (walk-forward found no edge)
   }
-  return { feed, complete, open: s[0].o, phases, call: call ? call.line : null, call_at: call ? call.clock : null, by_nine: end, call_right: right, now: last.line, p1 };
+  return { feed, complete, open: s[0].o, phases, call: call ? call.line : null, call_at: call ? call.clock : null, by_nine: end, call_right: right, now: last.line, p1, od: odl };
 }
 P.sip.dates.forEach(d => { const r = one("sip", d); if (r) days[d] = r; });
 P.iex.dates.forEach(d => { if (!days[d]) { const r = one("iex", d); if (r) days[d] = r; } });
 const keys = Object.keys(days).sort();
 const graded = keys.map(k => days[k]).filter(r => r.call_right !== null && r.feed === "sip");
-const out = { built_utc: new Date().toISOString(), note: "Story line per morning (6:30-9:00 PT). Rules: regime_timeline research, Dec 15 2026. Counts in the why texts are in-sample. p1 = phase 1 odds shown at each 2-min bar of the ride (at = bar start; shown when that bar closes), walk-forward (built only from full-volume mornings before that day): ext = Low in / High in %, vwap = Back to VWAP %.",
+const out = { built_utc: new Date().toISOString(), note: "Story line per morning (6:30-9:00 PT). Rules: regime_timeline research, Dec 15 2026. Counts in the why texts are in-sample. p1 = phase 1 odds shown at each 2-min bar of the ride (at = bar start; shown when that bar closes), walk-forward (built only from full-volume mornings before that day): ext = Low in / High in %, vwap = Back to VWAP %. od = every odds shown from phase 1 start to 9:00 (walk-forward): g RIDE {ext, vwap}, P1C after PHASE 1 COMPLETE {p2, flip, none}, POST after PHASE 2 / FLIP {hi, lo, back}; definitions in story_odds.json.",
   warmup_skipped: warm, calls_graded: graded.length, calls_right: graded.filter(r => r.call_right).length, days: {} };
 keys.forEach(k => out.days[k] = days[k]);
 fs.writeFileSync(OUT, JSON.stringify(out));
