@@ -952,7 +952,7 @@
 <script src="bigfish_layer.js?v=20261110d"></script>
 <script src="v92_card.js?v=20261118a"></script>
 <script src="straddle_gauge.js?v=20261129a"></script>
-<script src="story_engine.js?v=20261215b"></script>
+<script src="story_engine.js?v=20261215d"></script>
 
 <script>
 (function () {
@@ -4075,7 +4075,7 @@
   // Dec 15: morning story line (6:30-9:00 PT) from the momentum-to-chop research (story_engine.js).
   // Today: computed live from the site's IEX bars (approximate). Past days: story_history.json (full-volume bars).
   var STORY = { hist: null, loading: false, cache: null, odds: null, oddsLoading: false };
-  // Dec 15: odds row. Live = story_odds.json (all past full-volume mornings); past days = walk-forward odds saved in story_history.json.
+  // Dec 15: phase 1 odds (Low/High in, Back to VWAP), only during the ride. Live = story_odds.json (all past full-volume mornings); past days = walk-forward p1 in story_history.json.
   function storyLoadOdds() {
     if (STORY.odds || STORY.oddsLoading) return;
     STORY.oddsLoading = true;
@@ -4095,6 +4095,10 @@
   }
   function storyLive(minute) {
     if (!window.StoryEngine || !minute || !minute.length) return null;
+    // completed 2-min bars only: a bar is complete when now >= its end time (the forming bar is left out)
+    var nowS = Date.now() / 1000;
+    minute = minute.filter(function (c) { return c.time - (Math.floor(c.time / 60) % 2) * 60 + 120 <= nowS; });
+    if (!minute.length) return null;
     var L = minute[minute.length - 1], key = L.time + ":" + minute.length + ":" + L.close + ":" + L.volume;
     if (STORY.cache && STORY.cache.key === key) return STORY.cache.v;
     var P = window.StoryEngine.prepare(minute), day = P.dates[P.dates.length - 1], s = P.bars[day], v = null;
@@ -4123,29 +4127,20 @@
       storyLoadHist();
       var h = STORY.hist && STORY.hist.days ? STORY.hist.days[day] : null;
       if (h && h.phases && h.phases.length) v = { day: day, live: false, feed: h.feed, phases: h.phases, now: h.now,
-        why: h.phases[h.phases.length - 1].why, done: h.complete, by9: h.by_nine, right: h.call_right, call: h.call, callAt: h.call_at };
+        why: h.phases[h.phases.length - 1].why, done: h.complete, by9: h.by_nine, p1: h.p1 };
     }
     if (!v || !v.phases || !v.phases.length) return "";
-    var od = [], odAt = "";
+    // phase 1 odds: only while the ride is on (no % once phase 1 is complete, or after 9:00)
+    var od = [], odAt = "", lastPh = v.phases[v.phases.length - 1].phase;
     if (v.live) {
       storyLoadOdds();
-      var odMap = function (r) { return window.StoryEngine.odds(r, STORY.odds).map(function (o) { return { l: o.label, s: o.short, p: o.pct, x: o.x, n: o.n, w: o.weak ? 1 : 0 }; }); };
-      if (STORY.odds && v.row && window.StoryEngine.odds) {
-        od = odMap(v.row);
-        // after 9:00: the odds shown at the last story change that had odds (same as past days)
-        for (var ri = v.rows.length - 1; !od.length && ri >= 0; ri--) {
-          var r0 = v.rows[ri], r1 = v.rows[ri - 1];
-          if (!r1 || r1.phase !== r0.phase || r1.line !== r0.line) { od = odMap(r0); odAt = od.length ? r0.clock : ""; }
-        }
-      }
-    } else {
-      for (var oi = v.phases.length - 1; oi >= 0; oi--) if (v.phases[oi].odds && v.phases[oi].odds.length) { od = v.phases[oi].odds; odAt = v.phases[oi].at; break; }
+      if (STORY.odds && v.row && window.StoryEngine.odds) od = window.StoryEngine.odds(v.row, STORY.odds);
+    } else if (lastPh === "RIDE" && v.p1 && v.p1.length) {
+      var p1 = v.p1[v.p1.length - 1], lo = v.phases[v.phases.length - 1].side < 0;
+      od = [{ label: lo ? "Low in" : "High in", short: lo ? "Low in" : "High in", pct: p1.ext }, { label: "Back to VWAP", short: "VWAP", pct: p1.vwap }]; odAt = p1.at;
     }
     var oddsFmt = function (lng) {
-      // phone: "≈base" goes first so the ellipsis cannot cut it off
-      if (!lng && od.some(function (o) { return o.w; })) return '<span style="color:#5f6368">≈base </span>' + od.map(function (o) { return '<span style="color:' + (o.w ? '#9aa0b5' : '#e8eaed') + '">' + esc(o.s + " " + o.p + "% " + o.x + "/" + o.n) + '</span>'; }).join(" · ");
-      return od.map(function (o) { return '<span style="color:' + (o.w ? '#9aa0b5' : '#e8eaed') + '">' + esc(lng ? o.l + " " + o.p + "% (" + o.x + " of " + o.n + ")" : o.s + " " + o.p + "% " + o.x + "/" + o.n) + '</span>'; }).join(" · ") +
-        (od.some(function (o) { return o.w; }) ? '<span style="color:#5f6368">' + (lng ? " · ≈ base rate" : " ≈base") + '</span>' : "");
+      return od.map(function (o) { return '<span style="color:#e8eaed">' + esc((lng ? o.label : o.short) + " " + o.pct + "%") + '</span>'; }).join(" · ");
     };
     var oddsRow = od.length ? '<div class="qs-odds" style="font-size:10.5px;line-height:1.3;margin-top:2px">' +
       '<span class="qs-ol">' + (odAt ? '<span style="color:#5f6368">at ' + esc(odAt) + ': </span>' : "") + oddsFmt(true) + '</span><span class="qs-os" style="display:none">' + oddsFmt(false) + '</span></div>' : "";
@@ -4158,7 +4153,9 @@
       if (p.phase === "CHOP") return "#f5c542";
       return "#4da3ff";
     };
-    var name = function (p) { return p.phase === "RIDE" ? (p.side < 0 ? "SELL" : "BUY") : (p.phase === "WATCH" ? "AT VWAP" : (p.phase === "LEG2" ? "LEG 2" : p.phase)); };
+    var name = function (p) { return p.phase === "RIDE" ? "PHASE 1" : (p.phase === "WATCH" || p.phase === "CHOP" ? "COMPLETE" : (p.phase === "LEG2" ? "PHASE 2" : p.phase)); };
+    // phone (qs-os): short names so a narrow segment is not cut off
+    var sname = function (p) { return p.phase === "RIDE" ? "P1" : (p.phase === "WATCH" || p.phase === "CHOP" ? "P1 ✓" : (p.phase === "LEG2" ? "P2" : p.phase)); };
     var segs = [];
     v.phases.forEach(function (p) { var q = segs[segs.length - 1]; if (q && q.phase === p.phase) return; segs.push(p); });
     var endM = v.done ? 150 : Math.min(150, 2 * (v.end || 0));
@@ -4168,13 +4165,13 @@
       if (b <= a) b = a + 2;
       var w = 100 * (b - a) / 150;
       return '<div style="position:absolute;top:0;bottom:0;left:' + (100 * a / 150).toFixed(2) + '%;width:' + w.toFixed(2) + '%;background:' + col(p) +
-        ';color:#0c0c14;font-weight:700;font-size:9.5px;line-height:15px;text-align:center;overflow:hidden;white-space:nowrap">' + (w >= 13 ? esc(name(p) + " " + p.at) : "") + '</div>';
+        ';color:#0c0c14;font-weight:700;font-size:9.5px;line-height:15px;text-align:center;overflow:hidden;white-space:nowrap">' + (w >= 10 ? '<span class="qs-ol">' + esc(name(p) + (w >= 18 ? " " + p.at : "")) + '</span><span class="qs-os" style="display:none">' + esc(sname(p) + (w >= 18 ? " " + p.at : "")) + '</span>' : "") + '</div>';
     }).join("");
     var ticks = ["6:30", "7:00", "7:30", "8:00", "8:30", "9:00"].map(function (t) {
       return '<span style="position:absolute;left:' + (100 * mins(t) / 150) + '%;transform:translateX(-' + (t === "9:00" ? 100 : (t === "6:30" ? 0 : 50)) + '%)">' + t + '</span>';
     }).join("");
     var foot = v.live ? (v.done ? "story ends at 9:00 · " : "live · ") + "site feed (IEX), approximate"
-      : "by 9:00: " + (v.by9 || "—") + (v.right === true ? " · call ✓" : (v.right === false ? " · call ✗" : "")) + (v.feed === "sip" ? " · full-volume bars" : " · site feed (IEX)");
+      : "by 9:00: " + ({ grind: "complete, no phase 2", "second leg": "phase 2", flip: "flip", trend: "trend", "no ride": "no ride" }[v.by9] || "—") + (v.feed === "sip" ? " · full-volume bars" : " · site feed (IEX)");
     var html = '<style>.qqq-story{position:absolute;top:6px;left:58px;z-index:4;pointer-events:none;max-width:calc(100% - 120px);width:400px}' +
       '@media (max-width:640px){.qqq-story{left:34px;width:auto;max-width:calc(100% - 84px);padding:3px 5px 2px!important}.qqq-story .qs-why,.qqq-story .qs-ticks,.qqq-story .qs-foot{display:none!important}.qqq-story .qs-now{font-size:10.5px!important}.qqq-story .qs-odds{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px!important}.qqq-story .qs-ol{display:none!important}.qqq-story .qs-os{display:inline!important}}</style>' +
       '<div class="qqq-story" style="' +
