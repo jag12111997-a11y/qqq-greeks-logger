@@ -4083,7 +4083,7 @@
       .catch(function () { return null; })
       .then(function (j) {
         STORY.odds = j && j.cells ? j : { cells: {} };
-        try { document.querySelectorAll(".qqq-story").forEach(function (el) { var p = el.parentElement; if (!p) return; if (p.id === "gx-story-slot") p.innerHTML = storyHtml(); else storyPaint(p); }); } catch (eOd) {}
+        try { document.querySelectorAll(".qqq-story").forEach(function (el) { var p = el.parentElement; if (!p) return; if (p.id === "gx-story-slot") p.innerHTML = storyHtml(null, storyCut()); else storyPaint(p); }); } catch (eOd) {}
         try { var op = document.getElementById("gx-odds-pane"); if (op) op.innerHTML = oddsPaneHtml(); } catch (eOp) {}
       });
   }
@@ -4119,7 +4119,20 @@
     if (h) shell.insertAdjacentHTML("beforeend", h);
   }
   // The story for the shown day (live = engine on completed 2-min bars, past = story_history.json). Shared by the box and the odds pane.
-  function storyView(minute) {
+  // Dec 16: GX replay. Completed 2-min story bars at the replay cursor (null = not replaying). Set by gxDynamic.
+  function storyCut() { return GX_VIEW.at !== null && window._gxCut != null ? window._gxCut : null; }
+  // The engine is causal (bar k uses bars <= k), so the replay view is the full-day story cut at bar n, never a re-run.
+  function storySlice(v, n) {
+    if (!v || n === null || n === undefined || n >= 75) return v;
+    var bi = function (c) { var a = c.split(":"); return ((+a[0]) * 60 + (+a[1]) - 390) / 2; };
+    var ph = (v.phases || []).filter(function (p) { return bi(p.at) < n; });
+    if (!ph.length) return null;
+    var last = ph[ph.length - 1], o = { day: v.day, live: v.live, feed: v.feed, phases: ph, now: last.line, why: last.why, done: false, end: n, cut: n, full: v };
+    if (v.rows) { o.rows = v.rows.slice(0, n); o.row = o.rows[o.rows.length - 1]; }
+    if (v.p1) o.p1 = v.p1.filter(function (p) { return bi(p.at) < n; });
+    return o;
+  }
+  function storyView(minute, cut) {
     if (!minute) minute = LIVE_CANDLE_HISTORY && Array.isArray(LIVE_CANDLE_HISTORY.minute) ? LIVE_CANDLE_HISTORY.minute : [];
     var today = minute && minute.length ? qqqSessionDay(minute[minute.length - 1].time) : null;
     var day = QQQ_SESSION.date || today, v = null;
@@ -4130,37 +4143,37 @@
       if (h && h.phases && h.phases.length) v = { day: day, live: false, feed: h.feed, phases: h.phases, now: h.now,
         why: h.phases[h.phases.length - 1].why, done: h.complete, by9: h.by_nine, p1: h.p1 };
     }
-    return { v: v, live: !!(day && day === today) };
+    return { v: storySlice(v, cut), live: !!(day && day === today), cut: cut };
   }
   // Dec 16: odds pane under the chart. Fixed 6:30-9:00 x-axis, 0-100%. One step per completed 2-min bar of phase 1,
   // the same numbers as the box (live: StoryEngine.odds on each ride row; past: p1 in story_history.json).
   function oddsPaneHtml() {
-    var sv = storyView(), v = sv.v;
+    var sv = storyView(null, storyCut()), v = sv.v;
     var css = '<style>#gx-odds-pane .gxo{position:relative;height:110px;background:#0c0c14;border-top:1px solid #1c1c28;color:#8b8ba6;font:9.5px ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;overflow:hidden}' +
       '#gx-odds-pane .gxo span{position:absolute;white-space:nowrap;line-height:11px}' +
       '#gx-odds-pane .gxo-t{background:#0c0c14;color:#8b8ba6;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;padding:5px 10px;border-top:1px solid #1c1c28;pointer-events:none}' +
       '@media (max-width:640px){#gx-odds-pane .gxo{height:90px;font-size:8.5px}}</style>';
     var quiet = function (t) { return css + '<div class="gxo-t">' + esc(t) + '</div>'; };
-    if (!v || !v.phases || !v.phases.length) return sv.live ? quiet("odds start when phase 1 starts") : "";
+    if (!v || !v.phases || !v.phases.length) return sv.live || sv.cut != null ? quiet("odds start when phase 1 starts") : "";
     var ride = null, done = null;
     v.phases.forEach(function (p) {
       if (!ride && p.phase === "RIDE") ride = p;
       else if (ride && !done && p.phase !== "RIDE") done = p;
     });
-    if (!ride) return quiet(v.done || !v.live ? "no phase 1 this morning" : "odds start when phase 1 starts");
-    var pts = [];
+    if (!ride) return quiet(v.done || (!v.live && !v.cut) ? "no phase 1 this morning" : "odds start when phase 1 starts");
+    var pts = [], mins = function (c) { var a = c.split(":"); return (+a[0]) * 60 + (+a[1]) - 390; };
     if (v.live) {
       storyLoadOdds();
-      if (STORY.odds && v.rows && window.StoryEngine.odds) {
-        if (!v.p1live || v.p1odds !== STORY.odds) {
-          v.p1live = []; v.p1odds = STORY.odds;
-          v.rows.forEach(function (r) { var od = window.StoryEngine.odds(r, STORY.odds); if (od.length) v.p1live.push({ at: r.clock, ext: od[0].pct, vwap: od[1].pct }); });
+      var fv = v.full || v;   // replay: odds per bar are cached on the full day, then cut
+      if (STORY.odds && fv.rows && window.StoryEngine.odds) {
+        if (!fv.p1live || fv.p1odds !== STORY.odds) {
+          fv.p1live = []; fv.p1odds = STORY.odds;
+          fv.rows.forEach(function (r) { var od = window.StoryEngine.odds(r, STORY.odds); if (od.length) fv.p1live.push({ at: r.clock, ext: od[0].pct, vwap: od[1].pct }); });
         }
-        pts = v.p1live;
+        pts = v.cut ? fv.p1live.filter(function (p) { return p.at && mins(p.at) / 2 < v.cut; }) : fv.p1live;
       }
     } else pts = v.p1 || [];
     if (!pts.length) return quiet("odds start when phase 1 starts");
-    var mins = function (c) { var a = c.split(":"); return (+a[0]) * 60 + (+a[1]) - 390; };
     var X = function (m) { return Math.max(0, Math.min(150, m)); };
     var cm = done && (done.phase === "WATCH" || done.phase === "CHOP") ? mins(done.at) : null;
     var endM = cm !== null ? cm : X(mins(pts[pts.length - 1].at) + 2);
@@ -4194,9 +4207,9 @@
     var mk = cm !== null ? '<span style="left:calc(' + pl(cm) + (cm > 100 ? ' - 3px);transform:translateX(-100%)' : ' + 3px)') + ';top:calc(' + T + 'px + 1px);color:#4da3ff;font-weight:700">PHASE 1 COMPLETE ' + esc(done.at) + '</span>' : "";
     return css + '<div class="gxo" aria-label="Phase 1 odds">' + svg + ylab + legend + mk + endLbl(ye, last.ext + "%", extCol) + endLbl(yv, last.vwap + "%", "#c9cbd6") + ticks + '</div>';
   }
-  function storyHtml(minute) {
+  function storyHtml(minute, cut) {
     if (!QQQ_LAYERS.story) return "";
-    var v = storyView(minute).v;
+    var v = storyView(minute, cut).v;
     if (!v || !v.phases || !v.phases.length) return "";
     // phase 1 odds: only while the ride is on (no % once phase 1 is complete, or after 9:00)
     var od = [], odAt = "", lastPh = v.phases[v.phases.length - 1].phase;
@@ -4227,7 +4240,7 @@
     var segs = [];
     v.phases.forEach(function (p) { var q = segs[segs.length - 1]; if (q && q.phase === p.phase) return; segs.push(p); });
     var endM = v.done ? 150 : Math.min(150, 2 * (v.end || 0));
-    if (!v.live) endM = 150;
+    if (!v.live && !v.cut) endM = 150;
     var strip = segs.map(function (p, i) {
       var a = mins(p.at), b = i + 1 < segs.length ? mins(segs[i + 1].at) : endM;
       if (b <= a) b = a + 2;
@@ -4238,7 +4251,7 @@
     var ticks = ["6:30", "7:00", "7:30", "8:00", "8:30", "9:00"].map(function (t) {
       return '<span style="position:absolute;left:' + (100 * mins(t) / 150) + '%;transform:translateX(-' + (t === "9:00" ? 100 : (t === "6:30" ? 0 : 50)) + '%)">' + t + '</span>';
     }).join("");
-    var foot = v.live ? (v.done ? "story ends at 9:00 · " : "live · ") + "site feed (IEX), approximate"
+    var foot = v.cut ? "replay · " + (v.feed === "sip" ? "full-volume bars" : "site feed (IEX), approximate") : v.live ? (v.done ? "story ends at 9:00 · " : "live · ") + "site feed (IEX), approximate"
       : "by 9:00: " + ({ grind: "complete, no phase 2", "second leg": "phase 2", flip: "flip", trend: "trend", "no ride": "no ride" }[v.by9] || "—") + (v.feed === "sip" ? " · full-volume bars" : " · site feed (IEX)");
     var html = '<style>.qqq-story{position:absolute;top:6px;left:58px;z-index:4;pointer-events:none;max-width:calc(100% - 120px);width:400px}' +
       '@media (max-width:640px){.qqq-story{left:34px;width:auto;max-width:calc(100% - 84px);padding:3px 5px 2px!important}.qqq-story .qs-why,.qqq-story .qs-ticks,.qqq-story .qs-foot{display:none!important}.qqq-story .qs-now{font-size:10.5px!important}.qqq-story .qs-odds{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px!important}.qqq-story .qs-ol{display:none!important}.qqq-story .qs-os{display:inline!important}}</style>' +
@@ -5382,7 +5395,7 @@
     var chartBox = '<div id="gx-chart-box" class="gx-box" style="flex:999 1 560px;min-width:0;position:relative;background:' + GXC.bg + '">' +
       '<div id="gx-chart-in" style="position:relative">' +
       '<div id="gx-dyn">' + D.chart + '</div>' +
-      '<div id="gx-story-slot">' + (function () { try { return storyHtml(); } catch (eS) { return ""; } })() + '</div>' +
+      '<div id="gx-story-slot">' + (function () { try { return storyHtml(null, storyCut()); } catch (eS) { return ""; } })() + '</div>' +
       '<div style="' + tb + ';opacity:.4;transition:opacity .15s" onmouseenter="this.style.opacity=1" onmouseleave="this.style.opacity=.4" onfocusin="this.style.opacity=1" onfocusout="this.style.opacity=.4">' +
         '<button type="button" data-gx="side" aria-label="' + (GX_VIEW.side ? "Hide data column" : "Show data column") + '" title="' + (GX_VIEW.side ? "Hide data column" : "Show data column") + '" style="' + ib + '">' +
           icon(GX_VIEW.side ? '<path d="M9 6l6 6-6 6"/>' : '<path d="M15 6l-6 6 6 6"/>') + '</button>' +
@@ -5524,6 +5537,7 @@
     if (GX_VIEW.at !== null) { ci = 0; for (var q = 0; q < times.length; q++) if (times[q] <= GX_VIEW.at) ci = q; }
     window._gxTimes = times; window._gxIdx = ci;
     var tNow = times[ci] - T0 + step * 60;
+    window._gxCut = GX_VIEW.at === null ? null : Math.max(0, Math.floor(tNow / 120));
     if (ci === candles.length - 1 && minute.length) tNow = Math.min(tNow, minute[minute.length - 1].time - T0 + 60);
     var clock = gxClock(Math.max(0, Math.min(tNow, SESSION) - 1));
     window._gxClockText = clock + " ET" + (GX_VIEW.at === null ? "" : " · replay");
@@ -6022,7 +6036,7 @@
     var D = gxDynamic(L.e, L.M);
     dyn.innerHTML = D.chart;
     var ss = document.getElementById("gx-story-slot");
-    if (ss) { try { ss.innerHTML = storyHtml(); } catch (eS2) {} }
+    if (ss) { try { ss.innerHTML = storyHtml(null, storyCut()); } catch (eS2) {} }
     var op = document.getElementById("gx-odds-pane");
     if (op) { try { op.innerHTML = oddsPaneHtml(); } catch (eO2) {} }
     var sd = document.getElementById("gx-side-dyn");
