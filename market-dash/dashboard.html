@@ -4084,6 +4084,7 @@
       .then(function (j) {
         STORY.odds = j && j.cells ? j : { cells: {} };
         try { document.querySelectorAll(".qqq-story").forEach(function (el) { var p = el.parentElement; if (!p) return; if (p.id === "gx-story-slot") p.innerHTML = storyHtml(); else storyPaint(p); }); } catch (eOd) {}
+        try { var op = document.getElementById("gx-odds-pane"); if (op) op.innerHTML = oddsPaneHtml(); } catch (eOp) {}
       });
   }
   function storyLoadHist() {
@@ -4117,8 +4118,8 @@
     var h = storyHtml(minute);
     if (h) shell.insertAdjacentHTML("beforeend", h);
   }
-  function storyHtml(minute) {
-    if (!QQQ_LAYERS.story) return "";
+  // The story for the shown day (live = engine on completed 2-min bars, past = story_history.json). Shared by the box and the odds pane.
+  function storyView(minute) {
     if (!minute) minute = LIVE_CANDLE_HISTORY && Array.isArray(LIVE_CANDLE_HISTORY.minute) ? LIVE_CANDLE_HISTORY.minute : [];
     var today = minute && minute.length ? qqqSessionDay(minute[minute.length - 1].time) : null;
     var day = QQQ_SESSION.date || today, v = null;
@@ -4129,6 +4130,74 @@
       if (h && h.phases && h.phases.length) v = { day: day, live: false, feed: h.feed, phases: h.phases, now: h.now,
         why: h.phases[h.phases.length - 1].why, done: h.complete, by9: h.by_nine, p1: h.p1 };
     }
+    return { v: v, live: !!(day && day === today) };
+  }
+  // Dec 16: odds pane under the chart. Fixed 6:30-9:00 x-axis, 0-100%. One step per completed 2-min bar of phase 1,
+  // the same numbers as the box (live: StoryEngine.odds on each ride row; past: p1 in story_history.json).
+  function oddsPaneHtml() {
+    if (!QQQ_LAYERS.story) return "";
+    var sv = storyView(), v = sv.v;
+    var css = '<style>#gx-odds-pane .gxo{position:relative;height:110px;background:#0c0c14;border-top:1px solid #1c1c28;color:#8b8ba6;font:9.5px ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;overflow:hidden}' +
+      '#gx-odds-pane .gxo span{position:absolute;white-space:nowrap;line-height:11px}' +
+      '#gx-odds-pane .gxo-t{background:#0c0c14;color:#8b8ba6;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;padding:5px 10px;border-top:1px solid #1c1c28;pointer-events:none}' +
+      '@media (max-width:640px){#gx-odds-pane .gxo{height:90px;font-size:8.5px}}</style>';
+    var quiet = function (t) { return css + '<div class="gxo-t">' + esc(t) + '</div>'; };
+    if (!v || !v.phases || !v.phases.length) return sv.live ? quiet("odds start when phase 1 starts") : "";
+    var ride = null, done = null;
+    v.phases.forEach(function (p) {
+      if (!ride && p.phase === "RIDE") ride = p;
+      else if (ride && !done && p.phase !== "RIDE") done = p;
+    });
+    if (!ride) return quiet(v.done || !v.live ? "no phase 1 this morning" : "odds start when phase 1 starts");
+    var pts = [];
+    if (v.live) {
+      storyLoadOdds();
+      if (STORY.odds && v.rows && window.StoryEngine.odds) {
+        if (!v.p1live || v.p1odds !== STORY.odds) {
+          v.p1live = []; v.p1odds = STORY.odds;
+          v.rows.forEach(function (r) { var od = window.StoryEngine.odds(r, STORY.odds); if (od.length) v.p1live.push({ at: r.clock, ext: od[0].pct, vwap: od[1].pct }); });
+        }
+        pts = v.p1live;
+      }
+    } else pts = v.p1 || [];
+    if (!pts.length) return quiet("odds start when phase 1 starts");
+    var mins = function (c) { var a = c.split(":"); return (+a[0]) * 60 + (+a[1]) - 390; };
+    var X = function (m) { return Math.max(0, Math.min(150, m)); };
+    var cm = done && (done.phase === "WATCH" || done.phase === "CHOP") ? mins(done.at) : null;
+    var endM = cm !== null ? cm : X(mins(pts[pts.length - 1].at) + 2);
+    var lo = ride.side < 0, extCol = lo ? "#ff453a" : "#00e676";
+    var step = function (k) {
+      var d = "";
+      pts.forEach(function (p, i) {
+        var x0 = X(mins(p.at)), x1 = i + 1 < pts.length ? X(mins(pts[i + 1].at)) : endM, y = 100 - p[k];
+        d += (i ? "L" : "M") + x0 + " " + y + "L" + Math.max(x0, x1) + " " + y;
+      });
+      return d;
+    };
+    var L = 30, Rm = 34, T = 14, B = 15;   // plot margins (px): y labels left, end labels right, legend top, ticks bottom
+    var pl = function (xm) { return "calc(" + L + "px + (100% - " + (L + Rm) + "px) * " + (xm / 150).toFixed(4) + ")"; };
+    var pt = function (pc) { return "calc(" + T + "px + (100% - " + (T + B) + "px) * " + ((100 - pc) / 100).toFixed(4) + ")"; };
+    var svg = '<svg viewBox="0 0 150 100" preserveAspectRatio="none" style="position:absolute;left:' + L + 'px;right:' + Rm + 'px;top:' + T + 'px;bottom:' + B + 'px;width:calc(100% - ' + (L + Rm) + 'px);height:calc(100% - ' + (T + B) + 'px);overflow:visible">' +
+      [0, 30, 60, 90, 120, 150].map(function (m) { return '<line x1="' + m + '" x2="' + m + '" y1="0" y2="100" stroke="#1c1c28" stroke-width="1" vector-effect="non-scaling-stroke"/>'; }).join("") +
+      '<line x1="0" x2="150" y1="100" y2="100" stroke="#2a2a38" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
+      '<line x1="0" x2="150" y1="50" y2="50" stroke="#3a3a4a" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>' +
+      (cm !== null ? '<line x1="' + X(cm) + '" x2="' + X(cm) + '" y1="0" y2="100" stroke="#4da3ff" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>' : "") +
+      '<path d="' + step("vwap") + '" fill="none" stroke="#c9cbd6" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+      '<path d="' + step("ext") + '" fill="none" stroke="' + extCol + '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+    var last = pts[pts.length - 1], ye = last.ext, yv = last.vwap;
+    if (Math.abs(ye - yv) < 12) { var mid = (ye + yv) / 2, up = ye >= yv ? 1 : -1; ye = mid + 6 * up; yv = mid - 6 * up; }   // keep the two end labels apart
+    var endLbl = function (pc, txt, col) { return '<span style="left:calc(' + pl(endM) + ' + 3px);top:calc(' + pt(Math.max(4, Math.min(96, pc))) + ' - 5px);color:' + col + ';font-weight:700">' + esc(txt) + '</span>'; };
+    var ticks = ["6:30", "7:00", "7:30", "8:00", "8:30", "9:00"].map(function (t, i) {
+      return '<span style="left:' + pl(mins(t)) + ';bottom:2px;transform:translateX(-' + (i === 0 ? 0 : (i === 5 ? 100 : 50)) + '%)">' + t + '</span>';
+    }).join("");
+    var ylab = '<span style="left:4px;top:calc(' + pt(100) + ' - 5px)">100%</span><span style="left:4px;top:calc(' + pt(50) + ' - 5px)">50%</span><span style="left:4px;top:calc(' + pt(0) + ' - 6px)">0%</span>';
+    var legend = '<span style="left:' + L + 'px;top:2px"><b style="color:' + extCol + '">— ' + (lo ? "Low in" : "High in") + '</b> &nbsp;<b style="color:#c9cbd6">— Back to VWAP</b></span>';
+    var mk = cm !== null ? '<span style="left:calc(' + pl(cm) + (cm > 100 ? ' - 3px);transform:translateX(-100%)' : ' + 3px)') + ';top:calc(' + T + 'px + 1px);color:#4da3ff;font-weight:700">PHASE 1 COMPLETE ' + esc(done.at) + '</span>' : "";
+    return css + '<div class="gxo" aria-label="Phase 1 odds">' + svg + ylab + legend + mk + endLbl(ye, last.ext + "%", extCol) + endLbl(yv, last.vwap + "%", "#c9cbd6") + ticks + '</div>';
+  }
+  function storyHtml(minute) {
+    if (!QQQ_LAYERS.story) return "";
+    var v = storyView(minute).v;
     if (!v || !v.phases || !v.phases.length) return "";
     // phase 1 odds: only while the ride is on (no % once phase 1 is complete, or after 9:00)
     var od = [], odAt = "", lastPh = v.phases[v.phases.length - 1].phase;
@@ -5312,6 +5381,7 @@
     var ib = 'width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;color:#e8eaed;cursor:pointer;border-radius:6px';
     function icon(path) { return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>'; }
     var chartBox = '<div id="gx-chart-box" class="gx-box" style="flex:999 1 560px;min-width:0;position:relative;background:' + GXC.bg + '">' +
+      '<div id="gx-chart-in" style="position:relative">' +
       '<div id="gx-dyn">' + D.chart + '</div>' +
       '<div id="gx-story-slot">' + (function () { try { return storyHtml(); } catch (eS) { return ""; } })() + '</div>' +
       '<div style="' + tb + ';opacity:.4;transition:opacity .15s" onmouseenter="this.style.opacity=1" onmouseleave="this.style.opacity=.4" onfocusin="this.style.opacity=1" onfocusout="this.style.opacity=.4">' +
@@ -5326,6 +5396,8 @@
       '<button type="button" data-gx="reset" aria-label="Reset view" title="Reset view (or double-click the chart)" style="position:absolute;right:10px;bottom:10px;' + ib + ';background:rgba(17,17,17,.85);border:1px solid #2a2a2a">' +
         icon('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>') + '</button>' +
       (GX_VIEW.settings ? gxSettingsPanel(D.settings) : "") +
+      '</div>' +
+      '<div id="gx-odds-pane">' + (function () { try { return oddsPaneHtml(); } catch (eO) { return ""; } })() + '</div>' +
       '</div>';
     var side = GX_VIEW.side ? '<aside id="gx-side" class="gx-side" aria-label="GEX data" style="flex:1 1 270px;max-width:330px;min-width:250px;position:relative;background:#151515;border-left:1px solid #262626;font-family:' + GX_FONT + ';color:' + GXC.text + '">' +
       '<div id="gx-side-dyn" class="gx-side-in" style="padding:12px 12px 8px;box-sizing:border-box">' + D.side + '</div></aside>' : "";
@@ -5954,6 +6026,8 @@
     dyn.innerHTML = D.chart;
     var ss = document.getElementById("gx-story-slot");
     if (ss) { try { ss.innerHTML = storyHtml(); } catch (eS2) {} }
+    var op = document.getElementById("gx-odds-pane");
+    if (op) { try { op.innerHTML = oddsPaneHtml(); } catch (eO2) {} }
     var sd = document.getElementById("gx-side-dyn");
     if (sd) { var st = sd.scrollTop; sd.innerHTML = D.side; sd.scrollTop = st; }
     var r = document.getElementById("gx-replay"), c = document.getElementById("gx-replay-clock"), p = document.getElementById("gx-play");
