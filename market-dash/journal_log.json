@@ -7,6 +7,96 @@
  },
  "entries": [
   {
+   "date": "2026-12-16",
+   "pnl": 54.0,
+   "trades": 7,
+   "wins": 2,
+   "losses": 4,
+   "first": "6:30",
+   "last": "7:50",
+   "best": "6:39 P 628.0 +111",
+   "score": 5.0,
+   "kept": 5,
+   "of": 10,
+   "checks": [
+    {
+     "rule": "8 trades or fewer",
+     "ok": true,
+     "why": "7 trades"
+    },
+    {
+     "rule": "No entry against the 20-min candle",
+     "ok": false,
+     "why": "1 against: 6:31 call"
+    },
+    {
+     "rule": "Max 2 entries per 20-min candle",
+     "ok": false,
+     "why": "candle #1 had 5"
+    },
+    {
+     "rule": "Never add to a loser",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Stops $0.15\u20130.20",
+     "ok": true,
+     "why": "median loser \u2212$0.19 a contract"
+    },
+    {
+     "rule": "Done after 3 losses in a row or \u2212$75",
+     "ok": false,
+     "why": "kept trading at 6:36 after 3 losses in a row"
+    },
+    {
+     "rule": "No chasing ($0.10+ past entry)",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Waited for a setup (no open whiplash)",
+     "ok": false,
+     "why": "5 entries 6:30\u20136:45, both sides"
+    },
+    {
+     "rule": "Held a winner (8+ min)",
+     "ok": true,
+     "why": "held 6:39 for 22 min, +111"
+    },
+    {
+     "rule": "Sat out on time (+$60 on a flipping tape)",
+     "ok": null,
+     "why": "never up $60 on a flipping tape"
+    },
+    {
+     "rule": "Size 2 contracts or less",
+     "ok": false,
+     "why": "2 entries at 3+"
+    },
+    {
+     "rule": "Logged the day",
+     "ok": null,
+     "why": "logging started Nov 17"
+    }
+   ],
+   "summary": null,
+   "right": null,
+   "fix": null,
+   "ramble": false,
+   "sized": {
+    "n": 4,
+    "pnl": 89.0,
+    "wins": 2,
+    "list": [
+     "6:31 C639 \u00d73 -36",
+     "6:37 P628 \u00d72 -44",
+     "6:39 P628 \u00d74 +111",
+     "7:05 C639 \u00d72 +58"
+    ]
+   }
+  },
+  {
    "date": "2026-12-15",
    "pnl": -323.0,
    "trades": 10,
@@ -27,7 +117,7 @@
     {
      "rule": "No entry against the 20-min candle",
      "ok": false,
-     "why": "5 against: 6:33 call, 6:38 call, 6:44 call, 7:23 put"
+     "why": "3 against: 6:33 call, 6:44 call, 7:23 put"
     },
     {
      "rule": "Max 2 entries per 20-min candle",
@@ -2661,19 +2751,19 @@
  "weeks": [
   {
    "week": "2026-12-14",
-   "days": 2,
-   "green": 1,
-   "pnl": -297.0,
-   "trades": 15,
-   "wins": 1,
-   "score": 4.6,
-   "kept": 10,
-   "of": 22,
-   "best2": 69.0,
-   "rest": -366.0,
-   "first20": -215.0,
+   "days": 3,
+   "green": 2,
+   "pnl": -243.0,
+   "trades": 22,
+   "wins": 3,
+   "score": 4.7,
+   "kept": 15,
+   "of": 32,
+   "best2": 180.0,
+   "rest": -423.0,
+   "first20": -219.0,
    "after8": -78.0,
-   "days8": 1,
+   "days8": 2,
    "worst_low": -323.0,
    "daily": [
     {
@@ -2687,48 +2777,54 @@
      "pnl": -323.0,
      "score": 2.7,
      "trades": 10
+    },
+    {
+     "date": "2026-12-16",
+     "pnl": 54.0,
+     "score": 5.0,
+     "trades": 7
     }
    ],
    "rules": {
     "8 trades or fewer": [
-     1,
-     2
+     2,
+     3
     ],
     "No entry against the 20-min candle": [
      0,
-     2
+     3
     ],
     "Max 2 entries per 20-min candle": [
      0,
-     2
+     3
     ],
     "Never add to a loser": [
-     0,
-     2
+     1,
+     3
     ],
     "Stops $0.15\u20130.20": [
-     1,
-     2
+     2,
+     3
     ],
     "Done after 3 losses in a row or \u2212$75": [
      1,
-     2
+     3
     ],
     "No chasing ($0.10+ past entry)": [
-     2,
-     2
+     3,
+     3
     ],
     "Waited for a setup (no open whiplash)": [
      1,
-     2
+     3
     ],
     "Held a winner (8+ min)": [
-     1,
-     2
+     2,
+     3
     ],
     "Size 2 contracts or less": [
      1,
-     2
+     3
     ],
     "Logged the day": [
      2,
@@ -2736,13 +2832,13 @@
     ]
    },
    "sized": {
-    "n": 8,
-    "pnl": -224.0,
-    "wins": 1
+    "n": 12,
+    "pnl": -135.0,
+    "wins": 3
    },
    "single": {
-    "n": 7,
-    "pnl": -73.0,
+    "n": 10,
+    "pnl": -108.0,
     "wins": 0
    }
   },
