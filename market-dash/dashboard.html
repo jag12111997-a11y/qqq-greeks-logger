@@ -4135,7 +4135,6 @@
   // Dec 16: odds pane under the chart. Fixed 6:30-9:00 x-axis, 0-100%. One step per completed 2-min bar of phase 1,
   // the same numbers as the box (live: StoryEngine.odds on each ride row; past: p1 in story_history.json).
   function oddsPaneHtml() {
-    if (!QQQ_LAYERS.story) return "";
     var sv = storyView(), v = sv.v;
     var css = '<style>#gx-odds-pane .gxo{position:relative;height:110px;background:#0c0c14;border-top:1px solid #1c1c28;color:#8b8ba6;font:9.5px ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;overflow:hidden}' +
       '#gx-odds-pane .gxo span{position:absolute;white-space:nowrap;line-height:11px}' +
@@ -5490,7 +5489,7 @@
     var day = QQQ_SESSION.date, tf = window._gxTf || "1m", step = { "1m": 1, "5m": 5, "15m": 15 }[tf] || 1;
     if (window._gxDay !== day) { if (window._gxDay) { GX_VIEW.tview = "fit"; GX_VIEW.yv = null; GX_VIEW.at = null; } window._gxDay = day; }
     var S = GX_VIEW.show, T0 = gxSessionStart(day), SESSION = 23400;
-    var paneOn = QQQ_CHART_VIEW.pane !== "none";
+    var paneOn = false;   // Dec 16 (user): lower pane (Volume / RSI / ADL) removed from this chart; the odds pane lives under it always
     var VBH = GX_VIEW.vbh ? Math.max(paneOn ? 520 : 400, Math.min(1600, GX_VIEW.vbh)) : (paneOn ? 750 : 630);
     var PX0 = 72, PX1 = 1192, PY0 = 34, PY1 = VBH - (paneOn ? 150 : 30), LY0 = PY1 + 40, LY1 = PY1 + 120;
     var PW_ = PX1 - PX0, PC = PX0 + PW_ * 0.55, PH = PW_ * 0.33;
@@ -5960,8 +5959,6 @@
           optGx("ctype", "line", "Line", S.ctype === "line")) +
         rowOf("Expected move", optGx("em", "cone", "Cone  <", S.emStyle === "cone") + optGx("em", "lines", "Flat lines", S.emStyle !== "cone")) +
         rowOf("Candle colors", optGx("scheme", "gexbot", "Blue / gray", S.scheme === "gexbot") + optGx("scheme", "classic", "Green / red", S.scheme === "classic")) +
-        rowOf("Lower pane", opt("data-qqq-pane", "none", "Off", QQQ_CHART_VIEW.pane === "none") + opt("data-qqq-pane", "volume", "Volume", QQQ_CHART_VIEW.pane === "volume") +
-          opt("data-qqq-pane", "rsi", "RSI", QQQ_CHART_VIEW.pane === "rsi") + opt("data-qqq-pane", "adl", "ADL", QQQ_CHART_VIEW.pane === "adl")) +
         rowOf("History lines", optGx("hist", "smooth", "Smoothed", GX_VIEW.hist === "smooth") + optGx("hist", "raw", "Raw dots", GX_VIEW.hist === "raw")) +
         rowOf("Price scale", optGx("zoom", "tight", "Tight", GX_VIEW.zoom === "tight") + optGx("zoom", "wide", "Wide", GX_VIEW.zoom === "wide")) +
         rowOf("Time", optGx("tview", "fit", "Fit", GX_VIEW.tview === "fit") + optGx("tview", "day", "Full day", GX_VIEW.tview === "day")) +
