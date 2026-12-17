@@ -8,13 +8,13 @@
  "entries": [
   {
    "date": "2026-12-17",
-   "pnl": 245.0,
-   "trades": 5,
-   "wins": 3,
+   "pnl": 468.0,
+   "trades": 6,
+   "wins": 4,
    "losses": 2,
-   "first": "6:31",
+   "first": "6:30",
    "last": "7:37",
-   "best": "6:31 C 656.0 +228",
+   "best": "6:30 C 656.0 +421",
    "score": 8.2,
    "kept": 9,
    "of": 11,
@@ -22,7 +22,7 @@
     {
      "rule": "8 trades or fewer",
      "ok": true,
-     "why": "5 trades"
+     "why": "6 trades"
     },
     {
      "rule": "No entry against the 20-min candle",
@@ -62,12 +62,12 @@
     {
      "rule": "Held a winner (8+ min)",
      "ok": true,
-     "why": "held 6:31 for 32 min, +228"
+     "why": "held 6:30 for 33 min, +421"
     },
     {
      "rule": "Sat out on time (+$60 on a flipping tape)",
      "ok": false,
-     "why": "up +277 at 7:30 with the candles flipping, then 1 more trade (-32)"
+     "why": "up +500 at 7:30 with the candles flipping, then 1 more trade (-32)"
     },
     {
      "rule": "Size 2 contracts or less",
@@ -85,10 +85,11 @@
    "fix": null,
    "ramble": false,
    "sized": {
-    "n": 1,
-    "pnl": -32.0,
-    "wins": 0,
+    "n": 2,
+    "pnl": 389.0,
+    "wins": 1,
     "list": [
+     "6:30 C656 \u00d72 +421",
      "7:34 C661 \u00d72 -32"
     ]
    }
@@ -2840,15 +2841,15 @@
    "week": "2026-12-14",
    "days": 4,
    "green": 3,
-   "pnl": 2.0,
-   "trades": 27,
-   "wins": 6,
+   "pnl": 225.0,
+   "trades": 28,
+   "wins": 7,
    "score": 5.6,
    "kept": 24,
    "of": 43,
-   "best2": 339.0,
-   "rest": -337.0,
-   "first20": 9.0,
+   "best2": 532.0,
+   "rest": -307.0,
+   "first20": 202.0,
    "after8": -78.0,
    "days8": 3,
    "worst_low": -323.0,
@@ -2873,9 +2874,9 @@
     },
     {
      "date": "2026-12-17",
-     "pnl": 245.0,
+     "pnl": 468.0,
      "score": 8.2,
-     "trades": 5
+     "trades": 6
     }
    ],
    "rules": {
@@ -2929,13 +2930,13 @@
     ]
    },
    "sized": {
-    "n": 13,
-    "pnl": -167.0,
-    "wins": 3
+    "n": 14,
+    "pnl": 254.0,
+    "wins": 4
    },
    "single": {
     "n": 14,
-    "pnl": 169.0,
+    "pnl": -29.0,
     "wins": 3
    }
   },
