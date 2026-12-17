@@ -12,8 +12,8 @@
   "close_source": "nightly spot (close), gex.spot of the 2026-12-16 07:21 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-17T03:23:46Z",
-  "pt": "Wed Dec 16 7:23 PM PT"
+  "utc": "2026-12-17T14:25:40Z",
+  "pt": "Thu Dec 17 6:25 AM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -80,6 +80,14 @@
    "key": "levels_log",
    "label": "Level touch record (levels_log.json)",
    "as_of": "2026-12-17T03:13",
+   "date": "2026-12-17",
+   "stale": false,
+   "note": ""
+  },
+  {
+   "key": "overnight",
+   "label": "Overnight QQQ",
+   "as_of": "2026-12-17 06:25 AM PT",
    "date": "2026-12-17",
    "stale": false,
    "note": ""
@@ -173,6 +181,19 @@
    "near_band": "95% top 658.07"
   },
   {
+   "kind": "on_high",
+   "price": 651.45,
+   "short": "ON HIGH",
+   "name": "Overnight high",
+   "meaning": "Overnight session high.",
+   "test": "Untested.",
+   "tag": "untested",
+   "source": "overnight",
+   "title": "ON HIGH 651.45",
+   "merged": false,
+   "room": 12.51
+  },
+  {
    "kind": "flip",
    "price": 650.11,
    "short": "FLIP",
@@ -204,6 +225,20 @@
    "title": "FLIP·CALL WALL (all-exp)·R2 650.11",
    "merged": true,
    "room": 11.17
+  },
+  {
+   "kind": "on_low",
+   "price": 648.9,
+   "short": "ON LOW",
+   "name": "Overnight low",
+   "meaning": "Overnight session low.",
+   "test": "Untested.",
+   "tag": "untested",
+   "source": "overnight",
+   "title": "ON LOW 648.9",
+   "merged": false,
+   "room": 9.96,
+   "near_band": "68% top 648.51"
   },
   {
    "kind": "pivot",
@@ -384,8 +419,14 @@
   "R3": 658.72,
   "S3": 616.45
  },
- "overnight": null,
- "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
+ "overnight": {
+  "high": 651.45,
+  "low": 648.9,
+  "feed": "iex",
+  "as_of": "2026-12-17 06:25 AM PT",
+  "source": "overnight_snapshot.json (pre-market, iex feed: partial tape)"
+ },
+ "overnight_reason": null,
  "scenarios": [
   {
    "key": "open_above_value",
