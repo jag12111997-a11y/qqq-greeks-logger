@@ -8,12 +8,12 @@
  "entries": [
   {
    "date": "2026-12-17",
-   "pnl": 468.0,
-   "trades": 6,
-   "wins": 4,
+   "pnl": 528.0,
+   "trades": 7,
+   "wins": 5,
    "losses": 2,
    "first": "6:30",
-   "last": "7:37",
+   "last": "8:24",
    "best": "6:30 C 656.0 +421",
    "score": 8.3,
    "kept": 10,
@@ -22,7 +22,7 @@
     {
      "rule": "8 trades or fewer",
      "ok": true,
-     "why": "6 trades"
+     "why": "7 trades"
     },
     {
      "rule": "No entry against the 20-min candle",
@@ -67,7 +67,7 @@
     {
      "rule": "Sat out on time (+$60 on a flipping tape)",
      "ok": false,
-     "why": "up +500 at 7:30 with the candles flipping, then 1 more trade (-32)"
+     "why": "up +500 at 7:30 with the candles flipping, then 2 more trades (+28)"
     },
     {
      "rule": "Size 2 contracts or less",
@@ -80,17 +80,18 @@
      "why": "ramble logged"
     }
    ],
-   "summary": "Thursday. 6:30\u20137:37: 6 entries, 8 contracts, +$468. Gap up $11.8 (638.94 \u2192 650.73 open), PHASE 1 up from 6:38 with no VWAP touch (one-sided by 6:46), high 660.00 at 7:12, then a slow grind 658\u2013659.8. In my words: \"I took another stab and now I'm done lol.\" \"I was having some weird glitch happen where it wouldn't let me sell.\" \"I did everything normal, which felt nice. I usually size in a little more but I didn't get more fills \u2014 if I added more there my drawdown for the day would have been like $110, and I don't want to risk profit, so that's okay. It was a trending day and I got paid, and I was in some serious drawdown mentally so I feel better. I learned a lot these last weeks with drawdown and sizing. It's really hard for me to trade balance days \u2014 those whipsaws hurt so bad \u2014 and as much as I hate taking small profits, that's the game. Calls are a grind on a trending day and puts fall hard on a trending day; reversals for calls go up fast and reversals for puts fall fast too. I understand the market mechanics with the options now. I traded some pullbacks, took some wins, then tried hedging with puts in case it fell, and it was a grind \u2014 after that first loss (a small winner in hindsight, only moving $30 after stopping me out) I'm okay with that.\"",
-   "right": "You took the trend at the open: C656 \u00d72 (1.10 at 6:30, 1.26 at 6:31) sold at 3.03 (6:51) and 3.54 (7:03) = +$421, holding through phase 1 while price stayed one-sided above VWAP. A Thursday trend morning \u2014 the day type that pays you most (trend days +$847 over 11 days before today; Thursday is the big-range weekday).",
-   "fix": "The C656 kept running to 5.09 at 7:12 after the last sale. The \u00bd\u2191 (6:48) / OUT\u2191 (6:50) markers whipsawed today \u2014 your own exits (3.03 / 3.54) beat them (~3.00). After 7:12 it ground sideways: the three later C661 tries and the P653 fade made +$17 net. Note: the first two order pulls missed 2 trades (C656 1.10 \u2192 3.03, C661 1.18 \u2192 1.48); fixed from the full order list.",
+   "summary": "Thursday. 6:30\u20138:24: 7 entries, 10 contracts, +$528. Gap up $11.8 (638.94 \u2192 650.73 open), PHASE 1 up from 6:38 with no VWAP touch (one-sided by 6:46), high 660.00 at 7:12, then a slow grind 658\u2013659.8. In my words: \"I took another stab and now I'm done lol.\" \"I was having some weird glitch happen where it wouldn't let me sell.\" \"I did everything normal, which felt nice. I usually size in a little more but I didn't get more fills \u2014 if I added more there my drawdown for the day would have been like $110, and I don't want to risk profit, so that's okay. It was a trending day and I got paid, and I was in some serious drawdown mentally so I feel better. I learned a lot these last weeks with drawdown and sizing. It's really hard for me to trade balance days \u2014 those whipsaws hurt so bad \u2014 and as much as I hate taking small profits, that's the game. Calls are a grind on a trending day and puts fall hard on a trending day; reversals for calls go up fast and reversals for puts fall fast too. I understand the market mechanics with the options now. I traded some pullbacks, took some wins, then tried hedging with puts in case it fell, and it was a grind \u2014 after that first loss (a small winner in hindsight, only moving $30 after stopping me out) I'm okay with that.\"",
+   "right": "You took the trend at the open: C656 \u00d72 (1.10 at 6:30, 1.26 at 6:31) sold at 3.03 (6:51) and 3.54 (7:03) = +$421, holding through phase 1 while price stayed one-sided above VWAP. A Thursday trend morning \u2014 the day type that pays you most (trend days +$847 over 11 days before today; Thursday is the big-range weekday). Late dip buy: C663 \u00d72 at 1.05 (8:18) \u2192 1.35 (8:24), +$60, while the market kept ripping (\"I got in on another dip real quick, I had to \u2014 the market is ripping today\").",
+   "fix": "The C656 kept running to 5.09 at 7:12 after the last sale. The \u00bd\u2191 (6:48) / OUT\u2191 (6:50) markers whipsawed today \u2014 your own exits (3.03 / 3.54) beat them (~3.00). After 7:12 it ground sideways: the three later C661 tries and the P653 fade made +$17 net. Note: the first two order pulls missed 2 trades (C656 1.10 \u2192 3.03, C661 1.18 \u2192 1.48); fixed from the full order list. Order log (Webull glitch): one C656 stop at 3.04 filled 3.03 at 6:51:58; the second contract had no live stop at 3.04 (its 10.08 limit was cancelled at 6:59:38) and was sold on a 3.55 stop at 3.54 at 7:03:21 \u2014 the glitch left that contract in, and it paid $51 more than the 3.04 stop would have.",
    "ramble": true,
    "sized": {
-    "n": 2,
-    "pnl": 389.0,
-    "wins": 1,
+    "n": 3,
+    "pnl": 449.0,
+    "wins": 2,
     "list": [
      "6:30 C656 \u00d72 +421",
-     "7:34 C661 \u00d72 -32"
+     "7:34 C661 \u00d72 -32",
+     "8:18 C663 \u00d72 +60"
     ]
    }
   },
@@ -2841,14 +2842,14 @@
    "week": "2026-12-14",
    "days": 4,
    "green": 3,
-   "pnl": 225.0,
-   "trades": 28,
-   "wins": 7,
+   "pnl": 285.0,
+   "trades": 29,
+   "wins": 8,
    "score": 5.7,
    "kept": 26,
    "of": 45,
    "best2": 532.0,
-   "rest": -307.0,
+   "rest": -247.0,
    "first20": 202.0,
    "after8": -78.0,
    "days8": 3,
@@ -2874,9 +2875,9 @@
     },
     {
      "date": "2026-12-17",
-     "pnl": 468.0,
+     "pnl": 528.0,
      "score": 8.3,
-     "trades": 6
+     "trades": 7
     }
    ],
    "rules": {
@@ -2930,9 +2931,9 @@
     ]
    },
    "sized": {
-    "n": 14,
-    "pnl": 254.0,
-    "wins": 4
+    "n": 15,
+    "pnl": 314.0,
+    "wins": 5
    },
    "single": {
     "n": 14,
