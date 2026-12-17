@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-15",
- "mornings": 109,
+ "updated": "2026-12-16",
+ "mornings": 110,
  "first": "2026-07-14",
  "normal_per20": {
   "reverse": 6.8,
@@ -18,17 +18,17 @@
  },
  "rolling": {
   "5": {
-   "reverse": 2,
-   "one-way then box": 2,
+   "reverse": 3,
+   "one-way then box": 1,
    "continue": 0,
    "no move": 1,
    "late move": 0
   },
   "10": {
-   "reverse": 2,
+   "reverse": 3,
    "one-way then box": 5,
    "continue": 0,
-   "no move": 3,
+   "no move": 2,
    "late move": 0
   },
   "20": {
@@ -40,11 +40,11 @@
   }
  },
  "streak": {
-  "type": "no move",
+  "type": "reverse",
   "length": 1
  },
  "all_counts": {
-  "reverse": 34,
+  "reverse": 35,
   "one-way then box": 28,
   "continue": 11,
   "no move": 14,
@@ -499,6 +499,11 @@
   },
   {
    "date": "2026-12-15",
+   "reverse": 10,
+   "oneway": 7
+  },
+  {
+   "date": "2026-12-16",
    "reverse": 10,
    "oneway": 7
   }
@@ -1781,6 +1786,18 @@
    "big": 6.93,
    "range": 8.6,
    "moves": []
+  },
+  {
+   "date": "2026-12-16",
+   "warmup": false,
+   "type": "reverse",
+   "scenario": "BOX \u2192 BREAK \u2192 reverses",
+   "big": 6.93,
+   "range": 8.59,
+   "moves": [
+    "7:11 TREND -7.92",
+    "8:10 TREND +7.29"
+   ]
   }
  ],
  "note": "Normal: 20 mornings usually hold about 7 reversals and 7 one-way-then-box mornings. Longest reversal streak Jan 2025-Nov 2026 before Nov 13 2026 was 5."

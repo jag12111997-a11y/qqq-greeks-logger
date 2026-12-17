@@ -12,8 +12,8 @@
   "close_source": "nightly spot (close), gex.spot of the 2026-12-16 07:03 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-17T03:07:35Z",
-  "pt": "Wed Dec 16 7:07 PM PT"
+  "utc": "2026-12-17T03:13:56Z",
+  "pt": "Wed Dec 16 7:13 PM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -55,32 +55,32 @@
   {
    "key": "value_area",
    "label": "Value area (vprofile.json)",
-   "as_of": "2026-12-16T10:12",
-   "date": null,
-   "stale": true,
-   "note": "no value area for the prior session"
+   "as_of": "2026-12-17T03:13",
+   "date": "2026-12-16",
+   "stale": false,
+   "note": ""
   },
   {
    "key": "size",
    "label": "Size gauge (size_gauge.json)",
-   "as_of": "2026-12-15",
-   "date": "2026-12-15",
-   "stale": true,
+   "as_of": "2026-12-16",
+   "date": "2026-12-16",
+   "stale": false,
    "note": ""
   },
   {
    "key": "regime_tracker",
    "label": "Morning types (regime_tracker.json)",
-   "as_of": "2026-12-15",
-   "date": "2026-12-15",
-   "stale": true,
+   "as_of": "2026-12-16",
+   "date": "2026-12-16",
+   "stale": false,
    "note": ""
   },
   {
    "key": "levels_log",
    "label": "Level touch record (levels_log.json)",
-   "as_of": "2026-12-16T10:12",
-   "date": "2026-12-16",
+   "as_of": "2026-12-17T03:13",
+   "date": "2026-12-17",
    "stale": false,
    "note": ""
   },
@@ -95,9 +95,7 @@
  ],
  "stale": [
   "OI Mon Dec 14 (3 sessions old)",
-  "VIX = Wed close",
-  "Value area old",
-  "Size gauge old"
+  "VIX = Wed close"
  ],
  "regime": {
   "zone": "fast",
@@ -130,14 +128,14 @@
    658.07
   ],
   "formula": "VIX / 100 / sqrt(252) x prior close; full day, does not shrink or follow price",
-  "track": "Graded nightly (outlook_grades.json, this close-anchored band): close inside 68% on 51 of 77 days (Jul-Nov 12), 11 of 21 (Nov 13-now), 62 of 98 all (63%); inside 95%: 68 of 77, 16 of 21, 84 of 98 (86%).",
+  "track": "Graded nightly (outlook_grades.json, this close-anchored band): close inside 68% on 51 of 77 days (Jul-Nov 12), 11 of 22 (Nov 13-now), 62 of 99 all (63%); inside 95%: 68 of 77, 17 of 22, 85 of 99 (86%).",
   "tag": "weak · too narrow lately",
   "caveat": "S&P VIX, not VXN; VIX is the prior close (no 6:00-6:29 VIX is stored)."
  },
  "morning_size": {
-  "typical": 11.55,
-  "last": 8.6,
-  "last_day": "2026-12-15",
+  "typical": 10.86,
+  "last": 8.59,
+  "last_day": "2026-12-16",
   "last_was_big": false,
   "big_after_big": [
    30,
@@ -145,17 +143,17 @@
   ],
   "big_after_small": [
    12,
-   46
+   47
   ],
-  "text": "Typical 6:30-9:00 range about $11.55 (median of the last 20 mornings). Last morning was small ($8.60): a big morning followed 12 of 46 times after a small one (vs 30 of 42 after a big one).",
+  "text": "Typical 6:30-9:00 range about $10.86 (median of the last 20 mornings). Last morning was small ($8.59): a big morning followed 12 of 47 times after a small one (vs 30 of 42 after a big one).",
   "next30": {
-   "mult_median": 3.84,
+   "mult_median": 3.86,
    "mult_low": 3.07,
-   "mult_high": 4.82,
-   "decisions": 2398
+   "mult_high": 4.84,
+   "decisions": 2420
   },
   "tag": "holds (claims_check size_big_yesterday; weak day to day)",
-  "source": "size_gauge.json (updated 2026-12-15)",
+  "source": "size_gauge.json (updated 2026-12-16)",
   "c1_forecast": null,
   "c1_note": "The C1/H1 morning-size forecast with 50/80% bands is not published to the repo yet (queue Q1)."
  },
@@ -190,7 +188,7 @@
      "price": 650.0,
      "name": "Call wall · all-expiry (big map)",
      "meaning": "Range edge, not a target. Not the 0DTE call wall the live map shows from 6:31.",
-     "test": "As a ceiling or magnet it failed: the all-expiry call wall was reached less often than its mirror (7 of 62 vs 14 of 62, optpos F1). Held 56% of 220 touches vs 60% for random lines (levels_log, since Jul).",
+     "test": "As a ceiling or magnet it failed: the all-expiry call wall was reached less often than its mirror (7 of 62 vs 14 of 62, optpos F1). Held 57% of 222 touches vs 60% for random lines (levels_log, since Jul).",
      "tag": "failed (as a target)"
     },
     {
@@ -221,17 +219,28 @@
    "room": 5.69
   },
   {
-   "kind": "prior_high",
-   "price": 641.92,
-   "short": "WED HIGH",
-   "name": "Prior session high (Wed Dec 16)",
-   "meaning": "Yesterday's regular-session high.",
-   "test": "Held 57% of 161 touches vs 60% for random lines (levels_log, since Jul).",
+   "kind": "vah",
+   "price": 641.25,
+   "short": "WED VAH",
+   "name": "Value area high (Wed Dec 16)",
+   "meaning": "Top of yesterday's value: the box edge.",
+   "test": "Held 61% of 212 touches vs 60% for random lines (levels_log, since Jul).",
    "tag": "description only",
-   "source": "prices · 2026-12-16",
-   "title": "WED HIGH 641.92",
-   "merged": false,
-   "room": 2.98
+   "source": "value · 2026-12-16",
+   "also": [
+    {
+     "kind": "prior_high",
+     "short": "WED HIGH",
+     "price": 641.92,
+     "name": "Prior session high (Wed Dec 16)",
+     "meaning": "Yesterday's regular-session high.",
+     "test": "Held 56% of 164 touches vs 60% for random lines (levels_log, since Jul).",
+     "tag": "description only"
+    }
+   ],
+   "title": "WED VAH·HIGH 641.25",
+   "merged": true,
+   "room": 2.31
   },
   {
    "kind": "pivot",
@@ -245,6 +254,30 @@
    "title": "P 636.23",
    "merged": false,
    "room": -2.71
+  },
+  {
+   "kind": "val",
+   "price": 632.5,
+   "short": "WED VAL",
+   "name": "Value area low (Wed Dec 16)",
+   "meaning": "Bottom of yesterday's value: the box edge.",
+   "test": "Held 60% of 193 touches vs 60% for random lines (levels_log, since Jul).",
+   "tag": "description only",
+   "source": "value · 2026-12-16",
+   "also": [
+    {
+     "kind": "poc",
+     "short": "WED POC",
+     "price": 633.5,
+     "name": "Point of control (Wed Dec 16)",
+     "meaning": "Yesterday's busiest price.",
+     "test": "Untested as a daily level.",
+     "tag": "untested"
+    }
+   ],
+   "title": "WED VAL·POC 632.5",
+   "merged": true,
+   "room": -6.44
   },
   {
    "kind": "put_wall",
@@ -317,7 +350,29 @@
    "reason": "outside the 95% band (619.81-658.07): not in play today"
   }
  ],
- "value_area": null,
+ "value_area": {
+  "date": "2026-12-16",
+  "vah": 641.25,
+  "val": 632.5,
+  "poc": 633.5,
+  "label": "the box",
+  "source": "vprofile.json days[2026-12-16] (1-min RTH candles, $0.25 bins, 70% value area)",
+  "auction": {
+   "value": "overlap-up",
+   "poc_shift": 1,
+   "va_width": 8.75,
+   "va_width_chg": 5,
+   "open_vs_prior_va": "above",
+   "close_vs_va": "inside",
+   "open": 635.36,
+   "close": 638.85,
+   "prior_va": [
+    630.75,
+    634.5
+   ],
+   "prior_poc": 632.5
+  }
+ },
  "pivots": {
   "source": "classic floor pivots from Wed Dec 16 regular session: H 641.92 (history/2026-12-16.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 627.83, C 638.94 (nightly spot (close), gex.spot of the 2026-12-16 07:03 PM PT entry)",
   "formula": "P=(H+L+C)/3 · R1=2P-L · S1=2P-H · R2=P+(H-L) · S2=P-(H-L) · R3=H+2(P-L) · S3=L-2(H-P)",
@@ -331,7 +386,38 @@
  },
  "overnight": null,
  "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
- "scenarios": [],
+ "scenarios": [
+  {
+   "key": "open_above_value",
+   "if": "Opens above Wed Dec 16 value (above VAH 641.25)",
+   "then": "price traded back inside value later that day on 24 of 41 such days",
+   "count": [
+    24,
+    41
+   ],
+   "tag": "in-sample, description",
+   "test": {
+    "if": "first 1-min bar opens above 641.25",
+    "then": "any 1-min close back inside 632.50-641.25"
+   },
+   "source": "vprofile.json auction_stats.open.above (Wed Jul 15-Wed Dec 16, any 1-min close back inside the prior value area)"
+  },
+  {
+   "key": "open_below_value",
+   "if": "Opens below Wed Dec 16 value (below VAL 632.50)",
+   "then": "price traded back inside value later that day on 15 of 36 such days",
+   "count": [
+    15,
+    36
+   ],
+   "tag": "in-sample, description",
+   "test": {
+    "if": "first 1-min bar opens below 632.50",
+    "then": "any 1-min close back inside 632.50-641.25"
+   },
+   "source": "vprofile.json auction_stats.open.below (Wed Jul 15-Wed Dec 16)"
+  }
+ ],
  "context": [
   {
    "name": "Net GEX (all-expiry)",
@@ -440,24 +526,24 @@
   },
   {
    "name": "Next-30-min pace",
-   "value": "x3.84 the average 1-min bar range (80%: x3.07-x4.82)",
+   "value": "x3.86 the average 1-min bar range (80%: x3.07-x4.84)",
    "describes": "How big the next 30 minutes tends to be, from the pace so far.",
    "tag": "holds",
    "test": "claims_check size_next30_pace"
   },
   {
    "name": "Site levels vs random lines",
-   "value": "held 58% of 1456 touches vs 60%",
+   "value": "held 58% of 1471 touches vs 60%",
    "describes": "Walls and lines are places to look, not floors or ceilings.",
    "tag": "failed (no better than random)",
    "test": "levels_log.json"
   },
   {
    "name": "Touch odds (model vs real)",
-   "value": "model 25-40% -> 18% real · model 40-60% -> 49% real · model 60-80% -> 49% real · model 80-100% -> 49% real",
+   "value": "model 25-40% -> 18% real · model 40-60% -> 48% real · model 60-80% -> 48% real · model 80-100% -> 48% real",
    "describes": "The model % runs high in the middle. These are the % the site shows (raw buckets that run backwards are pooled); measured on all-expiry walls the night before, so intraday / 0DTE odds stay model-only.",
    "tag": "failed (overstated, calibrated)",
-   "test": "touch_calib.json, 94 days 2026-07-28 to 2026-12-15, rebuilt nightly"
+   "test": "touch_calib.json, 95 days 2026-07-28 to 2026-12-16, rebuilt nightly"
   },
   {
    "name": "0DTE dealer map",
