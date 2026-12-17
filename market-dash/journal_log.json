@@ -15,9 +15,9 @@
    "first": "6:30",
    "last": "7:37",
    "best": "6:30 C 656.0 +421",
-   "score": 8.2,
-   "kept": 9,
-   "of": 11,
+   "score": 8.3,
+   "kept": 10,
+   "of": 12,
    "checks": [
     {
      "rule": "8 trades or fewer",
@@ -76,14 +76,14 @@
     },
     {
      "rule": "Logged the day",
-     "ok": null,
-     "why": "logging started Nov 17"
+     "ok": true,
+     "why": "ramble logged"
     }
    ],
-   "summary": null,
-   "right": null,
-   "fix": null,
-   "ramble": false,
+   "summary": "Thursday. 6:30\u20137:37: 6 entries, 8 contracts, +$468. Gap up $11.8 (638.94 \u2192 650.73 open), PHASE 1 up from 6:38 with no VWAP touch (one-sided by 6:46), high 660.00 at 7:12, then a slow grind 658\u2013659.8. In my words: \"I took another stab and now I'm done lol.\" \"I was having some weird glitch happen where it wouldn't let me sell.\"",
+   "right": "You took the trend at the open: C656 \u00d72 (1.10 at 6:30, 1.26 at 6:31) sold at 3.03 (6:51) and 3.54 (7:03) = +$421, holding through phase 1 while price stayed one-sided above VWAP. A Thursday trend morning \u2014 the day type that pays you most (trend days +$847 over 11 days before today; Thursday is the big-range weekday).",
+   "fix": "The C656 kept running to 5.09 at 7:12 after the last sale. The \u00bd\u2191 (6:48) / OUT\u2191 (6:50) markers whipsawed today \u2014 your own exits (3.03 / 3.54) beat them (~3.00). After 7:12 it ground sideways: the three later C661 tries and the P653 fade made +$17 net. Note: the first two order pulls missed 2 trades (C656 1.10 \u2192 3.03, C661 1.18 \u2192 1.48); fixed from the full order list.",
+   "ramble": true,
    "sized": {
     "n": 2,
     "pnl": 389.0,
@@ -103,9 +103,9 @@
    "first": "6:30",
    "last": "7:50",
    "best": "6:39 P 628.0 +111",
-   "score": 5.0,
-   "kept": 5,
-   "of": 10,
+   "score": 5.5,
+   "kept": 6,
+   "of": 11,
    "checks": [
     {
      "rule": "8 trades or fewer",
@@ -164,14 +164,14 @@
     },
     {
      "rule": "Logged the day",
-     "ok": null,
-     "why": "logging started Nov 17"
+     "ok": true,
+     "why": "ramble logged"
     }
    ],
-   "summary": null,
-   "right": null,
-   "fix": null,
-   "ramble": false,
+   "summary": "Wednesday. 6:30\u20137:50: 7 entries, 14 contracts, +$54. Opening box 634.4\u2013636.3 (6:30\u20136:40), phase 1 down from 6:52 (story) to the 630.62 low at 6:55, PHASE 1 COMPLETE (back at VWAP) 7:04, bounce to 636.42 at 7:10, then grind 631.00\u2013634.06. In my words: \"Holy chop fest.\" \"Look at how high that put popped \u2014 I held again when I could have sold them for higher, and I keep doing that, it's really frustrating.\" \"I had a feeling QQQ would dump and I kept holding. I should have sold when it passed that first push, but I was looking for 6.00 instead and got paid for 1.00.\" \"Honestly just greed, because I always sell before it dumps and then I get FOMO \u2014 selling at 1.60 when that was fair value before it launched.\"",
+   "right": "The P628 \u00d74 at 0.78 (6:40) was in before the dump showed on the chart, and you sold near the VWAP touch (+$111). The C639 \u00d72 at 0.54 (7:05) was bought right at PHASE 1 COMPLETE and rode the bounce to 636.42 (+$58). Those two trades made +$169.",
+   "fix": "What the chart said (2-min, VWAP \u00b1\u03c3, ROC 9/5): the four entries before 6:40 were inside the 634.4\u2013636.3 box with no ride yet (\u2212$115). On the put: 6:48 close 2.9\u03c3 below VWAP (stretch), 6:52 long lower wick at 630.66 with P628 at its 1.88 high, the odds pane read Back to VWAP 85%, and ROC crossed back over its average at 6:58 (~1.50). Better version of your idea: same early entry, half out at the 2\u03c3 stretch (~1.70) and the rest at the ROC turn (~1.50) \u2248 +$328 instead of +$111. A 6.00 target needed QQQ \u2248622 ($13 from the open); phase 1 ran $4.79. Your trade history (162 trades up \u22650.20): held & gave back 77, sold & it kept running 89 \u2014 both happen, so the split fits. \u00bd / OUT markers now on the chart (6:48 / 7:00 today).",
+   "ramble": true,
    "sized": {
     "n": 4,
     "pnl": 89.0,
@@ -2844,9 +2844,9 @@
    "pnl": 225.0,
    "trades": 28,
    "wins": 7,
-   "score": 5.6,
-   "kept": 24,
-   "of": 43,
+   "score": 5.7,
+   "kept": 26,
+   "of": 45,
    "best2": 532.0,
    "rest": -307.0,
    "first20": 202.0,
@@ -2869,13 +2869,13 @@
     {
      "date": "2026-12-16",
      "pnl": 54.0,
-     "score": 5.0,
+     "score": 5.5,
      "trades": 7
     },
     {
      "date": "2026-12-17",
      "pnl": 468.0,
-     "score": 8.2,
+     "score": 8.3,
      "trades": 6
     }
    ],
@@ -2921,8 +2921,8 @@
      4
     ],
     "Logged the day": [
-     2,
-     2
+     4,
+     4
     ],
     "Sat out on time (+$60 on a flipping tape)": [
      0,
