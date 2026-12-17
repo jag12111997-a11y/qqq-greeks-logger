@@ -4563,5 +4563,95 @@
     "lim": 8.7
    }
   ]
+ },
+ "2026-12-17": {
+  "fills": [
+   {
+    "side": "C",
+    "strike": 656.0,
+    "ct": 1,
+    "t0": 23464,
+    "t1": 25401,
+    "buy": 1.26,
+    "sell": 3.54,
+    "stop": null,
+    "pnl": 228.0,
+    "expired": false
+   },
+   {
+    "side": "C",
+    "strike": 661.0,
+    "ct": 1,
+    "t0": 25786,
+    "t1": 25960,
+    "buy": 1.5,
+    "sell": 1.8,
+    "stop": null,
+    "pnl": 30.0,
+    "expired": false
+   },
+   {
+    "side": "P",
+    "strike": 653.0,
+    "ct": 1,
+    "t0": 26002,
+    "t1": 26533,
+    "buy": 0.72,
+    "sell": 0.71,
+    "stop": null,
+    "pnl": -1.0,
+    "expired": false
+   },
+   {
+    "side": "C",
+    "strike": 661.0,
+    "ct": 1,
+    "t0": 26678,
+    "t1": 26853,
+    "buy": 1.18,
+    "sell": 1.38,
+    "stop": null,
+    "pnl": 20.0,
+    "expired": false
+   }
+  ],
+  "cancels": [
+   {
+    "side": "P",
+    "strike": 653.0,
+    "t": 26002,
+    "lim": 2.48
+   },
+   {
+    "side": "C",
+    "strike": 656.0,
+    "t": 25178,
+    "lim": 10.08
+   },
+   {
+    "side": "C",
+    "strike": 661.0,
+    "t": 25785,
+    "lim": 3.26
+   },
+   {
+    "side": "C",
+    "strike": 656.0,
+    "t": 23464,
+    "lim": 3.04
+   },
+   {
+    "side": "C",
+    "strike": 656.0,
+    "t": 23464,
+    "lim": 2.82
+   },
+   {
+    "side": "C",
+    "strike": 661.0,
+    "t": 26678,
+    "lim": 2.93
+   }
+  ]
  }
 }
