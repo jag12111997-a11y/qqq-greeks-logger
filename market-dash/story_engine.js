@@ -240,7 +240,30 @@
     return oddsLabels(p.g, row.side).map(function (x) { return { q: x.q, g: p.g, label: x.label, short: x.short, pct: Math.round(100 * p[x.q]) }; });
   }
 
-  var API = { prepare: prepare, runDay: runDay, ptClock: ptClock, outcome: outcome, etParts: etParts, mom: mom,
+  // ---- Exit marks (Dec 16, user: "is there a way to mark that on the chart?" -> both directions, the version that passed EXIT_TEST.md) ----
+  // 6:30-9:00 PT, completed 2-min closes, each direction on its own (d = -1 down / +1 up):
+  // "½" = close >= 2σ past RTH VWAP in direction d (z <= -2 down, z >= +2 up) -> sell half.
+  // "OUT" = first LATER close with ROC(9) on the wrong side of its 5-bar MA (down: ROC > MA, up: ROC < MA) -> sell the rest.
+  // One ½ per stretch: direction d arms again only after its OUT (at the next 2σ close after the OUT bar).
+  // s = one session's 2-min bars (prepare), n = bars to use (replay cut / completed bars). Causal: bar i uses bars <= i only.
+  // Returns { marks: [{kind:"half"|"out", dir, bar, clock, t, h, l, c}] } in bar order.
+  function exitMarks(s, n) {
+    var res = { marks: [] };
+    if (!s || !s.length) return res;
+    var lim = Math.min(s.length, WIN, n == null ? Infinity : n), open = { "-1": -1, "1": -1 };
+    for (var i = 0; i < lim; i++) {
+      var x = s[i];
+      [-1, 1].forEach(function (d) {
+        var mk = { dir: d, bar: i, clock: ptClock(i + 1), t: x.t, h: x.h, l: x.l, c: x.c };
+        if (open[d] < 0) {
+          if (d * (x.c - x.vw) >= 2 * x.sde) { open[d] = i; mk.kind = "half"; res.marks.push(mk); }
+        } else if (i > open[d] && d * (x.roc - x.rocma) < 0) { open[d] = -1; mk.kind = "out"; res.marks.push(mk); }
+      });
+    }
+    return res;
+  }
+
+  var API = { prepare: prepare, runDay: runDay, ptClock: ptClock, outcome: outcome, etParts: etParts, mom: mom, exitMarks: exitMarks,
     ODDS_Q: ODDS_Q, ODDS_CFG: ODDS_CFG, oddsKeys: oddsKeys, oddsGroup: oddsGroup, oddsLabels: oddsLabels, oddsSamples: oddsSamples, oddsTable: oddsTable, oddsP: oddsP, odds: odds };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.StoryEngine = API;
 })(typeof window !== "undefined" ? window : this);

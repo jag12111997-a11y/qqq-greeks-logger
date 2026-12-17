@@ -952,7 +952,7 @@
 <script src="bigfish_layer.js?v=20261110d"></script>
 <script src="v92_card.js?v=20261118a"></script>
 <script src="straddle_gauge.js?v=20261129a"></script>
-<script src="story_engine.js?v=20261216a"></script>
+<script src="story_engine.js?v=20261216c"></script>
 
 <script>
 (function () {
@@ -5785,6 +5785,52 @@
         });
       }
     } catch (botErr) {}
+    // Dec 16 (user): exit marks, both directions (the version that passed EXIT_TEST.md on 70 trades), 6:30-9:00 PT.
+    // "½↓"/"OUT↓" (red) = 2-min close 2σ under VWAP / ROC back over its MA; "½↑"/"OUT↑" (green) = the mirror. One ½ per stretch.
+    // StoryEngine.exitMarks on completed 2-min bars of the shown day; replay = same cut as the story box (no future marks).
+    // Drawn last (xMarks, appended at the end of the SVG) so level labels never cover them; never under the story box.
+    var xMarks = "";
+    try {
+      var XSE = window.StoryEngine;
+      if (XSE && XSE.exitMarks && minute.length) {
+        var xNow = Date.now() / 1000, xFirst = minute[0].time;
+        var xDone = minute.filter(function (c) { return c.time - (Math.floor(c.time / 60) % 2) * 60 + 120 <= xNow; });
+        var xSeed = (LIVE_CANDLE_HISTORY && Array.isArray(LIVE_CANDLE_HISTORY.minute) ? LIVE_CANDLE_HISTORY.minute : [])
+          .filter(function (c) { return +c.time < xFirst && qqqSessionDay(+c.time); }).slice(-60);
+        var xP = XSE.prepare(xSeed.concat(xDone)), xS = xDone.length ? xP.bars[xP.dates[xP.dates.length - 1]] : null;
+        var XM = xS ? XSE.exitMarks(xS, storyCut()) : null;
+        var xFs = Math.max(11, 10 * 1200 / Math.max(300, (document.getElementById("gx-chart-box") || {}).clientWidth || 1200));
+        var xBox = PY0 + 90, xBoxR = PX0 + 420, xPlaced = [];
+        try {   // the story box (HTML over the chart) in SVG units, from the last render
+          var xSt = document.querySelector("#gx-chart-box .qqq-story"), xSv = document.querySelector('#gx-chart-box svg[viewBox^="0 0 1200 "]');
+          if (xSt && xSv) {
+            var rS = xSt.getBoundingClientRect(), rV = xSv.getBoundingClientRect();
+            if (rV.width > 0 && rV.height > 0 && rS.height > 0) { xBox = (rS.bottom - rV.top) * VBH / rV.height + 4; xBoxR = (rS.right - rV.left) * 1200 / rV.width + 8; }
+          }
+        } catch (eBx) {}
+        if (XM) XM.marks.forEach(function (b) {
+          var dn = b.dir < 0, half = b.kind === "half", x = X(b.t - T0 + 90);
+          if (x < PX0 || x > PX1) return;
+          var col = dn ? (half ? "#ff8a80" : "#ff453a") : (half ? "#69f0ae" : "#00e676");
+          var lab = (half ? "½" : "OUT") + (dn ? "↓" : "↑");
+          var tip = (half ? "½ = sell half · 2-min close 2σ " + (dn ? "below" : "above") + " VWAP · " : "OUT = sell the rest · ROC back " + (dn ? "over" : "under") + " its average · ") + b.clock;
+          // ↓ marks under the candle's low, ↑ marks over its high; flip under the low if that would sit under the story box
+          var below = dn || (Y(b.h) - xFs * 1.6 < xBox && x < xBoxR), y = below ? Y(b.l) + xFs * 1.15 : Y(b.h) - xFs * 0.45;
+          var xStack = function (dir) {   // stack when another mark is already there
+            for (var k = 0; k < 6; k++) {
+              if (!xPlaced.some(function (q) { return Math.abs(x - q.x) < xFs * 2.4 && Math.abs(y - q.y) < xFs; })) return;
+              y += dir * xFs * 1.05;
+            }
+          };
+          xStack(below ? 1 : -1);
+          if (x < xBoxR && y - xFs < xBox) { y = Math.max(Y(b.l) + xFs * 1.15, xBox + xFs); xStack(1); }   // never under the story box
+          xPlaced.push({ x: x, y: y });
+          xMarks += '<g><title>' + esc(tip) + '</title><text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" fill="' + col +
+            '" stroke="#0b0b12" stroke-width="' + (xFs / 4).toFixed(1) + '" paint-order="stroke" text-anchor="middle" style="font-family:' + GX_FONT +
+            ';font-size:' + xFs.toFixed(1) + 'px;font-weight:800">' + lab + '</text></g>';
+        });
+      }
+    } catch (exitErr) {}
     // level history: thin solid lines (raw = dots)
     if (QQQ_LAYERS.core) {
       var hz, hp, hn;
@@ -5960,7 +6006,7 @@
     window._gxY = { KB: KB, KT: KT, vbH: VBH };
 
     var chart = '<svg viewBox="0 0 1200 ' + VBH + '" width="100%" style="display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair" role="img" ' +
-      'aria-label="QQQ price with zero gamma, walls, expected move and the strike GEX profile on the same price axis">' + svg + '</svg>';
+      'aria-label="QQQ price with zero gamma, walls, expected move and the strike GEX profile on the same price axis">' + svg + (xMarks || "") + '</svg>';
 
     // ---- sidebar ----
     var above = zgNow != null && spot >= zgNow, rc = zgNow == null ? "#e8eaed" : above ? "#00e676" : "#ff5252";
