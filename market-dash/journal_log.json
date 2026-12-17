@@ -8,12 +8,12 @@
  "entries": [
   {
    "date": "2026-12-17",
-   "pnl": 277.0,
-   "trades": 4,
+   "pnl": 245.0,
+   "trades": 5,
    "wins": 3,
-   "losses": 1,
+   "losses": 2,
    "first": "6:31",
-   "last": "7:27",
+   "last": "7:37",
    "best": "6:31 C 656.0 +228",
    "score": 8.2,
    "kept": 9,
@@ -22,12 +22,12 @@
     {
      "rule": "8 trades or fewer",
      "ok": true,
-     "why": "4 trades"
+     "why": "5 trades"
     },
     {
      "rule": "No entry against the 20-min candle",
      "ok": false,
-     "why": "2 against: 7:13 put, 7:24 call"
+     "why": "3 against: 7:13 put, 7:24 call, 7:34 call"
     },
     {
      "rule": "Max 2 entries per 20-min candle",
@@ -41,8 +41,8 @@
     },
     {
      "rule": "Stops $0.15\u20130.20",
-     "ok": false,
-     "why": "median loser \u2212$0.01 a contract"
+     "ok": true,
+     "why": "median loser \u2212$0.16 a contract"
     },
     {
      "rule": "Done after 3 losses in a row or \u2212$75",
@@ -66,8 +66,8 @@
     },
     {
      "rule": "Sat out on time (+$60 on a flipping tape)",
-     "ok": true,
-     "why": "up +277 at 7:30 with the candles flipping \u2014 stopped"
+     "ok": false,
+     "why": "up +277 at 7:30 with the candles flipping, then 1 more trade (-32)"
     },
     {
      "rule": "Size 2 contracts or less",
@@ -85,10 +85,12 @@
    "fix": null,
    "ramble": false,
    "sized": {
-    "n": 0,
-    "pnl": 0,
+    "n": 1,
+    "pnl": -32.0,
     "wins": 0,
-    "list": []
+    "list": [
+     "7:34 C661 \u00d72 -32"
+    ]
    }
   },
   {
@@ -2838,14 +2840,14 @@
    "week": "2026-12-14",
    "days": 4,
    "green": 3,
-   "pnl": 34.0,
-   "trades": 26,
+   "pnl": 2.0,
+   "trades": 27,
    "wins": 6,
    "score": 5.6,
    "kept": 24,
    "of": 43,
    "best2": 339.0,
-   "rest": -305.0,
+   "rest": -337.0,
    "first20": 9.0,
    "after8": -78.0,
    "days8": 3,
@@ -2871,9 +2873,9 @@
     },
     {
      "date": "2026-12-17",
-     "pnl": 277.0,
+     "pnl": 245.0,
      "score": 8.2,
-     "trades": 4
+     "trades": 5
     }
    ],
    "rules": {
@@ -2894,7 +2896,7 @@
      4
     ],
     "Stops $0.15\u20130.20": [
-     2,
+     3,
      4
     ],
     "Done after 3 losses in a row or \u2212$75": [
@@ -2922,13 +2924,13 @@
      2
     ],
     "Sat out on time (+$60 on a flipping tape)": [
-     1,
+     0,
      1
     ]
    },
    "sized": {
-    "n": 12,
-    "pnl": -135.0,
+    "n": 13,
+    "pnl": -167.0,
     "wins": 3
    },
    "single": {
