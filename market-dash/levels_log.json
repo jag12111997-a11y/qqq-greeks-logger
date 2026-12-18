@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T03:13:48.144Z",
+ "updated": "2026-12-18T02:12:03.043Z",
  "rules": "touch = within $0.25 after being R away (R = 10% of the 10-day avg range) · held / broke = closes R back / through within 60 min · move = best move away on the side it came from within 30 min · random = 15 lines a day drawn between the last 5 days' low and high",
  "site_all": {
   "yesterday high": {
@@ -27,12 +27,12 @@
    "avg_move": 1.97
   },
   "call wall": {
-   "touches": 222,
-   "held": 126,
+   "touches": 223,
+   "held": 127,
    "broke": 74,
    "chop": 22,
    "held_pct": 57,
-   "avg_move": 2.11
+   "avg_move": 2.14
   },
   "put wall": {
    "touches": 209,
@@ -67,18 +67,18 @@
    "avg_move": 2.35
   },
   "ALL site levels": {
-   "touches": 1471,
-   "held": 846,
+   "touches": 1472,
+   "held": 847,
    "broke": 543,
    "chop": 82,
    "held_pct": 58,
-   "avg_move": 2.07
+   "avg_move": 2.08
   }
  },
  "random_all": {
-  "touches": 1894,
+  "touches": 1895,
   "held": 1138,
-  "broke": 633,
+  "broke": 634,
   "chop": 123,
   "held_pct": 60,
   "avg_move": 2.05
@@ -10708,7 +10708,8 @@
    "days": [
     "2026-12-14",
     "2026-12-15",
-    "2026-12-16"
+    "2026-12-16",
+    "2026-12-17"
    ],
    "levels": [
     {
@@ -10722,15 +10723,23 @@
        "res": "held",
        "move": 3.83,
        "at": "6:52"
+      },
+      {
+       "day": "2026-12-17",
+       "t": "6:30",
+       "from": "above",
+       "res": "held",
+       "move": 7.71,
+       "at": "6:31"
       }
      ],
-     "closest": 0.09
+     "closest": 0
     },
     {
      "px": 670.75,
      "type": "value area high",
      "touches": [],
-     "closest": 20.59
+     "closest": 3.07
     },
     {
      "px": 610.25,
@@ -10742,25 +10751,60 @@
      "px": 673.75,
      "type": "volume node",
      "touches": [],
-     "closest": 23.59
+     "closest": 6.07
     },
     {
      "px": 667.75,
      "type": "volume node",
-     "touches": [],
-     "closest": 17.59
+     "touches": [
+      {
+       "day": "2026-12-17",
+       "t": "12:59",
+       "from": "below",
+       "res": "chop",
+       "move": 2.22,
+       "at": null
+      }
+     ],
+     "closest": 0.07
     },
     {
      "px": 659,
      "type": "volume node",
-     "touches": [],
-     "closest": 8.84
+     "touches": [
+      {
+       "day": "2026-12-17",
+       "t": "7:06",
+       "from": "below",
+       "res": "held",
+       "move": 0.96,
+       "at": "7:38"
+      },
+      {
+       "day": "2026-12-17",
+       "t": "7:44",
+       "from": "below",
+       "res": "broke",
+       "move": 0.63,
+       "at": "8:12"
+      }
+     ],
+     "closest": 0
     },
     {
      "px": 655,
      "type": "volume node",
-     "touches": [],
-     "closest": 4.84
+     "touches": [
+      {
+       "day": "2026-12-17",
+       "t": "6:42",
+       "from": "below",
+       "res": "broke",
+       "move": 1.17,
+       "at": "6:47"
+      }
+     ],
+     "closest": 0
     },
     {
      "px": 646.25,
@@ -10991,31 +11035,74 @@
      "px": 682.25,
      "type": "thin gap",
      "touches": [],
-     "closest": 32.09
+     "closest": 14.57
     },
     {
      "px": 677.5,
      "type": "thin gap",
      "touches": [],
-     "closest": 27.34
+     "closest": 9.82
     },
     {
      "px": 663,
      "type": "thin gap",
-     "touches": [],
-     "closest": 12.84
+     "touches": [
+      {
+       "day": "2026-12-17",
+       "t": "8:30",
+       "from": "below",
+       "res": "chop",
+       "move": 0.95,
+       "at": null
+      },
+      {
+       "day": "2026-12-17",
+       "t": "11:31",
+       "from": "above",
+       "res": "held",
+       "move": 3.27,
+       "at": "11:40"
+      }
+     ],
+     "closest": 0
     },
     {
      "px": 657.5,
      "type": "thin gap",
-     "touches": [],
-     "closest": 7.34
+     "touches": [
+      {
+       "day": "2026-12-17",
+       "t": "6:51",
+       "from": "below",
+       "res": "broke",
+       "move": 1.34,
+       "at": "7:06"
+      },
+      {
+       "day": "2026-12-17",
+       "t": "7:37",
+       "from": "above",
+       "res": "held",
+       "move": 2.47,
+       "at": "7:44"
+      }
+     ],
+     "closest": 0
     },
     {
      "px": 653,
      "type": "thin gap",
-     "touches": [],
-     "closest": 2.84
+     "touches": [
+      {
+       "day": "2026-12-17",
+       "t": "6:33",
+       "from": "below",
+       "res": "broke",
+       "move": 0.93,
+       "at": "6:42"
+      }
+     ],
+     "closest": 0
     },
     {
      "px": 648,
@@ -11188,18 +11275,18 @@
     }
    ],
    "all": {
-    "touches": 42,
-    "held": 24,
-    "broke": 17,
-    "chop": 1,
-    "held_pct": 57,
-    "avg_move": 2.24
+    "touches": 52,
+    "held": 28,
+    "broke": 21,
+    "chop": 3,
+    "held_pct": 54,
+    "avg_move": 2.23
    }
   },
   {
    "week": "2026-12-21",
-   "from": "2026-11-18",
-   "to": "2026-12-16",
+   "from": "2026-11-19",
+   "to": "2026-12-17",
    "days": [],
    "levels": [
     {
@@ -11221,7 +11308,7 @@
      "closest": null
     },
     {
-     "px": 667.75,
+     "px": 667.5,
      "type": "volume node",
      "touches": [],
      "closest": null
@@ -11233,7 +11320,7 @@
      "closest": null
     },
     {
-     "px": 655.5,
+     "px": 656,
      "type": "volume node",
      "touches": [],
      "closest": null
@@ -11275,7 +11362,7 @@
      "closest": null
     },
     {
-     "px": 663,
+     "px": 662.25,
      "type": "thin gap",
      "touches": [],
      "closest": null
@@ -11335,12 +11422,12 @@
  ],
  "bot_all": {
   "POC": {
-   "touches": 69,
-   "held": 40,
+   "touches": 70,
+   "held": 41,
    "broke": 24,
    "chop": 5,
-   "held_pct": 58,
-   "avg_move": 1.5
+   "held_pct": 59,
+   "avg_move": 1.58
   },
   "value area high": {
    "touches": 22,
@@ -11359,34 +11446,34 @@
    "avg_move": 2.67
   },
   "volume node": {
-   "touches": 313,
-   "held": 195,
-   "broke": 102,
-   "chop": 16,
+   "touches": 317,
+   "held": 196,
+   "broke": 104,
+   "chop": 17,
    "held_pct": 62,
-   "avg_move": 2.43
+   "avg_move": 2.42
   },
   "thin gap": {
-   "touches": 464,
-   "held": 254,
-   "broke": 185,
-   "chop": 25,
+   "touches": 469,
+   "held": 256,
+   "broke": 187,
+   "chop": 26,
    "held_pct": 55,
    "avg_move": 2.15
   },
   "ALL bot levels": {
-   "touches": 902,
-   "held": 522,
-   "broke": 331,
-   "chop": 49,
+   "touches": 912,
+   "held": 526,
+   "broke": 335,
+   "chop": 51,
    "held_pct": 58,
    "avg_move": 2.21
   }
  },
  "bot_random": {
-  "touches": 1598,
-  "held": 931,
-  "broke": 578,
+  "touches": 1602,
+  "held": 932,
+  "broke": 581,
   "chop": 89,
   "held_pct": 58,
   "avg_move": 2.05

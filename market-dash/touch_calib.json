@@ -1,7 +1,7 @@
 {
  "version": 1,
- "updated": "2026-12-17T03:13:55Z",
- "days": 95,
+ "updated": "2026-12-18T02:12:10Z",
+ "days": 96,
  "min_n": 10,
  "split": "2026-11-13",
  "formula": "model = 2 * N(-|ln(K / spot)| / sigma), sigma = VIX / 100 / sqrt(252) (full day)",
@@ -15,22 +15,22 @@
  "tables": {
   "close": {
    "all": {
-    "days": 95,
+    "days": 96,
     "from": "2026-07-28",
-    "to": "2026-12-16",
-    "levels": 320,
+    "to": "2026-12-17",
+    "levels": 323,
     "buckets": [
      {
       "from": 0,
       "to": 10,
-      "n": 166,
-      "days": 85,
+      "n": 167,
+      "days": 86,
       "model_avg": 1.4,
       "touched": 5,
       "actual": 3.0,
       "too_few": false,
       "used": 3.0,
-      "used_n": 166,
+      "used_n": 167,
       "pooled": false
      },
      {
@@ -42,21 +42,21 @@
       "touched": 9,
       "actual": 20.0,
       "too_few": false,
-      "used": 17.8,
-      "used_n": 73,
+      "used": 18.7,
+      "used_n": 75,
       "pooled": true
      },
      {
       "from": 25,
       "to": 40,
-      "n": 28,
-      "days": 22,
-      "model_avg": 32.0,
-      "touched": 4,
-      "actual": 14.3,
+      "n": 30,
+      "days": 23,
+      "model_avg": 31.9,
+      "touched": 5,
+      "actual": 16.7,
       "too_few": false,
-      "used": 17.8,
-      "used_n": 73,
+      "used": 18.7,
+      "used_n": 75,
       "pooled": true
      },
      {
@@ -187,22 +187,22 @@
     ]
    },
    "recent": {
-    "days": 22,
+    "days": 23,
     "from": "2026-11-13",
-    "to": "2026-12-16",
-    "levels": 72,
+    "to": "2026-12-17",
+    "levels": 75,
     "buckets": [
      {
       "from": 0,
       "to": 10,
-      "n": 48,
-      "days": 21,
+      "n": 49,
+      "days": 22,
       "model_avg": 0.8,
       "touched": 2,
-      "actual": 4.2,
+      "actual": 4.1,
       "too_few": false,
-      "used": 4.2,
-      "used_n": 48,
+      "used": 4.1,
+      "used_n": 49,
       "pooled": false
      },
      {
@@ -221,15 +221,15 @@
      {
       "from": 25,
       "to": 40,
-      "n": 6,
-      "days": 6,
+      "n": 8,
+      "days": 7,
       "model_avg": 29.7,
-      "touched": 2,
-      "actual": 33.3,
+      "touched": 3,
+      "actual": 37.5,
       "too_few": true,
-      "used": 33.3,
-      "used_n": 6,
-      "pooled": false
+      "used": 36.4,
+      "used_n": 11,
+      "pooled": true
      },
      {
       "from": 40,
@@ -240,9 +240,9 @@
       "touched": 1,
       "actual": 33.3,
       "too_few": true,
-      "used": 33.3,
-      "used_n": 3,
-      "pooled": false
+      "used": 36.4,
+      "used_n": 11,
+      "pooled": true
      },
      {
       "from": 60,
@@ -274,19 +274,19 @@
    },
    "by_kind": {
     "call_wall": {
-     "n": 95,
-     "model_avg": 31.1,
-     "actual": 20.0
+     "n": 96,
+     "model_avg": 31.2,
+     "actual": 20.8
     },
     "put_wall": {
-     "n": 95,
+     "n": 96,
      "model_avg": 26.9,
-     "actual": 21.1
+     "actual": 20.8
     },
     "oi_magnet": {
-     "n": 95,
-     "model_avg": 11.0,
-     "actual": 9.5
+     "n": 96,
+     "model_avg": 10.9,
+     "actual": 9.4
     },
     "flip": {
      "n": 35,
@@ -297,22 +297,22 @@
   },
   "open": {
    "all": {
-    "days": 95,
+    "days": 96,
     "from": "2026-07-28",
-    "to": "2026-12-16",
-    "levels": 320,
+    "to": "2026-12-17",
+    "levels": 323,
     "buckets": [
      {
       "from": 0,
       "to": 10,
-      "n": 167,
-      "days": 85,
+      "n": 169,
+      "days": 86,
       "model_avg": 1.5,
       "touched": 1,
       "actual": 0.6,
       "too_few": false,
       "used": 0.6,
-      "used_n": 167,
+      "used_n": 169,
       "pooled": false
      },
      {
@@ -370,14 +370,14 @@
      {
       "from": 80,
       "to": 100,
-      "n": 21,
-      "days": 20,
-      "model_avg": 91.6,
+      "n": 22,
+      "days": 21,
+      "model_avg": 91.8,
       "touched": 19,
-      "actual": 90.5,
+      "actual": 86.4,
       "too_few": false,
-      "used": 90.5,
-      "used_n": 21,
+      "used": 86.4,
+      "used_n": 22,
       "pooled": false
      }
     ]
@@ -469,22 +469,22 @@
     ]
    },
    "recent": {
-    "days": 22,
+    "days": 23,
     "from": "2026-11-13",
-    "to": "2026-12-16",
-    "levels": 72,
+    "to": "2026-12-17",
+    "levels": 75,
     "buckets": [
      {
       "from": 0,
       "to": 10,
-      "n": 48,
-      "days": 21,
+      "n": 50,
+      "days": 22,
       "model_avg": 1.1,
       "touched": 1,
-      "actual": 2.1,
+      "actual": 2.0,
       "too_few": false,
-      "used": 2.1,
-      "used_n": 48,
+      "used": 2.0,
+      "used_n": 50,
       "pooled": false
      },
      {
@@ -539,33 +539,33 @@
      {
       "from": 80,
       "to": 100,
-      "n": 3,
-      "days": 3,
-      "model_avg": 92.7,
+      "n": 4,
+      "days": 4,
+      "model_avg": 93.2,
       "touched": 3,
-      "actual": 100.0,
+      "actual": 75.0,
       "too_few": true,
-      "used": 100.0,
-      "used_n": 3,
+      "used": 75.0,
+      "used_n": 4,
       "pooled": false
      }
     ]
    },
    "by_kind": {
     "call_wall": {
-     "n": 95,
-     "model_avg": 30.2,
-     "actual": 15.8
+     "n": 96,
+     "model_avg": 30.9,
+     "actual": 15.6
     },
     "put_wall": {
-     "n": 95,
-     "model_avg": 24.9,
-     "actual": 16.8
+     "n": 96,
+     "model_avg": 24.6,
+     "actual": 16.7
     },
     "oi_magnet": {
-     "n": 95,
-     "model_avg": 10.7,
-     "actual": 8.4
+     "n": 96,
+     "model_avg": 10.6,
+     "actual": 8.3
     },
     "flip": {
      "n": 35,
