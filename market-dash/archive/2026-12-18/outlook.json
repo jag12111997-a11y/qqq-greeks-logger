@@ -9,11 +9,11 @@
   "low": 650.19,
   "close": 667.39,
   "hl_source": "history/2026-12-17.json · 390 SIP 1-min candles, 6:30-1:00 PT",
-  "close_source": "nightly spot (close), gex.spot of the 2026-12-17 05:58 PM PT entry"
+  "close_source": "nightly spot (close), gex.spot of the 2026-12-17 06:30 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-18T02:12:11Z",
-  "pt": "Thu Dec 17 6:12 PM PT"
+  "utc": "2026-12-18T02:33:17Z",
+  "pt": "Thu Dec 17 6:33 PM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -23,7 +23,7 @@
   {
    "key": "nightly",
    "label": "Nightly options entry (history.js)",
-   "as_of": "2026-12-17 05:58 PM PT",
+   "as_of": "2026-12-17 06:30 PM PT",
    "date": "2026-12-17",
    "stale": false,
    "note": ""
@@ -50,7 +50,7 @@
    "as_of": "2026-12-17",
    "date": "2026-12-17",
    "stale": false,
-   "note": "history/2026-12-17.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-17 05:58 PM PT entry"
+   "note": "history/2026-12-17.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-17 06:30 PM PT entry"
   },
   {
    "key": "value_area",
@@ -101,13 +101,13 @@
   "zone": "calm",
   "short": "Calm zone (above flip)",
   "label": "Calm zone (above flip): dealers long gamma",
-  "flip": 658.28,
+  "flip": 660.13,
   "close": 667.39,
-  "distance": 9.11,
+  "distance": 7.26,
   "days_in_zone": 1,
   "nights_of_sweep_data": 14,
-  "net_gex": 1547534233.8,
-  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-17 05:58 PM PT entry",
+  "net_gex": 24410188.08,
+  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-17 06:30 PM PT entry",
   "tag": "description only",
   "note": "Map, not a forecast. Describes dealer positioning (all expiries <= 30 days, OI 2026-12-15). In tests the gamma sign added nothing to range size beyond 'big yesterday / coming off a drop' (gex #3, #4) and fade/follow by sign lost (gex #10). The sweep line itself has only 14 nights of data: untested."
  },
@@ -269,7 +269,7 @@
   },
   {
    "kind": "flip",
-   "price": 658.28,
+   "price": 660.13,
    "short": "FLIP",
    "name": "Regime line (all-expiry gamma flip)",
    "meaning": "Below = dealers short gamma; above = dealers long gamma. In tests this added nothing to size or direction beyond 'big yesterday'. Map, not a forecast.",
@@ -278,18 +278,31 @@
    "source": "all-exp · OI 2026-12-15",
    "also": [
     {
-     "kind": "val",
-     "short": "THU VAL",
-     "price": 658.5,
-     "name": "Value area low (Thu Dec 17)",
-     "meaning": "Bottom of yesterday's value: the box edge.",
-     "test": "Held 60% of 193 touches vs 60% for random lines (levels_log, since Jul).",
-     "tag": "description only"
+     "kind": "put_wall",
+     "short": "PUT WALL (all-exp)",
+     "price": 660.0,
+     "name": "Put wall · all-expiry (big map)",
+     "meaning": "Where the biggest put OI sits: a place to look, not a floor. Not the 0DTE put wall the live map shows from 6:31.",
+     "test": "All-expiry put wall failed as a floor (optpos F2). Held 55% of 209 touches vs 60% for random lines (levels_log, since Jul). Separate, weak: the 0DTE put wall was touched first vs its mirror 28 of 45 (gex #8).",
+     "tag": "failed"
     }
    ],
-   "title": "FLIP·VAL 658.28",
+   "title": "FLIP·PUT WALL (all-exp) 660.13",
    "merged": true,
-   "room": -9.11,
+   "room": -7.26
+  },
+  {
+   "kind": "val",
+   "price": 658.5,
+   "short": "THU VAL",
+   "name": "Value area low (Thu Dec 17)",
+   "meaning": "Bottom of yesterday's value: the box edge.",
+   "test": "Held 60% of 193 touches vs 60% for random lines (levels_log, since Jul).",
+   "tag": "description only",
+   "source": "value · 2026-12-17",
+   "title": "THU VAL 658.5",
+   "merged": false,
+   "room": -8.89,
    "near_band": "68% low 658.82"
   },
   {
@@ -344,19 +357,6 @@
    "title": "S3 638.34",
    "merged": false,
    "room": -29.05
-  },
-  {
-   "kind": "put_wall",
-   "price": 630.0,
-   "short": "PUT WALL (all-exp)",
-   "name": "Put wall · all-expiry (big map)",
-   "meaning": "Where the biggest put OI sits: a place to look, not a floor. Not the 0DTE put wall the live map shows from 6:31.",
-   "test": "All-expiry put wall failed as a floor (optpos F2). Held 55% of 209 touches vs 60% for random lines (levels_log, since Jul). Separate, weak: the 0DTE put wall was touched first vs its mirror 28 of 45 (gex #8).",
-   "tag": "failed",
-   "source": "all-exp · OI 2026-12-15",
-   "title": "PUT WALL (all-exp) 630",
-   "merged": false,
-   "room": -37.39
   }
  ],
  "excluded": [],
@@ -384,7 +384,7 @@
   }
  },
  "pivots": {
-  "source": "classic floor pivots from Thu Dec 17 regular session: H 667.68 (history/2026-12-17.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 650.19, C 667.39 (nightly spot (close), gex.spot of the 2026-12-17 05:58 PM PT entry)",
+  "source": "classic floor pivots from Thu Dec 17 regular session: H 667.68 (history/2026-12-17.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 650.19, C 667.39 (nightly spot (close), gex.spot of the 2026-12-17 06:30 PM PT entry)",
   "formula": "P=(H+L+C)/3 · R1=2P-L · S1=2P-H · R2=P+(H-L) · S2=P-(H-L) · R3=H+2(P-L) · S3=L-2(H-P)",
   "P": 661.75,
   "R1": 673.32,
@@ -431,14 +431,14 @@
  "context": [
   {
    "name": "Net GEX (all-expiry)",
-   "value": "$1.55B",
+   "value": "$24.4M",
    "describes": "Dealers long gamma. True after drops: it mostly restates 'price fell'.",
    "tag": "description only",
    "test": "optpos A1 (description holds); fails for size (optpos B1, checker2) and direction (optpos C2)"
   },
   {
    "name": "Gamma by expiry",
-   "value": "0-1DTE $926.1M · later $701.3M · monthly -$79.8M",
+   "value": "0-1DTE -$77.1M · later $351.2M · monthly -$249.6M",
    "describes": "Where the net gamma sits by expiry bucket.",
    "tag": "untested",
    "test": "no test found"
@@ -480,28 +480,28 @@
   },
   {
    "name": "Gamma ratio",
-   "value": "0.552",
+   "value": "0.501",
    "describes": "Call gamma share of all gamma.",
    "tag": "failed",
    "test": "optpos B1, C2, H3"
   },
   {
    "name": "Net DEX",
-   "value": "$6.71B",
+   "value": "$3.59B",
    "describes": "Dealer delta; tracks distance from the 20-day high.",
    "tag": "failed",
    "test": "optpos C2"
   },
   {
    "name": "Vanna / charm",
-   "value": "$31.1M / $415.5M",
+   "value": "$32.4M / $40.8M",
    "describes": "Second-order dealer flows. History mixes definitions before Nov 29.",
    "tag": "failed",
    "test": "optpos C3, D1"
   },
   {
    "name": "Vega / theta",
-   "value": "$102.0M / -$273.9M",
+   "value": "$103.8M / -$326.2M",
    "describes": "Totals across the nightly chain.",
    "tag": "untested",
    "test": "no test found"
