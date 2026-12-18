@@ -12,8 +12,8 @@
   "close_source": "nightly spot (close), gex.spot of the 2026-12-17 06:30 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-18T02:33:17Z",
-  "pt": "Thu Dec 17 6:33 PM PT"
+  "utc": "2026-12-18T14:25:49Z",
+  "pt": "Fri Dec 18 6:25 AM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -80,6 +80,14 @@
    "key": "levels_log",
    "label": "Level touch record (levels_log.json)",
    "as_of": "2026-12-18T02:12",
+   "date": "2026-12-18",
+   "stale": false,
+   "note": ""
+  },
+  {
+   "key": "overnight",
+   "label": "Overnight QQQ",
+   "as_of": "2026-12-18 06:25 AM PT",
    "date": "2026-12-18",
    "stale": false,
    "note": ""
@@ -242,17 +250,41 @@
    "room": -0.39
   },
   {
-   "kind": "poc",
-   "price": 664.75,
-   "short": "THU POC",
-   "name": "Point of control (Thu Dec 17)",
-   "meaning": "Yesterday's busiest price.",
-   "test": "Untested as a daily level.",
+   "kind": "on_high",
+   "price": 663.85,
+   "short": "ON HIGH",
+   "name": "Overnight high",
+   "meaning": "Overnight session high.",
+   "test": "Untested.",
    "tag": "untested",
-   "source": "value · 2026-12-17",
-   "title": "THU POC 664.75",
+   "source": "overnight",
+   "also": [
+    {
+     "kind": "poc",
+     "short": "THU POC",
+     "price": 664.75,
+     "name": "Point of control (Thu Dec 17)",
+     "meaning": "Yesterday's busiest price.",
+     "test": "Untested as a daily level.",
+     "tag": "untested"
+    }
+   ],
+   "title": "ON HIGH·POC 663.85",
+   "merged": true,
+   "room": -3.54
+  },
+  {
+   "kind": "on_low",
+   "price": 662.8,
+   "short": "ON LOW",
+   "name": "Overnight low",
+   "meaning": "Overnight session low.",
+   "test": "Untested.",
+   "tag": "untested",
+   "source": "overnight",
+   "title": "ON LOW 662.8",
    "merged": false,
-   "room": -2.64
+   "room": -4.59
   },
   {
    "kind": "pivot",
@@ -394,8 +426,14 @@
   "R3": 690.81,
   "S3": 638.34
  },
- "overnight": null,
- "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
+ "overnight": {
+  "high": 663.85,
+  "low": 662.8,
+  "feed": "iex",
+  "as_of": "2026-12-18 06:25 AM PT",
+  "source": "overnight_snapshot.json (pre-market, iex feed: partial tape)"
+ },
+ "overnight_reason": null,
  "scenarios": [
   {
    "key": "open_above_value",
