@@ -9,11 +9,11 @@
   "low": 663.33,
   "close": 677.9,
   "hl_source": "history/2026-12-18.json · 390 SIP 1-min candles, 6:30-1:00 PT",
-  "close_source": "nightly spot (close), gex.spot of the 2026-12-18 05:55 PM PT entry"
+  "close_source": "nightly spot (close), gex.spot of the 2026-12-18 06:20 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-19T02:02:14Z",
-  "pt": "Fri Dec 18 6:02 PM PT"
+  "utc": "2026-12-19T02:22:58Z",
+  "pt": "Fri Dec 18 6:22 PM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -23,7 +23,7 @@
   {
    "key": "nightly",
    "label": "Nightly options entry (history.js)",
-   "as_of": "2026-12-18 05:55 PM PT",
+   "as_of": "2026-12-18 06:20 PM PT",
    "date": "2026-12-18",
    "stale": false,
    "note": ""
@@ -50,7 +50,7 @@
    "as_of": "2026-12-18",
    "date": "2026-12-18",
    "stale": false,
-   "note": "history/2026-12-18.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-18 05:55 PM PT entry"
+   "note": "history/2026-12-18.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-18 06:20 PM PT entry"
   },
   {
    "key": "value_area",
@@ -101,13 +101,13 @@
   "zone": "calm",
   "short": "Calm zone (above flip)",
   "label": "Calm zone (above flip): dealers long gamma",
-  "flip": 647.66,
+  "flip": 647.67,
   "close": 677.9,
-  "distance": 30.24,
+  "distance": 30.23,
   "days_in_zone": 2,
   "nights_of_sweep_data": 15,
-  "net_gex": 2868069505.2,
-  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-18 05:55 PM PT entry",
+  "net_gex": 2868162609.7,
+  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-18 06:20 PM PT entry",
   "tag": "description only",
   "note": "Map, not a forecast. Describes dealer positioning (all expiries <= 30 days, OI 2026-12-16). In tests the gamma sign added nothing to range size beyond 'big yesterday / coming off a drop' (gex #3, #4) and fade/follow by sign lost (gex #10). The sweep line itself has only 15 nights of data: untested."
  },
@@ -328,16 +328,16 @@
   },
   {
    "kind": "flip",
-   "price": 647.66,
+   "price": 647.67,
    "short": "FLIP",
    "name": "Regime line (all-expiry gamma flip)",
    "meaning": "Below = dealers short gamma; above = dealers long gamma. In tests this added nothing to size or direction beyond 'big yesterday'. Map, not a forecast.",
    "test": "Untested as a line (15 nights of sweep data).",
    "tag": "untested",
    "source": "all-exp · OI 2026-12-16",
-   "title": "FLIP 647.66",
+   "title": "FLIP 647.67",
    "merged": false,
-   "room": -30.24
+   "room": -30.23
   },
   {
    "kind": "put_wall",
@@ -383,7 +383,7 @@
   }
  },
  "pivots": {
-  "source": "classic floor pivots from Fri Dec 18 regular session: H 678.00 (history/2026-12-18.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 663.33, C 677.90 (nightly spot (close), gex.spot of the 2026-12-18 05:55 PM PT entry)",
+  "source": "classic floor pivots from Fri Dec 18 regular session: H 678.00 (history/2026-12-18.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 663.33, C 677.90 (nightly spot (close), gex.spot of the 2026-12-18 06:20 PM PT entry)",
   "formula": "P=(H+L+C)/3 · R1=2P-L · S1=2P-H · R2=P+(H-L) · S2=P-(H-L) · R3=H+2(P-L) · S3=L-2(H-P)",
   "P": 673.08,
   "R1": 682.82,
@@ -437,7 +437,7 @@
   },
   {
    "name": "Gamma by expiry",
-   "value": "this week $713.8M · 0-1DTE $379.8M · later $1.05B · monthly $725.3M",
+   "value": "0-1DTE $379.8M · this week $713.8M · later $1.05B · monthly $725.3M",
    "describes": "Where the net gamma sits by expiry bucket.",
    "tag": "untested",
    "test": "no test found"
@@ -493,14 +493,14 @@
   },
   {
    "name": "Vanna / charm",
-   "value": "$7.3M / $98.9M",
+   "value": "$7.3M / $99.1M",
    "describes": "Second-order dealer flows. History mixes definitions before Nov 29.",
    "tag": "failed",
    "test": "optpos C3, D1"
   },
   {
    "name": "Vega / theta",
-   "value": "$86.7M / -$46.0M",
+   "value": "$86.6M / -$46.0M",
    "describes": "Totals across the nightly chain.",
    "tag": "untested",
    "test": "no test found"
