@@ -297,7 +297,7 @@ renderPastEntries();
   var $=function(v){v=Math.round(v);return (v<0?'−$':'+$')+Math.abs(v);};
   var pc=function(v){return v>0.5?G:v<-0.5?R:DM;};
   var wkLab=function(w){var a=new Date(w+'T12:00:00'),b=new Date(a);b.setDate(a.getDate()+4);return M[a.getMonth()]+' '+a.getDate()+'–'+(b.getMonth()!==a.getMonth()?M[b.getMonth()]+' ':'')+b.getDate();};
-  var SHORT={'8 trades or fewer':'8 trades max','No entry against the 20-min candle':'With the 20-min candle','Max 2 entries per 20-min candle':'2 per candle','Never add to a loser':'No adding to losers','Stops $0.15–0.20':'Stops $0.15–0.20','Done after 3 losses in a row or −$75':'Daily stop','No chasing ($0.10+ past entry)':'No chasing','Waited for a setup (no open whiplash)':'Calm open','Held a winner (8+ min)':'Held a winner','Size 2 contracts or less':'Size ≤ 2','Logged the day':'Logged'};
+  var SHORT={'8 trades or fewer':'8 trades max','No entry against the 20-min candle':'With the 20-min candle','Max 2 entries per 20-min candle':'2 per candle','Never add to a loser':'No adding to losers','Stops $0.15–0.20':'Stops $0.15–0.20','Done after 3 losses in a row':'3 losses = done','No chasing ($0.10+ past entry)':'No chasing','Waited for a setup (no open whiplash)':'Calm open','Held a winner (8+ min)':'Held a winner','Size 2 contracts or less':'Size ≤ 2','Logged the day':'Logged'};
   function bars(w){
     var mx=Math.max.apply(0,w.daily.map(function(d){return Math.abs(d.pnl);}).concat([50])),BW=11,H=34,mid=H/2,s='';
     var byDow={};w.daily.forEach(function(d){byDow[new Date(d.date+'T12:00:00').getDay()]=d;});

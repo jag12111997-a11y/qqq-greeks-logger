@@ -211,11 +211,11 @@ function ptTime(m){var t=390+Math.round(m),h=Math.floor(t/60),mi=t%60;return (h>
 var FAIL=[];   // Dec 6: files that did not load are named on the page instead of failing silently
 function get(u){return fetch(u+'?v='+Date.now()).then(function(r){if(!r.ok){FAIL.push(u);return null;}return r.json();}).catch(function(){FAIL.push(u);return null;});}
 
-Promise.all([get('my_trades_list.json'),get('journal_log.json'),get('journal_notes.json'),get('hard_days.json'),get('habits.json'),get('month_report.json'),get('perf_alerts.json'),get('claims_check.json'),get('you_agent.json')]).then(function(r){
+Promise.all([get('my_trades_list.json'),get('journal_log.json'),get('journal_notes.json'),get('hard_days.json'),get('habits.json'),get('month_report.json'),get('perf_alerts.json'),get('claims_check.json'),get('you_agent.json'),get('why_today.json')]).then(function(r){
   D.trades=(r[0]||[]).slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.m-b.m;});
   D.score={};D.checks={};((r[1]||{}).entries||[]).forEach(function(e){D.score[e.date]=e.score;D.checks[e.date]=e;});
   D.notes=r[2]||{};D.hard=(r[3]||{}).days||{};D.hardMin=(r[3]||{}).threshold||-300;D.habits=r[4]||{trades:[],days:[],defs:{}};
-  D.mr=r[5]||null;D.months=(r[5]||{}).months||[];D.alerts=(r[6]||{}).items||[];D.clm=r[7]&&r[7].claims?r[7]:null;D.ya=r[8]&&r[8].weeks?r[8]:null;
+  D.mr=r[5]||null;D.months=(r[5]||{}).months||[];D.alerts=(r[6]||{}).items||[];D.clm=r[7]&&r[7].claims?r[7]:null;D.ya=r[8]&&r[8].weeks?r[8]:null;D.wt=r[9]||null;
   if(!window.PERF)FAIL.unshift('trading_performance_data.js');
   var eq=(window.PERF&&PERF.equity)||[];D.days=eq.map(function(e){return e.trade_date;});D.eq={};
   eq.forEach(function(e){D.eq[e.trade_date]={pnl:e.day_pnl,cum:e.cum_pnl,lots:e.lots,wins:e.wins};});
@@ -289,8 +289,9 @@ var SUBR={
   overview:function(st,days){   // the glance; in DAY view the day itself (trades, rules, notes) comes first
     var h='';
     if(S.range==='day'){var d=S.anchor,e=D.eq[d],n=(D.byDay[d]||[]).length,dd=dt(d);
-      h+='<div class="gh" id="dayd"><h2>'+DN[dd.getDay()]+' '+MN[dd.getMonth()]+' '+dd.getDate()+' · day detail</h2><span class="tz">'+(e?'<b class="n '+cls(e.pnl)+'">'+money(e.pnl)+'</b> · ':'')+n+' trade'+(n===1?'':'s')+' · your trades, the rules you kept or broke, and your notes · ‹ › steps one day</span></div>'+dayDetail(d);}
+      h+='<div class="gh" id="dayd"><h2>'+DN[dd.getDay()]+' '+MN[dd.getMonth()]+' '+dd.getDate()+' · day detail</h2><span class="tz">'+(e?'<b class="n '+cls(e.pnl)+'">'+money(e.pnl)+'</b> · ':'')+n+' trade'+(n===1?'':'s')+' · your trades, the rules you kept or broke, and your notes · ‹ › steps one day</span></div>'+'<section class="g" style="margin-bottom:16px">'+whyCard(days)+'</section>'+dayDetail(d);}
     h+='<section class="g">'+hero(st)+tiles(st)+'</section>';
+    if(S.range!=='day')h+='<section class="g">'+whyCard(days)+'</section>';
     h+='<section class="g">'+calendar(st)+'<div class="s4 col" style="gap:16px">'+equity(days)+'</div></section>';
     return h;
   },
@@ -530,9 +531,27 @@ function hard(){
   var ks=Object.keys(D.hard).sort().reverse();
   ks=ks.filter(function(d){return D.eq[d];});D.days.forEach(function(d){if(D.eq[d].pnl<=D.hardMin&&ks.indexOf(d)<0)ks.push(d);});ks.sort().reverse();
   var c=ks.map(function(d){var x=D.hard[d]||{},v=D.eq[d]?D.eq[d].pnl:0,dd=dt(d);
-    var tags=(x.rules||[]).slice(0,3).map(function(r){return '<span class="chip">'+esc(r)+'</span>';}).join('');
+    var tags=(x.rules||[]).filter(function(r){return !/daily max|loss limit|daily stop|[−-]\$(75|125)\b/i.test(r);}).slice(0,3).map(function(r){return '<span class="chip">'+esc(r)+'</span>';}).join('');
     return '<button class="hdc" data-day="'+esc(d)+'" style="all:unset;cursor:pointer;background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><div class="row" style="align-items:baseline;gap:10px;flex-wrap:wrap"><span class="n" style="font-size:26px;line-height:30px;font-weight:800;color:#DC2626">'+money(v)+'</span><span class="n sub">'+DN[dd.getDay()]+' '+MN[dd.getMonth()]+' '+dd.getDate()+'</span></div>'+(x.title?'<span style="font-weight:700;font-size:13px;color:var(--gold)">'+esc(x.title)+'</span>':'')+(x.words?'<span style="font-size:13px;color:#262626;font-style:italic">“'+esc((x.words.match(/^[\s\S]*?[.!?](?=\s|$)/)||[x.words])[0])+'”</span>':'')+(tags?'<div class="row" style="flex-wrap:wrap;gap:6px">'+tags+'</div>':'')+'</button>';}).join('');
   return '<div class="card s12 col" id="hard" style="gap:12px"><div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px"><span class="lb">Hard days · '+ks.length+'</span><span class="sub">'+money(D.hardMin)+' or worse · rules shown are the ones you wrote · tap one to open that day · the full story is in the Journal</span></div>'+(c?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px">'+c+'</div>':'<span class="sub">None yet.</span>')+'</div>';
+}
+
+/* ---------- WHY TODAY (Dec 19, why_today.json from why_today_build.js) — replaces the Mistake spend card and the fixed daily loss limit.
+   Explains the day score (unchanged) in 3–6 lines, biggest dollars first: P&L by live chart phase at entry, size in the bleed states,
+   cash used before the phase 1 call, repeats (his words), the score rules broken with their $, the best trade + day type (hindsight),
+   and his own words. Day view = that day; week/month/all = one top line per day. ---------- */
+function wtM(t){return esc(t).replace(/([+−]\$[\d,]+)/g,function(m){return '<b class="n '+(m.charAt(0)==='+'?'pos':'neg')+'">'+m.replace('$','\u2060$')+'</b>';});}
+function whyCard(days){
+  var W=D.wt;if(!W)return '';
+  var ds=days.filter(function(d){return W[d]&&W[d].lines;});
+  if(!ds.length)return '<div class="card s12 col" id="why" style="gap:6px"><span class="lb">Why today</span><span class="sub">No logged trades here.</span></div>';
+  if(S.range==='day'){var x=W[ds[0]],w=x.words?(x.words.match(/^[\s\S]{0,260}?[.!?](?=["”]?\s|["”]?$)/)||[x.words.slice(0,220)+'…'])[0]:'';
+    return '<div class="card s12 col" id="why" style="gap:10px"><div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px"><span class="lb">Why today · score '+(x.score==null?'–':x.score.toFixed(1))+'</span><span class="sub">what the score and the P&amp;L came from · biggest $ first · your trades + the live morning story</span></div>'
+      +'<ul style="margin:0;padding-left:18px;font-size:14px;line-height:21px">'+x.lines.map(function(l){return '<li style="margin-bottom:4px">'+wtM(l.text)+(l.full&&l.full.length>3?'<details><summary class="sub" style="cursor:pointer">All '+l.full.length+' broken rules</summary><ul style="margin:2px 0 0 16px;padding:0">'+l.full.map(function(f){return '<li class="sub">'+wtM(f)+'</li>';}).join('')+'</ul></details>':'')+'</li>';}).join('')+'</ul>'
+      +(w?'<div style="font-size:13px;line-height:19px;font-style:italic;color:#404040;border-top:1px solid var(--line);padding-top:8px"><b style="font-style:normal">In my words:</b> “'+esc(w.replace(/^["“]|["”]$/g,''))+'”</div>':'')
+      +'<span class="sub">Phase = the live story at the entry (BOX = before phase 1). Day type by 9:00 is hindsight. The rules list is the day score’s own rules.</span></div>';}
+  var rows=ds.slice().reverse().slice(0,12).map(function(d){var x=W[d],dd=dt(d);return '<div class="col" style="gap:2px;border-top:1px solid var(--line);padding-top:8px"><div class="row" style="gap:10px;align-items:baseline;flex-wrap:wrap"><span class="n" style="font-weight:700;font-size:13px">'+DN[dd.getDay()]+' '+MN[dd.getMonth()]+' '+dd.getDate()+'</span><span class="n '+cls(x.pnl)+'" style="font-weight:700">'+money(x.pnl)+'</span><span class="sub">score '+(x.score==null?'–':x.score.toFixed(1))+'</span></div><span style="font-size:13px;line-height:19px">'+wtM(x.lines[0].text)+'</span>'+(x.lines[1]?'<span class="sub" style="line-height:17px">'+wtM(x.lines[1].text)+'</span>':'')+'</div>';}).join('');
+  return '<div class="card s12 col" id="why" style="gap:8px"><div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px"><span class="lb">Why each day · '+ds.length+' day'+(ds.length===1?'':'s')+'</span><span class="sub">the two biggest-dollar reasons per day'+(ds.length>12?' · last 12 shown':'')+' · pick a day for the full list</span></div>'+rows+'</div>';
 }
 
 function dayDetail(d){

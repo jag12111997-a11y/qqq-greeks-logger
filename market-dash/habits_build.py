@@ -26,7 +26,6 @@ DEFS = {
     "pricey_open":  {"kind": "bad", "label": "Contract over $1.20 at the open"},
     "flip_flop":    {"kind": "bad", "label": "Flip-flopped calls ↔ puts within 5 min"},
     # alarm
-    "after_75":     {"kind": "alarm", "label": "Kept trading after −$75 on the day (the Monday alarm)"},
 }
 
 def spreads():
@@ -82,8 +81,6 @@ def main():
                 early = [u for u in L[:i + 1] if u["m"] < 15]
                 if len(early) >= 3 and len({u["side"] for u in early}) == 2: tg.append("open_whiplash")
             if i > 0 and L[i - 1]["side"] != t["side"] and t["m"] - L[i - 1]["exit_m"] <= 5: tg.append("flip_flop")
-            r2 = sum(u["pnl"] for u in L[:i] if u["exit_m"] <= t["m"])
-            if r2 <= -75: tg.append("after_75")
             if h:
                 # Nov 28 fix (independent check): only prices known BEFORE the entry — the last completed minute (m-1),
                 # never the close of the entry minute (that leaked up to 59 s of the future). Fixed the c[cs-21] -> c[-1] bug too.

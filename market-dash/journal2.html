@@ -189,7 +189,7 @@ function get(u){return fetch(u+'?t='+Date.now()).then(function(r){if(!r.ok)throw
 function errBox(msg){var e=document.getElementById('errs');e.insertAdjacentHTML('beforeend','<div class="err" role="alert">'+msg+'</div>');}
 function todayIso(){return iso(new Date());}
 
-var SHORT={'8 trades or fewer':'8 trades max','No entry against the 20-min candle':'With the 20-min candle','Max 2 entries per 20-min candle':'2 per candle','Never add to a loser':'No adding to losers','Stops $0.15–0.20':'Stops $0.15–0.20','Done after 3 losses in a row or −$75':'Daily stop','No chasing ($0.10+ past entry)':'No chasing','Waited for a setup (no open whiplash)':'Calm open','Held a winner (8+ min)':'Held a winner','Size 2 contracts or less':'Size ≤ 2','Logged the day':'Logged','Sat out on time (+$60 on a flipping tape)':'Sat out on time'};
+var SHORT={'8 trades or fewer':'8 trades max','No entry against the 20-min candle':'With the 20-min candle','Max 2 entries per 20-min candle':'2 per candle','Never add to a loser':'No adding to losers','Stops $0.15–0.20':'Stops $0.15–0.20','Done after 3 losses in a row':'3 losses = done','No chasing ($0.10+ past entry)':'No chasing','Waited for a setup (no open whiplash)':'Calm open','Held a winner (8+ min)':'Held a winner','Size 2 contracts or less':'Size ≤ 2','Logged the day':'Logged','Sat out on time (+$60 on a flipping tape)':'Sat out on time'};
 function shortRule(r){return SHORT[r]||r;}
 
 /* ======================= LIGHT (history.js, realized − implied) — what it measures is unchanged from notebook.html ======================= */
@@ -202,7 +202,7 @@ function readings(){var H=window.MARKET_DASH_HISTORY||[],out=[];H.forEach(functi
 function spreadBefore(d,incl){var best=null;readings().forEach(function(x){if(x.d<d||(incl&&x.d===d)){if(!best||x.d>best.d||(x.d===best.d&&String(x.t)>String(best.t)))best=x;}});return best;}
 
 /* ======================= state ======================= */
-var J=null,HD=null,YA=null,TL=null,OG=null,DEC={},DECW={},HIST='loading';
+var J=null,HD=null,YA=null,TL=null,OG=null,MS=null,DEC={},DECW={},HIST='loading';
 
 Promise.all([
   get('journal_log.json').catch(function(e){return {__err:e};}),
@@ -210,7 +210,8 @@ Promise.all([
   get('you_agent.json').catch(function(e){return {__err:e};}),
   get('my_trades_list.json').catch(function(e){return {__err:e};}),
   get('journal_notes.json').catch(function(e){return {__err:e};}),
-  get('outlook_grades.json').catch(function(e){return {__err:e};})   // Dec 14: how that day's outlook did (optional, no error box)
+  get('outlook_grades.json').catch(function(e){return {__err:e};}),   // Dec 14: how that day's outlook did (optional, no error box)
+  get('why_today.json').catch(function(e){return {__err:e};})   // Dec 19: "Why today" per day (why_today_build.js nightly; optional, no error box)
 ]).then(function(r){
   var bad=[];
   if(r[0].__err||!r[0].entries||!r[0].entries.length){errBox('<b>Could not load journal_log.json</b> ('+esc(r[0].__err?r[0].__err.message:'no days in the file')+'). The banners, weeks and day cards need it. Your Trading Notebook (NOTEBOOK tab) still works.');}
@@ -220,6 +221,7 @@ Promise.all([
   if(r[3].__err||!Array.isArray(r[3]))bad.push('my_trades_list.json — win/loss counts fall back to entries, not decisions');else TL=r[3];
   var NOTES=r[4].__err?{}:r[4];
   if(r[5]&&!r[5].__err&&r[5].days)OG=r[5];
+  if(r[6]&&!r[6].__err)MS=r[6];
   if(bad.length)errBox('Some files did not load: '+bad.map(esc).join(' · ')+'.');
   if(J){J.entries.forEach(function(e){var n=NOTES[e.date];if(n){if(!e.summary&&n.summary)e.summary=n.summary;if(!e.right&&n.right)e.right=n.right;if(!e.fix&&n.fix)e.fix=n.fix;}});}
   if(TL)buildDecisions();
@@ -538,6 +540,17 @@ function outlookLine(d){
   var x=OG&&OG.days&&OG.days[d];if(!x)return '';
   return '<div style="font-size:12.5px;line-height:18px"><b style="color:var(--gold)">Outlook</b> <span class="mut">('+esc(x.source)+')</span> '+esc(x.line)+'</div>';
 }
+/* Dec 19: WHY TODAY (why_today.json, why_today_build.js nightly) — explains the day score (unchanged) with chart phase + dollars,
+   biggest dollars first, plus his own words. Replaces the Mistake spend box (mistake_spend.json still built, not shown). */
+function wtMoney(t){return esc(t).replace(/([+−]\$[\d,]+)/g,function(m){return '<b class="n" style="color:'+(m.charAt(0)==='+'?G:R2)+'">'+m+'</b>';});}
+function wtWords(w,n){if(!w)return '';var f=(w.match(/^[\s\S]{0,260}?[.!?](?=["”]?\s|["”]?$)/)||[w.slice(0,n||220)+(w.length>(n||220)?'…':'')])[0];return '<div style="font-size:12.5px;line-height:18px;font-style:italic;color:#404040"><b style="font-style:normal">In my words:</b> “'+esc(f.replace(/^["“]|["”]$/g,''))+'”</div>';}
+function whyLine(d){
+  var x=MS&&MS[d];if(!x||!x.lines)return '';
+  var ln=x.lines.map(function(l){return '<li style="margin:0 0 4px">'+wtMoney(l.text)+(l.full&&l.full.length>3?'<details class="fold"><summary><span class="sub" style="color:var(--gold);font-weight:600">All '+l.full.length+' broken rules</span><span class="chev" aria-hidden="true">▸</span></summary><ul style="margin:2px 0 4px 16px;padding:0">'+l.full.map(function(f){return '<li class="sub">'+wtMoney(f)+'</li>';}).join('')+'</ul></details>':'')+'</li>';}).join('');
+  return '<div class="box col" style="gap:6px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="lb">Why today</span><span class="sub">score '+(x.score==null?'–':x.score.toFixed(1))+' · P&amp;L <b class="n" style="color:'+pc(x.pnl)+'">'+money(x.pnl)+'</b> · biggest $ first</span></div>'
+    +'<ul style="margin:0;padding-left:18px;font-size:13px;line-height:19px">'+ln+'</ul>'+wtWords(x.words)
+    +'<span class="sub">Phase = the live morning story at the entry (BOX = before phase 1). Day type is hindsight.</span></div>';
+}
 function sizedHtml(e){
   if(!e.sized||!e.sized.n)return '';
   var items=e.sized.list.map(function(s){var m=/(-?\+?\d+(?:\.\d+)?)\s*$/.exec(s),v=m?+m[1]:0;return '<span class="chip '+(v>0?'gr':v<0?'r':'o')+' n" style="font-weight:500">'+esc(minus(s))+'</span>';}).join(' ');
@@ -555,13 +568,13 @@ function dayCard(e,open,nested){
   var checks=(e.checks||[]).map(function(k){var ic=k.ok===true?'✓':k.ok===false?'✕':'–',kc=k.ok===true?G:k.ok===false?RD:'#525252';
     return '<div class="ck"><span style="color:'+kc+';font-weight:800" aria-label="'+(k.ok===true?'kept':k.ok===false?'broken':'not checked')+'">'+ic+'</span><span style="'+(k.ok===null?'color:var(--mut)':'')+'">'+esc(k.rule)+'</span><span class="why">'+esc(k.why)+'</span></div>';}).join('');
   var kp=e.of?e.kept/e.of:0;
-  var side='<div class="col" style="gap:10px">'+lightLine+outlookLine(e.date)+exitLine+sizedHtml(e)+youAgent(e.date)
+  var side='<div class="col" style="gap:10px">'+lightLine+outlookLine(e.date)+whyLine(e.date)+exitLine+sizedHtml(e)+youAgent(e.date)
     +'<div class="col"><div class="row" style="justify-content:space-between;gap:8px;margin-bottom:4px"><span class="lb">Rule checks</span><span class="n sub">'+e.kept+' of '+e.of+' kept</span></div>'+checks
     +'<div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap"><div style="flex:1;min-width:80px;height:6px;border-radius:3px;background:#F4F4F5"><div style="height:6px;border-radius:3px;width:'+Math.round(kp*100)+'%;background:'+(kp>=.8?G:kp>=.4?AMB:R2)+'"></div></div><span class="n sub">'+e.kept+' of '+e.of+' rules kept'+(e.first?' · '+esc(e.first)+'–'+esc(e.last)+' PT':'')+'</span></div></div></div>';
   return '<details class="dcard"'+(nested?'':' id="day-'+e.date+'"')+(open?' open':'')+' style="border-left:4px solid '+c+'">'
     +'<summary><span class="col" style="align-items:center;gap:3px"><span class="dsc n" style="color:'+c+'">'+(e.score==null?'–':e.score.toFixed(1))+'</span>'+meter(e.score,12)+'</span>'
     +'<span class="col" style="gap:2px;min-width:0"><span style="font-weight:700;font-size:15px">'+esc(day(e.date))+(e.ramble?' <span class="chip gr" style="font-size:11px;padding:0 6px;vertical-align:1px">● logged</span>':'')+(e.pnl<=hardMin()?' <span class="chip r" style="font-size:11px;padding:0 6px;vertical-align:1px">⚠ hard</span>':'')+'</span>'
-    +'<span class="sub" style="font-variant-numeric:tabular-nums">'+'<span class="n">'+e.trades+' trades</span> · '+(x.unit==='decisions'?'<span class="n">'+x.n+' decisions</span> · ':'')+'<span class="n">'+x.w+'W '+x.l+'L</span></span></span>'
+    +'<span class="sub" style="font-variant-numeric:tabular-nums">'+'<span class="n">'+e.trades+' trades</span> · '+(x.unit==='decisions'?'<span class="n">'+x.n+' decisions</span> · ':'')+'<span class="n">'+x.w+'W '+x.l+'L</span>'+'</span></span>'
     +'<span class="n" style="font-size:19px;font-weight:800;color:'+(e.pnl>=0?G:R2)+'">'+money(e.pnl)+'</span><span class="chev" aria-hidden="true">▸</span></summary>'
     +'<div class="dbody"><div class="col" style="gap:12px;min-width:0">'+words+'</div>'+side+'</div></details>';
 }
@@ -584,7 +597,7 @@ function hardBlock(){
       +'<div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip o">score <b style="color:'+scol(e.score)+'">'+(e.score==null?'–':e.score.toFixed(1))+'</b></span><span class="chip o">'+e.trades+' trades</span><span class="chip o">'+(w.unit==='decisions'?w.n+' decisions · ':'')+w.w+' won</span></div>'
       +(x.what?'<div class="col" style="gap:4px"><span class="lb">What happened</span><p class="para">'+esc(x.what)+'</p></div>':'')
       +(x.words?'<div class="col" style="gap:2px"><span class="lb">In your words</span><blockquote class="q" style="border-left-color:'+R2+'">“'+esc(x.words)+'”</blockquote></div>':'')
-      +(x.rules&&x.rules.length?'<div class="col" style="gap:6px"><span class="lb">Rules from this day · '+x.rules.length+'</span><ol>'+x.rules.map(function(r){return '<li>'+esc(r)+'</li>';}).join('')+'</ol></div>':'')
+      +(x.rules&&x.rules.length?'<div class="col" style="gap:6px"><span class="lb">Rules from this day · '+x.rules.filter(function(r){return !/daily max|loss limit|daily stop|[−-]\$(75|125)\b/i.test(r);}).length+'</span><ol>'+x.rules.filter(function(r){return !/daily max|loss limit|daily stop|[−-]\$(75|125)\b/i.test(r);}).map(function(r){return '<li>'+esc(r)+'</li>';}).join('')+'</ol></div>':'')
       +'<details class="fold"><summary><span style="font-size:13px;font-weight:600;color:var(--gold)">The full day log</span><span class="chev" aria-hidden="true">▸</span></summary>'+dayCard(e,true,true)+'</details></article>';}).join('');
   /* Dec 7: no outer fold any more — on its own tab a closed fold would be an empty page (nb:hardOpen no longer read). "The full day log" fold inside each day stays. */
   return '<div class="col" id="hard" style="gap:12px"><div class="row" style="gap:4px 10px;flex-wrap:wrap;align-items:baseline;padding:0 2px"><span class="lb" style="color:'+R2+'">Hard days · '+list.length+'</span><span class="sub" style="flex:1 1 220px;min-width:0">the days that cost the most, and the rules they paid for · '+money(th)+' or worse</span></div>'

@@ -3,7 +3,7 @@
  "rules_updated": "2026-11-17",
  "exit_rule": {
   "since": "2026-11-25",
-  "text": "TESTING, NOT PROVEN (Nov 28 independent check: with realistic stop fills the ladder and the +2.00 target did not beat a plain stop; being re-tested on full-day option prices). What held: a $0.15 stop set the moment you enter. Under test: LADDER + 2.00 \u2014 stop $0.15 under entry and a take-profit order at +2.00. At +0.30 stop to breakeven, at +0.60 lock +0.30, keep stepping 0.30 behind. At +2.00 take it all; if the trend holds (pullback under $1) re-enter a fresh $0.80\u20131.20 contract the same way. Trend day = trade with it only, no fades. Flat first 15 min = 2 trades max. Daily stop \u2212$75."
+  "text": "TESTING, NOT PROVEN (Nov 28 independent check: with realistic stop fills the ladder and the +2.00 target did not beat a plain stop; being re-tested on full-day option prices). What held: a $0.15 stop set the moment you enter. Under test: LADDER + 2.00 \u2014 stop $0.15 under entry and a take-profit order at +2.00. At +0.30 stop to breakeven, at +0.60 lock +0.30, keep stepping 0.30 behind. At +2.00 take it all; if the trend holds (pullback under $1) re-enter a fresh $0.80\u20131.20 contract the same way. Trend day = trade with it only, no fades. Flat first 15 min = 2 trades max."
  },
  "entries": [
   {
@@ -45,7 +45,7 @@
      "why": "median loser \u2212$0.29 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:32 after 3 losses in a row"
     },
@@ -137,7 +137,7 @@
      "why": "median loser \u2212$0.16 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": true,
      "why": "kept"
     },
@@ -226,7 +226,7 @@
      "why": "median loser \u2212$0.19 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:36 after 3 losses in a row"
     },
@@ -316,9 +316,9 @@
      "why": "median loser \u2212$0.17 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
-     "why": "kept trading at 6:38 after \u2212$75"
+     "why": "kept trading at 6:38 after 3 losses in a row"
     },
     {
      "rule": "No chasing ($0.10+ past entry)",
@@ -408,7 +408,7 @@
      "why": "median loser \u2212$0.11 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": true,
      "why": "kept"
     },
@@ -496,7 +496,7 @@
      "why": "median loser \u2212$0.15 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:54 after 3 losses in a row"
     },
@@ -586,7 +586,7 @@
      "why": "median loser \u2212$0.13 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:46 after 3 losses in a row"
     },
@@ -675,7 +675,7 @@
      "why": "median loser \u2212$0.13 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 7:13 after 3 losses in a row"
     },
@@ -765,7 +765,7 @@
      "why": "median loser \u2212$0.14 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 8:22 after 3 losses in a row"
     },
@@ -857,7 +857,7 @@
      "why": "median stop $0.15 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:39 after 3 losses in a row"
     },
@@ -958,7 +958,7 @@
      "why": "median stop $0.15 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 7:18 after 3 losses in a row"
     },
@@ -1056,9 +1056,9 @@
      "why": "median stop $0.14 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
-     "why": "kept trading at 6:44 after \u2212$75"
+     "why": "kept trading at 6:46 after 3 losses in a row"
     },
     {
      "rule": "No chasing ($0.10+ past entry)",
@@ -1154,7 +1154,7 @@
      "why": "median stop $0.15 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 7:24 after 3 losses in a row"
     },
@@ -1241,7 +1241,7 @@
      "why": "median stop $0.16 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 7:41 after 3 losses in a row"
     },
@@ -1326,7 +1326,7 @@
      "why": "median stop $0.15 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:44 after 3 losses in a row"
     },
@@ -1416,7 +1416,7 @@
      "why": "median stop $0.15 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:54 after 3 losses in a row"
     },
@@ -1507,7 +1507,7 @@
      "why": "median stop $0.15 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:35 after 3 losses in a row"
     },
@@ -1594,7 +1594,7 @@
      "why": "median stop $0.18 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:41 after 3 losses in a row"
     },
@@ -1684,7 +1684,7 @@
      "why": "median stop $0.08 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:42 after 3 losses in a row"
     },
@@ -1772,7 +1772,7 @@
      "why": "median stop $0.15 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:49 after 3 losses in a row"
     },
@@ -1862,7 +1862,7 @@
      "why": "median stop $0.13 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 7:22 after 3 losses in a row"
     },
@@ -1947,7 +1947,7 @@
      "why": "median stop $0.15 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 8:21 after 3 losses in a row"
     },
@@ -2032,7 +2032,7 @@
      "why": "median stop $0.15 under entry"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:35 after 3 losses in a row"
     },
@@ -2117,7 +2117,7 @@
      "why": "median loser \u2212$0.16 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:46 after 3 losses in a row"
     },
@@ -2202,7 +2202,7 @@
      "why": "median loser \u2212$0.16 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:59 after 3 losses in a row"
     },
@@ -2287,7 +2287,7 @@
      "why": "median loser \u2212$0.17 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": true,
      "why": "kept"
     },
@@ -2372,7 +2372,7 @@
      "why": "median loser \u2212$0.14 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": true,
      "why": "kept"
     },
@@ -2457,7 +2457,7 @@
      "why": "median loser \u2212$0.16 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:46 after 3 losses in a row"
     },
@@ -2542,7 +2542,7 @@
      "why": "median loser \u2212$0.19 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": true,
      "why": "kept"
     },
@@ -2627,7 +2627,7 @@
      "why": "median loser \u2212$0.16 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 6:58 after 3 losses in a row"
     },
@@ -2712,7 +2712,7 @@
      "why": "median loser \u2212$0.15 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": false,
      "why": "kept trading at 7:18 after 3 losses in a row"
     },
@@ -2797,7 +2797,7 @@
      "why": "median loser \u2212$0.15 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": true,
      "why": "kept"
     },
@@ -2882,7 +2882,7 @@
      "why": "median loser \u2212$0.14 a contract"
     },
     {
-     "rule": "Done after 3 losses in a row or \u2212$75",
+     "rule": "Done after 3 losses in a row",
      "ok": true,
      "why": "kept"
     },
@@ -2999,7 +2999,7 @@
      3,
      5
     ],
-    "Done after 3 losses in a row or \u2212$75": [
+    "Done after 3 losses in a row": [
      2,
      5
     ],
@@ -3102,7 +3102,7 @@
      4,
      4
     ],
-    "Done after 3 losses in a row or \u2212$75": [
+    "Done after 3 losses in a row": [
      0,
      4
     ],
@@ -3211,7 +3211,7 @@
      5,
      5
     ],
-    "Done after 3 losses in a row or \u2212$75": [
+    "Done after 3 losses in a row": [
      0,
      5
     ],
@@ -3314,7 +3314,7 @@
      4,
      4
     ],
-    "Done after 3 losses in a row or \u2212$75": [
+    "Done after 3 losses in a row": [
      0,
      4
     ],
@@ -3423,7 +3423,7 @@
      4,
      5
     ],
-    "Done after 3 losses in a row or \u2212$75": [
+    "Done after 3 losses in a row": [
      0,
      5
     ],
@@ -3532,7 +3532,7 @@
      5,
      5
     ],
-    "Done after 3 losses in a row or \u2212$75": [
+    "Done after 3 losses in a row": [
      2,
      5
     ],
@@ -3633,7 +3633,7 @@
      5,
      5
     ],
-    "Done after 3 losses in a row or \u2212$75": [
+    "Done after 3 losses in a row": [
      3,
      5
     ],

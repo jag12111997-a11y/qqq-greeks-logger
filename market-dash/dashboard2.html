@@ -301,8 +301,8 @@ function pullQuote() { if (!inSession() || document.hidden) return Promise.resol
   return getJ("https://finnhub.io/api/v1/quote?symbol=QQQ&token=" + FINNHUB_KEY).then(function (q) { if (q && typeof q.c === "number" && q.c > 0) { q.at = Date.now(); D.q = q; } }); }
 function pullSlow() {
   var t = Math.floor(Date.now() / 600e3);
-  return Promise.all([getJ("size_gauge.json?t=" + t), getJ("my_levels.json?t=" + Date.now()), getJ("my_trades_list.json?t=" + Date.now()), getJ("perf_alerts.json?t=" + Date.now()), getJ("journal_log.json?t=" + Date.now())])
-    .then(function (r) { if (r[0]) D.sg = r[0]; if (r[1]) D.ml = r[1]; if (Array.isArray(r[2])) D.tl = r[2]; if (r[3]) D.al = r[3]; if (r[4]) D.jl = r[4]; });
+  return Promise.all([getJ("size_gauge.json?t=" + t), getJ("my_levels.json?t=" + Date.now()), getJ("my_trades_list.json?t=" + Date.now()), getJ("perf_alerts.json?t=" + Date.now()), getJ("journal_log.json?t=" + Date.now()), getJ("why_today.json?t=" + Date.now())])
+    .then(function (r) { if (r[0]) D.sg = r[0]; if (r[1]) D.ml = r[1]; if (Array.isArray(r[2])) D.tl = r[2]; if (r[3]) D.al = r[3]; if (r[4]) D.jl = r[4]; if (r[5]) D.wt = r[5]; });
 }
 var LIVE_ON = false;
 function loadLive() {
@@ -405,14 +405,21 @@ function paintTrade() {
     return '<div class="sub n" style="margin-top:6px;color:var(--txt)">' + (dn ? "▼ " + f2(dn[0]) + " " + esc(dn[1]) + " <span class=neg>−$" + (px - dn[0]).toFixed(2) + "</span>" : "") + (dn && up ? " · " : "") +
       (up ? f2(up[0]) + " " + esc(up[1]) + " <span class=pos>+$" + (up[0] - px).toFixed(2) + "</span> ▲" : "") + "</div>" +
       '<div class="sub">' + (fr ? (fr.none ? esc(fr.txt) : "price $" + fr.gap.toFixed(2) + " " + fr.side + " flip " + f2(fr.flip)) : "") + old + "</div>"; })();
-  // risk bar: today's P&L vs the −$75 daily stop + the stacking budget
+  // Today card (Dec 19): today's P&L + WHY (why_today.json from why_today_build.js: the last logged day's "Why today" — usually
+  // yesterday's — 3–6 lines, biggest dollars first, + his own words) + the stacking budget. Replaces the Mistake spend lines.
+  // The fixed −$75 daily loss limit is gone (his call, Dec 19): what costs him is money spent on mistakes, not one bad number.
   var td = todayPT(), tt = (D.tl || []).filter(function (t) { return t.date === td; }), pnl = tt.reduce(function (s, t) { return s + t.pnl; }, 0), B = budget();
-  var lossPct = Math.max(0, Math.min(100, -pnl / 75 * 100));
-  var risk = '<div class="card risk"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="lb">Today</span><span class="sub">loss limit −$75</span></div>' +
-    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><span class="n ' + (pnl < 0 ? "neg" : pnl > 0 ? "pos" : "") + '" style="font-size:24px;font-weight:800">' + smoney(pnl) + '</span><span class="sub">of −$75 limit · ' + (tt.length ? tt.length + " trade" + (tt.length === 1 ? "" : "s") + " logged" : "no trades logged yet today") + "</span></div>" +
-    '<div class="trk" role="img" aria-label="' + Math.round(lossPct) + '% of the loss limit used"><span style="width:' + lossPct + "%;background:" + (lossPct >= 100 ? "var(--r)" : lossPct >= 60 ? "var(--a)" : "var(--g)") + '"></span></div>' +
+  var WT = D.wt || {}, wds = Object.keys(WT).filter(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d) && d <= td && WT[d].lines; }).sort(), ld = wds[wds.length - 1], lx = ld ? WT[ld] : null;
+  var wtm = function (t) { return esc(t).replace(/([+−]\$[\d,]+)/g, function (m) { return '<b class="n ' + (m.charAt(0) === "+" ? "pos" : "neg") + '">' + m + "</b>"; }); };
+  var wq = lx && lx.words ? (lx.words.match(/^[\s\S]{0,200}?[.!?](?=["”]?\s|["”]?$)/) || [lx.words.slice(0, 180) + "…"])[0].replace(/^["“]|["”]$/g, "") : "";
+  var risk = '<div class="card risk"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="lb">Today</span><span class="sub">why the last logged day went how it did · updated after the day is logged</span></div>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><span class="n ' + (pnl < 0 ? "neg" : pnl > 0 ? "pos" : "") + '" style="font-size:24px;font-weight:800">' + smoney(pnl) + '</span><span class="sub">' + (tt.length ? tt.length + " trade" + (tt.length === 1 ? "" : "s") + " logged today" : "no trades logged yet today") + "</span></div>" +
+    (lx ? '<div style="font-size:13px;line-height:19px;margin-top:6px"><b>Why ' + esc(mdLabel(ld)) + '</b> <span class="sub">· ' + smoney(lx.pnl) + " · score " + (lx.score == null ? "–" : lx.score.toFixed(1)) + "</span></div>" +
+      '<ul style="margin:2px 0 0;padding-left:16px;font-size:12.5px;line-height:18px">' + lx.lines.map(function (l) { return '<li style="margin-bottom:2px">' + wtm(l.text) + "</li>"; }).join("") + "</ul>" +
+      (wq ? '<div class="sub" style="font-style:italic;margin-top:2px">In my words: “' + esc(wq) + '”</div>' : "")
+      : '<div class="sub" style="margin-top:4px">why_today.json not loaded.</div>') +
     (B ? '<div class="sub">Budget <b class="n" style="color:' + (B.left < 0 ? "var(--r)" : "var(--txt)") + '">' + money(B.left) + "</b> of " + money(B.avail) + " left · $120 per 2 weeks, stacks · new block " + mdLabel(addDays(B.s, 14)) + "</div>" : "") +
-    '<div class="sub" style="margin-top:2px">Trades come in from the nightly import (my_trades_list.json), so today fills in after the close.</div></div>';
+    '<div class="sub" style="margin-top:2px">Trades come in from the nightly import (my_trades_list.json), so today’s “why” shows after the close.</div></div>';
   // 4 verdict tiles
   var T = [];
   if (g && g.regime) { var neg = /NEG/i.test(g.regime), fr2 = flipRead(g, px);
@@ -515,7 +522,7 @@ function paintPlan() {
   var J = D.jl, rules = J && J.entries && J.entries.length ? (J.entries[J.entries.length - 1].checks || []).map(function (c) { return c.rule; }) : [], B = budget();
   var gr = '<div class="card s6 col" style="gap:6px"><span class="lb">Guardrails</span>' +
     (B ? '<div class="row" style="flex-wrap:wrap"><span style="font-size:22px;font-weight:800" class="n ' + (B.left < 0 ? "neg" : "") + '">' + money(B.left) + '</span><span class="sub">of ' + money(B.avail) + " loss budget left · $120 per 2 weeks, stacks · new block " + mdLabel(addDays(B.s, 14)) + "</span></div>" : "") +
-    '<div class="sub">Side on: your side of VWAP + the 17, ROC your way. Side off: a close across VWAP with ROC flipped. Loss limit −$75.</div>' +
+    '<div class="sub">Side on: your side of VWAP + the 17, ROC your way. Side off: a close across VWAP with ROC flipped.</div>' +
     (rules.length ? '<ul class="rules">' + rules.map(function (r) { return "<li>" + esc(minus(r)) + "</li>"; }).join("") + "</ul>" : "") +
     (J && J.exit_rule ? '<details class="fold"><summary>Exit rule (since ' + esc(mdLabel(J.exit_rule.since)) + ") ▸</summary><div style=\"font-size:13px;line-height:19px\">" + esc(J.exit_rule.text) + "</div></details>" : "") + "</div>";
   box.innerHTML = '<div class="pgrid">' + light + gr + '<div class="s12"><div class="pgrid">' + V.join("") + "</div></div>" + lv +

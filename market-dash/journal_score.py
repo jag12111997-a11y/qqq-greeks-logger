@@ -120,15 +120,15 @@ def score_day(date, fills, cancels, note):
         chk(R, 0.12 <= ml <= 0.22, "median loser −$%.2f a contract" % ml)
     else:
         chk(R, None, "no losers")
-    # daily stop: no new entry after 3 losses in a row or −$75
+    # daily stop: no new entry after 3 losses in a row (Dec 19: the fixed −$75 is gone; the Mistake spend box replaces it)
     run, cum, broke, why = 0, 0.0, False, "kept"
     for f in sorted(fills, key=lambda x: x["t1"]):
         later = [g for g in fills if g["t0"] > f["t1"]]
         run = run + 1 if f["pnl"] < -0.5 else 0
         cum += f["pnl"]
-        if (run >= 3 or cum <= -75) and later and not broke:
-            broke, why = True, "kept trading at %s after %s" % (hm(f["t1"]), "3 losses in a row" if run >= 3 else "−$75")
-    chk("Done after 3 losses in a row or −$75", not broke, why)
+        if run >= 3 and later and not broke:
+            broke, why = True, "kept trading at %s after 3 losses in a row" % hm(f["t1"])
+    chk("Done after 3 losses in a row", not broke, why)
     # chasing: needs cancelled entries (Webull pull days only)
     if cancels is None:
         chk("No chasing ($0.10+ past entry)", None, "not in the CSV export")
@@ -251,7 +251,7 @@ def main():
                    "exit_rule": {"since": "2026-11-25", "text": "TESTING, NOT PROVEN (Nov 28 independent check: with realistic stop fills the ladder and the +2.00 target did not beat a plain stop; being re-tested on full-day option prices). What held: a $0.15 stop set the moment you enter. Under test: LADDER + 2.00 — stop $0.15 under entry and a take-profit order at +2.00. "
                                  "At +0.30 stop to breakeven, at +0.60 lock +0.30, keep stepping 0.30 behind. At +2.00 take it all; "
                                  "if the trend holds (pullback under $1) re-enter a fresh $0.80–1.20 contract the same way. "
-                                 "Trend day = trade with it only, no fades. Flat first 15 min = 2 trades max. Daily stop −$75."},
+                                 "Trend day = trade with it only, no fades. Flat first 15 min = 2 trades max."},
                    "entries": out[::-1],
                    "weeks": weeks_from(days, out)}, fh, indent=1)
     for e in out:

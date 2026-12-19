@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-18",
- "built": "2026-12-19 02:02 UTC",
+ "built": "2026-12-19 15:24 UTC",
  "periods": {
   "early": [
    "2026-07-14",
@@ -19,7 +19,7 @@
   "too few": 6,
   "by definition": 2,
   "after the fact": 3,
-  "fails": 5,
+  "fails": 4,
   "weak": 3
  },
  "claims": [
@@ -693,40 +693,6 @@
    "recent_new_days": 15
   },
   {
-   "id": "habit_after_75",
-   "status": "fails",
-   "where": "Stats page habits box (habits.json)",
-   "claim": "Kept trading after −$75 on the day (the Monday alarm)",
-   "kind": "alarm",
-   "measure": "per-contract $ per trade, with minus without",
-   "early": {
-    "with_n": 35,
-    "without_n": 287,
-    "days": 47,
-    "days_with": 11,
-    "days_without": 47,
-    "with_minus_without": 16.89,
-    "range": [
-     -3.23,
-     59.67
-    ]
-   },
-   "recent": {
-    "with_n": 74,
-    "without_n": 184,
-    "days": 19,
-    "days_with": 11,
-    "days_without": 19,
-    "with_minus_without": -2.87,
-    "range": [
-     -13.9,
-     11.94
-    ]
-   },
-   "note": "site calls it 'alarm'",
-   "recent_new_days": 15
-  },
-  {
    "id": "morning_type_streak",
    "status": "fails",
    "where": "morning-types.html streak line (regime_tracker.json)",
@@ -753,7 +719,7 @@
     "edge_pct": -1.41,
     "range_pct": [
      -14.08,
-     11.27
+     12.68
     ]
    },
    "recent": {
@@ -801,8 +767,8 @@
     "saved_actual_size": 506.0,
     "saved_vs_random": 429.93,
     "range": [
-     6.51,
-     927.58
+     8.52,
+     937.37
     ]
    },
    "recent": {
@@ -817,8 +783,8 @@
     "saved_actual_size": 693.0,
     "saved_vs_random": 287.33,
     "range": [
-     -106.24,
-     675.02
+     -114.22,
+     659.93
     ]
    },
    "note": "Decisions = lots of the same day/side/strike bought within 5 min. Only earlier entries are used for each ping. The 3-part rule was picked on Sep 4-Nov 27 data (post-hoc), so it is only tested for real on days after Nov 27.",
