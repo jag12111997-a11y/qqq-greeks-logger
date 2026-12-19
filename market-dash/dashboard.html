@@ -3964,24 +3964,33 @@
   }
 
   var LIVE_CANDLE_HISTORY = null;
-  // Live pull (test switch ?live=pull): today's 1-min bars straight from Alpaca through the relay (~15 s old),
-  // merged into the candle history so the QQQ chart doesn't wait for GitHub Pages. Off -> nothing changes.
-  var PULL_ON = /[?&]live=pull\b/.test(location.search);
+  // Live pull: today's 1-min bars straight from Alpaca through the relay (~15 s old; the relay makes one Alpaca call per 15 s
+  // for everyone), merged into the candle history so the chart, story box and odds don't wait for GitHub Pages (~6 min).
+  // Dec 19: on by default (was the test switch ?live=pull); ?live=nopull turns it off. During the session it runs every 15 s (cycleQqq).
+  var PULL_ON = !/[?&]live=nopull\b/.test(location.search);
+  var PULL_LAST = null;    // last relay copy, re-merged when the Pages copy reloads (so the story never steps back)
+  var BARS_AT = { pull: 0, pages: 0 };   // unix s each copy was made: 1-min bars ending after this were still forming
+  function utcS(st) { var t = Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(String(st)) ? st : String(st).replace(" ", "T") + "Z"); return isFinite(t) ? t / 1000 : 0; }
+  function pullMerge(cs) {
+    var m = LIVE_CANDLE_HISTORY.minute, at = {}, changed = false, older = BARS_AT.pull < BARS_AT.pages;   // an older relay copy only adds bars
+    m.forEach(function (c, i) { at[c.time] = i; });
+    cs.forEach(function (c) {
+      var i = at[c.time];
+      if (i == null) { m.push(c); changed = true; }
+      else if (older) return;
+      else if (m[i].close !== c.close || m[i].high !== c.high || m[i].low !== c.low || m[i].volume !== c.volume) { m[i] = c; changed = true; }
+    });
+    if (changed) m.sort(function (a, b) { return a.time - b.time; });
+    return changed;
+  }
   function pullTodayBars() {
     if (!PULL_ON || !LIVE_CANDLE_HISTORY || !Array.isArray(LIVE_CANDLE_HISTORY.minute)) return Promise.resolve(false);
     return fetch("https://gex-relay.jag12111997.workers.dev/live/bars", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (j) {
-        if (!j || !Array.isArray(j.candles) || !j.candles.length) return false;
-        var m = LIVE_CANDLE_HISTORY.minute, at = {}, changed = false;
-        m.forEach(function (c, i) { at[c.time] = i; });
-        j.candles.forEach(function (c) {
-          var i = at[c.time];
-          if (i == null) { m.push(c); changed = true; }
-          else if (m[i].close !== c.close || m[i].high !== c.high || m[i].low !== c.low || m[i].volume !== c.volume) { m[i] = c; changed = true; }
-        });
-        if (changed) m.sort(function (a, b) { return a.time - b.time; });
-        return changed;
+        if (!j || !Array.isArray(j.candles) || !j.candles.length || !LIVE_CANDLE_HISTORY) return false;
+        PULL_LAST = j; BARS_AT.pull = utcS(j.generated_utc);
+        return pullMerge(j.candles);
       });
   }
   function loadCandleHistory() {
@@ -3990,7 +3999,8 @@
       .then(function(history) {
         if (!history || !Array.isArray(history.daily) || !Array.isArray(history.minute)) return;
         var changed = !LIVE_CANDLE_HISTORY || LIVE_CANDLE_HISTORY.generated_utc !== history.generated_utc;
-        LIVE_CANDLE_HISTORY = history;
+        LIVE_CANDLE_HISTORY = history; BARS_AT.pages = utcS(history.generated_utc);
+        if (changed && PULL_LAST) pullMerge(PULL_LAST.candles);
         if (changed) renderAllWidgets();
       }).catch(function() { /* Keep existing bars and retry next cycle. */ });
   }
@@ -4097,8 +4107,15 @@
   function storyLive(minute) {
     if (!window.StoryEngine || !minute || !minute.length) return null;
     // completed 2-min bars only: a bar is complete when now >= its end time (the forming bar is left out)
-    var nowS = Date.now() / 1000;
+    var nowS = Date.now() / 1000, asOf = Math.max(BARS_AT.pull, BARS_AT.pages);
+    // Dec 19: a 2-min bar counts only once both its minutes are complete in the data we have (not just by the clock):
+    // a copy made mid-minute holds a forming bar, which must not make (or unmake) a call.
+    if (asOf > 0 && minute === (LIVE_CANDLE_HISTORY && LIVE_CANDLE_HISTORY.minute)) nowS = Math.min(nowS, asOf);
     minute = minute.filter(function (c) { return c.time - (Math.floor(c.time / 60) % 2) * 60 + 120 <= nowS; });
+    // bystander fix: a copy made a few seconds after a close may not have that bar's 2nd minute yet (Alpaca publishes it late);
+    // if the newest 2-min bar has only its 1st minute and the copy is < 20 s past its end, leave it out until the next pull.
+    if (asOf > 0 && nowS === asOf && minute.length) { var lc = minute[minute.length - 1];
+      if (Math.floor(lc.time / 60) % 2 === 0 && asOf < lc.time + 120 + 20) minute = minute.slice(0, -1); }
     if (!minute.length) return null;
     var L = minute[minute.length - 1], key = L.time + ":" + minute.length + ":" + L.close + ":" + L.volume;
     if (STORY.cache && STORY.cache.key === key) return STORY.cache.v;
@@ -4154,14 +4171,26 @@
     if (!c || !c["Jul-Oct"] || !c["Nov-Dec"]) return false;
     return !(c["Jul-Oct"].skill > 0) || !(c["Nov-Dec"].skill > 0);
   }
+  // Dec 19: the floating A−/A+/auto box (readable.js, fixed bottom-left) can sit over the pane's left edge (y labels, 6:30 start).
+  // Desktop only: when it does, the pane gets a left gutter just wide enough (re-checked on scroll / resize).
+  function gxoGutter(paneEl, Hh) {
+    var rz = document.getElementById("rz-box");
+    if (!rz || !paneEl || (window.innerWidth || 1280) <= 640) return 0;
+    var a = rz.getBoundingClientRect(), b = paneEl.getBoundingClientRect(), z = paneEl.clientWidth ? b.width / paneEl.clientWidth : 1;
+    if (!a.width || !(z > 0) || a.top >= b.top + Hh * z || a.bottom <= b.top || a.right <= b.left || a.left >= b.right) return 0;
+    return Math.min(260, Math.ceil((a.right + 6 - b.left) / z));
+  }
   function oddsPaneHtml() {
     var sv = storyView(null, storyCut()), v = sv.v;
-    var css = '<style>#gx-odds-pane .gxo{position:relative;height:110px;background:#0c0c14;border-top:1px solid #1c1c28;color:#8b8ba6;font:9.5px ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;overflow:hidden}' +
-      '#gx-odds-pane .gxo span{position:absolute;white-space:nowrap;line-height:11px}' +
+    // Dec 19: desktop pane ~2x taller with bigger text (user: "how small the box is for the probabilities on my computer"); phone unchanged
+    var paneEl = document.getElementById("gx-odds-pane"), phone = (window.innerWidth || 1280) <= 640, Hh = phone ? 90 : 200, LH = phone ? 11 : 15;
+    var G = gxoGutter(paneEl, Hh); window._gxoG = G;
+    var css = '<style>#gx-odds-pane{background:#0c0c14}#gx-odds-pane .gxo{position:relative;height:200px;background:#0c0c14;border-top:1px solid #1c1c28;color:#8b8ba6;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;overflow:hidden}' +
+      '#gx-odds-pane .gxo span{position:absolute;white-space:nowrap;line-height:15px}' +
       '#gx-odds-pane .gxo .gxs{display:none}' +
-      '#gx-odds-pane .gxo-t{background:#0c0c14;color:#8b8ba6;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;padding:5px 10px;border-top:1px solid #1c1c28;pointer-events:none}' +
-      '@media (max-width:640px){#gx-odds-pane .gxo{height:90px;font-size:8.5px}#gx-odds-pane .gxo .gxl{display:none}#gx-odds-pane .gxo .gxs{display:inline}}</style>';
-    var quiet = function (t) { return css + '<div class="gxo-t">' + esc(t) + '</div>'; };
+      '#gx-odds-pane .gxo-t{background:#0c0c14;color:#8b8ba6;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;padding:7px 12px;border-top:1px solid #1c1c28;pointer-events:none}' +
+      '@media (max-width:640px){#gx-odds-pane .gxo{height:90px;font-size:8.5px}#gx-odds-pane .gxo span{line-height:11px}#gx-odds-pane .gxo-t{font-size:10px;padding:5px 10px}#gx-odds-pane .gxo .gxl{display:none}#gx-odds-pane .gxo .gxs{display:inline}}</style>';
+    var quiet = function (t) { return css + '<div class="gxo-t"' + (G ? ' style="padding-left:' + (G + 12) + 'px"' : '') + '>' + esc(t) + '</div>'; };
     if (!v || !v.phases || !v.phases.length) return sv.live || sv.cut != null ? quiet("odds start when phase 1 starts") : "";
     var ride = null;
     v.phases.forEach(function (p) { if (!ride && p.phase === "RIDE") ride = p; });
@@ -4194,7 +4223,7 @@
         paths[k] += (paths[k] === "" ? "M" : "L") + x0 + " " + y + "L" + Math.max(x0, x1) + " " + y;
       });
     });
-    var L = 30, Rm = 34, T = 14, B = 15;   // plot margins (px): y labels left, end labels right, legend top, ticks bottom
+    var L = phone ? 30 : 46, Rm = phone ? 34 : 48, T = phone ? 14 : 21, B = phone ? 15 : 20;   // plot margins (px): y labels left, end labels right, legend top, ticks bottom
     var pl = function (xm) { return "calc(" + L + "px + (100% - " + (L + Rm) + "px) * " + (xm / 150).toFixed(4) + ")"; };
     // markers: PHASE 1 COMPLETE / PHASE 2 / FLIP (first bar of each)
     var mks = [], seenM = {};
@@ -4209,32 +4238,32 @@
       '<line x1="0" x2="150" y1="50" y2="50" stroke="#3a3a4a" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>' +
       mks.map(function (k) { return '<line x1="' + X(k.m) + '" x2="' + X(k.m) + '" y1="0" y2="100" stroke="' + k.col + '" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>'; }).join("") +
       order.map(function (k) { var q = k.split(":")[1], st = STY[q] || ["#c9cbd6", ""];
-        return '<path d="' + paths[k] + '" fill="none" stroke="' + st[0] + '" stroke-width="2"' + (st[1] ? ' stroke-dasharray="' + st[1] + '"' : "") + (storyOddsDim(q) ? ' opacity="0.4"' : "") + ' vector-effect="non-scaling-stroke"/>'; }).join("") + '</svg>';
+        return '<path d="' + paths[k] + '" fill="none" stroke="' + st[0] + '" stroke-width="' + (phone ? 2 : 2.5) + '"' + (st[1] ? ' stroke-dasharray="' + st[1] + '"' : "") + (storyOddsDim(q) ? ' opacity="0.4"' : "") + ' vector-effect="non-scaling-stroke"/>'; }).join("") + '</svg>';
     // label layout in px (pane width now; desktop 110 px tall, phone 90): end labels first, spread >= 11 px apart, then markers avoid them
-    var paneEl = document.getElementById("gx-odds-pane"), W = (paneEl && paneEl.clientWidth) || (window.innerWidth || 1280), phone = (window.innerWidth || 1280) <= 640;
-    var Hh = phone ? 90 : 110, pw = W - L - Rm, cw = phone ? 5.2 : 5.8, ph = Hh - T - B;
+    var W = ((paneEl && paneEl.clientWidth) || (window.innerWidth || 1280)) - G;
+    var pw = W - L - Rm, cw = phone ? 5.2 : 7.85, ph = Hh - T - B;
     var xpx = function (m) { return L + pw * m / 150; }, ypx = function (pc) { return T + ph * (100 - pc) / 100; };
     var last = pts[pts.length - 1], labs = SE.oddsLabels(last.g, last.side);
-    var ends = labs.map(function (x) { return { q: x.q, pc: last[x.q], y: ypx(last[x.q]) - 5.5, col: (STY[x.q] || ["#c9cbd6"])[0] }; }).sort(function (a, b) { return a.y - b.y; });
+    var ends = labs.map(function (x) { return { q: x.q, pc: last[x.q], y: ypx(last[x.q]) - LH / 2, col: (STY[x.q] || ["#c9cbd6"])[0] }; }).sort(function (a, b) { return a.y - b.y; });
     var top0 = 1, bot0 = Hh - B - 6;
-    for (var i = 1; i < ends.length; i++) if (ends[i].y < ends[i - 1].y + 11) ends[i].y = ends[i - 1].y + 11;
+    for (var i = 1; i < ends.length; i++) if (ends[i].y < ends[i - 1].y + LH) ends[i].y = ends[i - 1].y + LH;
     var over = ends.length ? ends[ends.length - 1].y - bot0 : 0;
     if (over > 0) ends.forEach(function (e) { e.y -= over; });
-    for (i = ends.length - 2; i >= 0; i--) if (ends[i].y > ends[i + 1].y - 11) ends[i].y = ends[i + 1].y - 11;
+    for (i = ends.length - 2; i >= 0; i--) if (ends[i].y > ends[i + 1].y - LH) ends[i].y = ends[i + 1].y - LH;
     if (ends.length && ends[0].y < top0) { var sh = top0 - ends[0].y; ends.forEach(function (e) { e.y += sh; }); }
-    var boxes = ends.map(function (e) { return { x0: xpx(endM) + 3, x1: xpx(endM) + 3 + cw * ((e.pc + "%").length), y0: e.y, y1: e.y + 11 }; });
+    var boxes = ends.map(function (e) { return { x0: xpx(endM) + 3, x1: xpx(endM) + 3 + cw * ((e.pc + "%").length), y0: e.y, y1: e.y + LH }; });
     var hit = function (b) { return boxes.some(function (o) { return b.x0 < o.x1 + 2 && o.x0 < b.x1 + 2 && b.y0 < o.y1 && o.y0 < b.y1; }); };
     var mkHtml = mks.map(function (k) {
       var w = cw * (phone ? k.sht : k.lng).length, mx = xpx(X(k.m)), pick = null;
       for (var r = 0; r < 6 && !pick; r++) {
-        var y0 = T + 1 + r * 11;
+        var y0 = T + 1 + r * LH;
         [[mx + 3, mx + 3 + w], [mx - 3 - w, mx - 3]].forEach(function (c) {
           if (pick || c[0] < L - 2 || c[1] > W - 2) return;
-          var b = { x0: c[0], x1: c[1], y0: y0, y1: y0 + 11 };
+          var b = { x0: c[0], x1: c[1], y0: y0, y1: y0 + LH };
           if (!hit(b)) pick = b;
         });
       }
-      if (!pick) pick = { x0: mx + 3, x1: mx + 3 + w, y0: T + 1, y1: T + 12 };
+      if (!pick) pick = { x0: mx + 3, x1: mx + 3 + w, y0: T + 1, y1: T + 1 + LH };
       boxes.push(pick);
       return '<span style="left:' + pick.x0.toFixed(1) + 'px;top:' + pick.y0.toFixed(1) + 'px;color:' + k.col + ';font-weight:700;background:#0c0c14;padding:0 1px"><span class="gxl" style="position:static">' + esc(k.lng) + '</span><span class="gxs" style="position:static">' + esc(k.sht) + '</span></span>';
     }).join("");
@@ -4243,10 +4272,17 @@
       return '<span style="left:' + pl(mins(t)) + ';bottom:2px;transform:translateX(-' + (i === 0 ? 0 : (i === 5 ? 100 : 50)) + '%)">' + t + '</span>';
     }).join("");
     var pt = function (pc) { return "calc(" + T + "px + (100% - " + (T + B) + "px) * " + ((100 - pc) / 100).toFixed(4) + ")"; };
-    var ylab = '<span style="left:4px;top:calc(' + pt(100) + ' - 5px)">100%</span><span style="left:4px;top:calc(' + pt(50) + ' - 5px)">50%</span><span style="left:4px;top:calc(' + pt(0) + ' - 6px)">0%</span>';
+    var yo = phone ? 5 : 7, ylab = '<span style="left:4px;top:calc(' + pt(100) + ' - ' + yo + 'px)">100%</span><span style="left:4px;top:calc(' + pt(50) + ' - ' + yo + 'px)">50%</span><span style="left:4px;top:calc(' + pt(0) + ' - ' + (yo + 1) + 'px)">0%</span>';
     var legend = '<span style="left:' + L + 'px;top:2px">' + labs.map(function (x) { var st = STY[x.q] || ["#c9cbd6", ""], dim = storyOddsDim(x.q);
       return '<b style="color:' + st[0] + (dim ? ';opacity:.55' : '') + '">' + (st[1] ? "- -" : "—") + ' <span class="gxl" style="position:static">' + esc(x.label) + (dim ? ' ≈ usual rate' : '') + '</span><span class="gxs" style="position:static">' + esc(x.short) + (dim ? ' ≈usual' : '') + '</span></b>'; }).join(" &nbsp;") + '</span>';
-    return css + '<div class="gxo" aria-label="Morning odds">' + svg + ylab + legend + mkHtml + endHtml + ticks + '</div>';
+    if (!window._gxoWatch) {   // re-check the A−/A+ overlap when the page scrolls or resizes (repaint only if the gutter changes)
+      window._gxoWatch = 1; var gq = 0;
+      var gchk = function () { if (gq) return; gq = requestAnimationFrame(function () { gq = 0; var op = document.getElementById("gx-odds-pane");
+        if (!op || !op.firstChild) return; var g2 = gxoGutter(op, (window.innerWidth || 1280) <= 640 ? 90 : 200);
+        if (Math.abs(g2 - (window._gxoG || 0)) > 4) { try { op.innerHTML = oddsPaneHtml(); } catch (eG) {} } }); };
+      window.addEventListener("scroll", gchk, { passive: true }); window.addEventListener("resize", gchk);
+    }
+    return css + '<div class="gxo" aria-label="Morning odds"' + (G ? ' style="margin-left:' + G + 'px"' : '') + '>' + svg + ylab + legend + mkHtml + endHtml + ticks + '</div>';
   }
   function storyHtml(minute, cut) {
     if (!QQQ_LAYERS.story) return "";
@@ -4267,7 +4303,7 @@
     var oddsFmt = function (lng) {
       return od.map(function (o) { return '<span style="color:#e8eaed">' + esc((lng ? o.label : o.short) + " " + o.pct + "%") + '</span>'; }).join(" · ");
     };
-    var oddsRow = od.length ? '<div class="qs-odds" style="font-size:10.5px;line-height:1.3;margin-top:2px">' +
+    var oddsRow = od.length ? '<div class="qs-odds" style="font-size:12.5px;line-height:1.3;margin-top:3px">' +
       '<span class="qs-ol">' + (odAt ? '<span style="color:#5f6368">at ' + esc(odAt) + ': </span>' : "") + oddsFmt(true) + '</span><span class="qs-os" style="display:none">' + oddsFmt(false) + '</span></div>' : "";
     var mins = function (c) { var a = c.split(":"); return (+a[0]) * 60 + (+a[1]) - 390; };
     var dn = function (side) { return side < 0 ? "#ff453a" : "#00e676"; };
@@ -4297,11 +4333,11 @@
     }).join("");
     var foot = v.cut ? "replay · " + (v.feed === "sip" ? "full-volume bars" : "site feed (IEX), approximate") : v.live ? (v.done ? "story ends at 9:00 · " : "live · ") + "site feed (IEX), approximate"
       : "by 9:00: " + ({ grind: "complete, no phase 2", "second leg": "phase 2", flip: "flip", trend: "trend", "no ride": "no ride" }[v.by9] || "—") + (v.feed === "sip" ? " · full-volume bars" : " · site feed (IEX)");
-    var html = '<style>.qqq-story{position:absolute;top:6px;left:58px;z-index:4;pointer-events:none;max-width:calc(100% - 120px);width:400px}' +
-      '@media (max-width:640px){.qqq-story{left:34px;width:auto;max-width:calc(100% - 84px);padding:3px 5px 2px!important}.qqq-story .qs-why,.qqq-story .qs-ticks,.qqq-story .qs-foot{display:none!important}.qqq-story .qs-now{font-size:10.5px!important}.qqq-story .qs-odds{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px!important}.qqq-story .qs-ol{display:none!important}.qqq-story .qs-os{display:inline!important}}</style>' +
+    var html = '<style>.qqq-story{position:absolute;top:6px;left:58px;z-index:4;pointer-events:none;max-width:calc(100% - 120px);width:440px}' +
+      '@media (max-width:640px){.qqq-story{left:34px;width:auto;max-width:calc(100% - 84px);padding:3px 5px 2px!important}.qqq-story .qs-why,.qqq-story .qs-ticks,.qqq-story .qs-foot{display:none!important}.qqq-story .qs-now{font-size:10.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qqq-story .qs-odds{margin-top:1px!important}.qqq-story .qs-odds{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px!important}.qqq-story .qs-ol{display:none!important}.qqq-story .qs-os{display:inline!important}}</style>' +
       '<div class="qqq-story" style="' +
       'background:rgba(12,12,20,.86);border:1px solid rgba(245,197,66,.45);border-radius:6px;padding:5px 7px 3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">' +
-      '<div class="qs-now" style="color:#f5c542;font-weight:700;font-size:12px;line-height:1.3">' + esc(v.now) + '</div>' + oddsRow +
+      '<div class="qs-now" style="color:#f5c542;font-weight:700;font-size:14.5px;line-height:1.3">' + esc(v.now) + '</div>' + oddsRow +
       '<div class="qs-why" style="color:#9aa0b5;font-size:10.5px;line-height:1.3;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(v.why || "") + '</div>' +
       '<div style="position:relative;height:15px;margin-top:5px;background:#1e1e2a;border-radius:3px;overflow:hidden">' + strip + '</div>' +
       '<div class="qs-ticks" style="position:relative;height:12px;color:#5f6368;font-size:9px;margin-top:1px">' + ticks + '</div>' +
@@ -10800,9 +10836,15 @@
 
     // QQQ plus the two 3× twins get a faster quote refresh. That keeps both the
     // candle and the leverage-regime weights current without waiting a minute.
+    // Dec 19: during the session (6:25-13:05 PT, weekdays) today's bars are pulled every 15 s too, so a 2-min close
+    // reaches the chart, story box and odds within ~15-30 s instead of the next 60 s cycle / Pages copy.
+    function inSessionPT() {
+      var pt = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles" })), m = pt.getHours() * 60 + pt.getMinutes(), wd = pt.getDay();
+      return wd > 0 && wd < 6 && m >= 385 && m <= 785;
+    }
     function cycleQqq() {
       if (document.hidden) return;
-      Promise.all([fetchOne("QQQ"), fetchOne("TQQQ"), fetchOne("SQQQ")]).then(function () {
+      Promise.all([fetchOne("QQQ"), fetchOne("TQQQ"), fetchOne("SQQQ"), idx === FULL.length - 1 && inSessionPT() ? pullTodayBars().catch(function () { return false; }) : false]).then(function () {
         var info = applyLive();
         if (idx === FULL.length - 1) updateMountedQqqQuote(FULL[FULL.length - 1]);
         // GEX Chart: redraw the current candle and levels with the fresh quote.
