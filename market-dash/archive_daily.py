@@ -60,9 +60,15 @@ def trade_day():
     return max(days) if days else dt.datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
 
 
-def main():
+def main(now=None):
     today = trade_day()                   # the trading date of the data, not the clock
     next_day = (dt.date.fromisoformat(today) + dt.timedelta(days=1)).isoformat()   # UTC stamps of an evening run
+    # Dec 19: a run whose PT date is past the trading date (Dec 25 / Jan 1 / weekend / after midnight) is a non-session
+    # run: it only adds copies that are missing, never replaces a past trading day's copy, and takes only files stamped
+    # with the trading date itself (a Dec 25 stamp is Dec 25's file, not Dec 24's; archive/2026-11-28 pattern).
+    run_pt = (now or dt.datetime.now(dt.timezone.utc)).astimezone(ZoneInfo("America/Los_Angeles")).date().isoformat()
+    non_session = run_pt > today
+    ok_stamps = (today,) if non_session else (today, next_day)
     out = MD / "archive" / today
     for name in FILES:
         src = MD / name
@@ -73,14 +79,16 @@ def main():
         except (OSError, ValueError):
             continue
         d = stamp_date(obj)
-        if d is not None and d not in (today, next_day):
+        if d is not None and d not in ok_stamps:
             continue                      # stale: the file is not from this session
         if d is None:                     # no date stamp (e.g. journal_fills.json): skip if unchanged since the last copy
             prev = sorted(p for p in (MD / "archive").glob("20??-??-??/" + name) if p.parent.name < today)
             if prev and prev[-1].read_bytes() == src.read_bytes():
                 continue
-        out.mkdir(parents=True, exist_ok=True)
         dst = out / name
+        if non_session and dst.exists():
+            continue                      # never overwrite a past trading day from a non-session run
+        out.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst)
         print(dst.relative_to(MD.parent))
 

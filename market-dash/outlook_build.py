@@ -36,13 +36,32 @@ REPO = os.path.dirname(MD)
 PT = ZoneInfo("America/Los_Angeles")
 OUT = os.path.join(MD, "outlook.json")
 
-# NYSE full closes (same list as market_dash_fetch.py MARKET_HOLIDAYS).
-HOLIDAYS = {
-    "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03",
-    "2026-09-07", "2026-11-26", "2026-12-25",
-    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05",
-    "2027-09-06", "2027-11-25", "2027-12-24",
-}
+# NYSE full closes + 1 PM ET early closes: the shared calendar (Dec 19, was a copy of market_dash_fetch.py's list).
+if MD not in sys.path:
+    sys.path.insert(0, MD)
+from market_calendar import MARKET_HOLIDAYS as HOLIDAYS, MARKET_EARLY_CLOSE as EARLY_CLOSE  # noqa: E402
+
+
+def session_end_pt(day):
+    """(hour, minute) PT of the session's last 1-min candle: 12:59, or 9:59 on an early-close day (Dec 24)."""
+    return (9, 59) if day in EARLY_CLOSE else (12, 59)
+
+
+def session_candles(day, candles):
+    """Regular-session candles only. On an early-close day the bars after 1:00 PM ET are dropped (a history file saved
+    before the Dec 19 fix kept after-hours prints: Nov 27 high 651.60 vs the real 651.34). Normal days: unchanged."""
+    if day not in EARLY_CLOSE:
+        return candles
+    end = session_end_pt(day)
+    out = []
+    for b in candles:
+        try:
+            t = dt.datetime.fromtimestamp(int(b["time"]), PT)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if (t.hour, t.minute) <= end:
+            out.append(b)
+    return out
 MERGE_USD = 1.00          # levels within $1 of a stronger one become one thicker line
 
 
@@ -165,14 +184,14 @@ def latest_day_file(today_pt=None):
                 doc = json.load(f)
         except (OSError, ValueError):
             continue
-        c = doc.get("candles") or []
         day = os.path.basename(p)[:10]
+        c = session_candles(day, doc.get("candles") or [])
         if today_pt and day >= today_pt:
             try:
                 last = dt.datetime.fromtimestamp(int(c[-1]["time"]), PT)
             except (IndexError, KeyError, TypeError, ValueError):
                 continue
-            if day > today_pt or (last.hour, last.minute) < (12, 59):
+            if day > today_pt or (last.hour, last.minute) < session_end_pt(day):   # Dec 19: 9:59 PT on early closes
                 continue
         if len(c) >= 30:
             return day, doc
@@ -218,12 +237,12 @@ def build(now_utc, recon=None):
     entry_pm = entry_day == data_day and entry.get("session") == "pm"
 
     # prior regular session H / L / C
-    C = day_doc.get("candles") or []
+    C = session_candles(data_day, day_doc.get("candles") or [])   # Dec 19: real session only on early-close days
     hi = max(float(b["high"]) for b in C)
     lo = min(float(b["low"]) for b in C)
     feed = ((day_doc.get("sources") or {}).get("candles") or "1-min").upper()
-    hl_src = "history/%s.json · %d %s 1-min candles, 6:30-1:00 PT" % (data_day, len(C), feed)
-    if entry_pm and num(g.get("spot")) is not None:
+    hl_src = "history/%s.json · %d %s 1-min candles, 6:30-%s PT" % (data_day, len(C), feed, "10:00 (early close)" if data_day in EARLY_CLOSE else "1:00")
+    if entry_pm and num(g.get("spot")) is not None and data_day not in EARLY_CLOSE:   # Dec 19: the 3 PM spot is 5 h after an early close
         close = num(g.get("spot"))
         close_src = "nightly spot (close), gex.spot of the %s entry" % entry.get("fetched_pt", "")
     else:

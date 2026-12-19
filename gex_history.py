@@ -43,11 +43,15 @@ import requests
 
 import qqq_greeks_logger_alpaca as L
 
+import sys
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "market-dash"))
+import market_calendar as MC                   # Dec 19: shared NYSE calendar (full closes + 1 PM ET early closes)
+
 NY = ZoneInfo("America/New_York")
 UTC = dt.timezone.utc
 DATA = "https://data.alpaca.markets"
 OUT_DIR = Path("market-dash/history")
-OPEN_MIN, CLOSE_MIN = 9 * 60 + 30, 16 * 60     # 9:30 to 16:00 ET, minute starts
+OPEN_MIN, CLOSE_MIN = 9 * 60 + 30, 16 * 60     # 9:30 to 16:00 ET, minute starts (early-close days: MC.close_min_et)
 WINDOW = 15.0                                  # strikes within +/- $15 of spot, as live
 STALE_MINUTES = 15                             # ignore trades older than this for IV
 FORMAT_VERSION = 2
@@ -137,8 +141,9 @@ def iso(t):
 
 def session_bounds(day):
     d = dt.date.fromisoformat(day)
+    end = MC.close_min_et(day)                  # Dec 19: 13:00 ET on early-close days (Nov 27 kept 177 after-hours candles)
     return (dt.datetime(d.year, d.month, d.day, 9, 30, tzinfo=NY),
-            dt.datetime(d.year, d.month, d.day, 16, 0, tzinfo=NY))
+            dt.datetime(d.year, d.month, d.day, end // 60, end % 60, tzinfo=NY))
 
 
 def minute_utc(day, m):
@@ -348,16 +353,17 @@ def build_day(day, api, validate=False):
     logged = load_logged(day)
     complete = {m: s for m, s in logged.items() if s["call"] and s["put"]}
     oi = logged_oi(logged)
-    need = [m for m in range(OPEN_MIN, CLOSE_MIN) if m not in complete]
+    close_min = MC.close_min_et(day)            # Dec 19: 13:00 ET on early-close days; logged minutes after it are dropped
+    need = [m for m in range(OPEN_MIN, close_min) if m not in complete]
     report = {"day": day, "logged_minutes": len(complete), "missing_minutes": len(need)}
 
     bars, candles = None, []
     # Rebuilding today mid-session: never past what Alpaca's history has (the
     # free plan withholds the last 15 minutes), so no minute is invented ahead.
     now_et = dt.datetime.now(NY)
-    last_min = CLOSE_MIN
+    last_min = close_min
     if day == now_et.date().isoformat():
-        last_min = min(CLOSE_MIN, now_et.hour * 60 + now_et.minute - 16)
+        last_min = min(close_min, now_et.hour * 60 + now_et.minute - 16)
     try:
         if api:
             bars, candles = fetch_day_bars(day, api, oi, report)
@@ -370,7 +376,7 @@ def build_day(day, api, validate=False):
     L._WALLS.update({"date": day, "call": None, "put": None,
                      "call_try": (None, 0), "put_try": (None, 0)})
     frames, points, rebuilt, skipped = [], [], 0, 0
-    for m in range(OPEN_MIN, CLOSE_MIN):
+    for m in range(OPEN_MIN, close_min):
         if m in complete:
             gx, b = logged_gex(day, complete[m], m, bars), 0
         elif bars and m <= last_min:
@@ -398,9 +404,10 @@ def fetch_day_bars(day, api, oi, report):
     stock, feed = api.stock_bars(day)
     report["stock_feed"] = feed
     candles = []
+    close_min = MC.close_min_et(day)
     for b in stock:
         t = dt.datetime.fromisoformat(b["t"].replace("Z", "+00:00"))
-        if OPEN_MIN <= et_minute(t) < CLOSE_MIN:
+        if OPEN_MIN <= et_minute(t) < close_min:
             candles.append({"time": int(t.timestamp()), "open": b["o"], "high": b["h"],
                             "low": b["l"], "close": b["c"], "volume": b.get("v", 0)})
     if not stock:
@@ -604,12 +611,15 @@ def main():
         return
 
     today = dt.datetime.now(NY).date().isoformat()
-    if not os.path.isdir(f"data/{today}"):              # Dec 2: a nightly that starts after midnight NY (05:00 UTC) gives
-        logged = sorted(d for d in (os.path.basename(p) for p in glob.glob("data/????-??-??")) if d <= today)
+    if not os.path.isdir(f"data/{today}") or not MC.is_session(today):   # Dec 2 / Dec 19 (closed day -> last session): a nightly that starts after midnight NY (05:00 UTC) gives
+        logged = sorted(d for d in (os.path.basename(p) for p in glob.glob("data/????-??-??")) if d <= today and MC.is_session(d))
         today = logged[-1] if logged else today         # the last logged session its final rebuild, not an empty new day
     days = args.days or sorted(os.path.basename(p) for p in glob.glob("data/????-??-??"))
     days = [today if d == "today" else d for d in days]
     for day in days:
+        if not MC.is_session(day):                      # Dec 19: never build history/<closed day>.json (Thanksgiving leftover)
+            print(json.dumps({"day": day, "skipped": "market closed (weekend / NYSE holiday)"}), flush=True)
+            continue
         if args.merge_remote:
             merge_remote_csvs(day)
         try:

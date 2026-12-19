@@ -2350,6 +2350,9 @@ def _sanitize_nan(obj):
 def write_dated_json(entry):
     date = entry["entry_date"]
     session = entry.get("session", "am")
+    if _closed_day(date):                 # Dec 19: no data/<closed day>/ folder (Dec 25 / Jan 1 runs)
+        log(f"Market closed on {date} (weekend / holiday): no dated snapshot written")
+        return None
     folder = os.path.join(BASE_DIR, "data", date, session)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, f"market_dash_{date}_{session}.json")
@@ -2363,16 +2366,13 @@ def write_dated_json(entry):
 
 # Nov 29 (audit): US market holidays (NYSE full closes). A closed day used to be logged as a session
 # with stale / copied numbers (Thanksgiving Nov 26), which then counted as a trading day everywhere.
-MARKET_HOLIDAYS = {
-    "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03",
-    "2026-09-07", "2026-11-26", "2026-12-25",
-    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05",
-    "2027-09-06", "2027-11-25", "2027-12-24",
-}
-
-
-# Nov 29: 1:00 PM ET early closes (day after Thanksgiving, Christmas Eve).
-MARKET_EARLY_CLOSE = {"2026-11-27", "2026-12-24", "2027-11-26", "2027-12-23"}
+# Dec 19: both lists now live in market_calendar.py (one shared NYSE calendar); same names here for every importer.
+try:
+    from market_calendar import MARKET_HOLIDAYS, MARKET_EARLY_CLOSE
+except ImportError:                       # imported from another folder without market-dash/ on sys.path
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    from market_calendar import MARKET_HOLIDAYS, MARKET_EARLY_CLOSE
 
 
 def _closed_day(day):

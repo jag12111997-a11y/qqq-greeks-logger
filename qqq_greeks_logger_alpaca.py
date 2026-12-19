@@ -59,6 +59,10 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+import sys
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "market-dash"))
+import market_calendar as MC            # Dec 19: shared NYSE calendar (full closes + 1 PM ET early closes)
+
 SYMBOL = "QQQ"
 BASE_DIR = "data"                       # top-level folder for organized history
 SESSION = os.environ.get("SESSION", "").lower()   # "am" / "pm" / "pre" (auto am/pm if blank)
@@ -940,7 +944,8 @@ def get_qqq_minute_bars():
     start_iso = session_open.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     # Stop at the 3:59 PM bar: after-hours IEX prints were leaking into the
     # candles, VWAP and A/D after 4:00 PM.
-    session_close = min(now_ny, now_ny.replace(hour=15, minute=59, second=59, microsecond=0))
+    close_h = MC.close_min_et(now_ny.date()) // 60 - 1    # Dec 19: 12:59 bar on early-close days (Dec 24)
+    session_close = min(now_ny, now_ny.replace(hour=close_h, minute=59, second=59, microsecond=0))
     end_iso = session_close.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     bars, page_token = [], None
     for _ in range(12):                       # hard cap on pagination (safety)
@@ -1266,9 +1271,23 @@ def refresh_candles():
         print(f"Candle history skipped (keeping previous data): {exc}")
 
 
+def past_early_close(now=None):
+    """Dec 19: True once an early-close day (Dec 24) is past its 1:00 PM ET close: quotes after it are frozen, so they
+    are not logged (Nov 27 logged them until 2:43 PM PT). Normal days are unchanged."""
+    now_ny = (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(ZoneInfo("America/New_York"))
+    return MC.is_early_close(now_ny.date()) and now_ny >= MC.close_dt(now_ny.date())
+
+
 def main():
     if not API_KEY or not API_SECRET:
         print("STOP: ALPACA_API_KEY / ALPACA_API_SECRET not set.")
+        return
+    today_ny = MC.today_ny()
+    if not MC.is_session(today_ny):     # Dec 19: Dec 25 / Jan 1 / weekends: no data/<day>/ files at all
+        print(f"Market closed on {today_ny} (weekend / NYSE holiday): nothing logged.")
+        return
+    if past_early_close():
+        print(f"Early close {today_ny}: past the 1:00 PM ET close, nothing logged.")
         return
 
     # Fetch candle history at the start of every run (and every few minutes in
@@ -1295,6 +1314,9 @@ def main():
     retry_push = False
     count = 0
     while time.monotonic() - start < DURATION_SECONDS:
+        if past_early_close():
+            print("Early close: 1:00 PM ET reached, stopping the loop.")
+            break
         try:
             snapshot_and_write(get_spot_price())    # calls + puts (separate files) + live GEX
             count += 1

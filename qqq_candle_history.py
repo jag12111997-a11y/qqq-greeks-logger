@@ -8,6 +8,10 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+import sys
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'market-dash'))
+import market_calendar as MC  # Dec 19: shared NYSE calendar (early closes end at 13:00 ET)
+
 HISTORY_PATH = Path('market-dash/qqq_candle_history.json')
 NY = ZoneInfo('America/New_York')
 
@@ -37,8 +41,8 @@ def normalize_bars(rows, intraday=False):
         if intraday:
             local = stamp.astimezone(NY)
             minutes = local.hour * 60 + local.minute
-            if local.weekday() >= 5 or not 570 <= minutes < 960:
-                continue
+            if local.weekday() >= 5 or not 570 <= minutes < MC.close_min_et(local.date()):
+                continue  # Dec 19: early-close days stop at 12:59 ET (Nov 27 kept after-hours bars to 15:59)
         values = [float(row[k]) for k in ('o', 'h', 'l', 'c', 'v')]
         if not all(math.isfinite(v) for v in values):
             continue
