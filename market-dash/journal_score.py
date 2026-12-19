@@ -134,7 +134,7 @@ def score_day(date, fills, cancels, note):
         chk("No chasing ($0.10+ past entry)", None, "not in the CSV export")
     else:
         ch = [c for c in cancels for f in fills if f["side"] == c["side"] and 0 <= f["t0"] - c["t"] <= 120 and f["buy"] - c["lim"] >= 0.10]
-        chk("No chasing ($0.10+ past entry)", not ch, "%d chased fills" % len(ch) if ch else "none")
+        chk("No chasing ($0.10+ past entry)", not ch, "%d fills bought after price ran $0.10+" % len(ch) if ch else "none")
     # open whiplash: 3+ entries in 6:30–6:45 with both sides
     early = [f for f in fills if 6.5 * 3600 <= f["t0"] < 6.75 * 3600]
     whip = len(early) >= 3 and len(set(f["side"] for f in early)) > 1

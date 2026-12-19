@@ -172,10 +172,10 @@ function renderNotebook(e, widget) {
   html += section('notes', 'Notes') + textarea('notes', 'Scratch pad...', 160) + '</section>';
   html += section('scorecard', 'Scorecard') + '<div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px">Rate your process (not your P/L)</div>';
   ['Waited for setup','Followed thesis','Sized correctly','Managed risk','No revenge trades','Accepted outcome'].forEach(function(name) {
-    html += '<div style="display:flex;align-items:center;gap:6px;padding:4px 0"><span style="flex:1;font-size:11px">' + name + '</span><div style="display:flex;gap:2px">';
+    html += '<div style="display:flex;align-items:center;gap:6px;padding:4px 0"><span style="flex:1;font-size:11px">' + (name==='No revenge trades'?'Every re-entry had a chart reason':name) + '</span><div style="display:flex;gap:2px">';
     for (var score = 1; score <= 5; score++) {
       var selected = draft.scores[name] === score;
-      html += '<button aria-label="' + name + ': ' + score + '/5" aria-pressed="' + selected + '" data-notebook-score="' + name + '" data-score="' + score + '" onclick="scoreNotebook(this)" style="border:none;border-radius:2px;cursor:pointer;background:' + (selected ? 'var(--accent)' : 'var(--line)') + ';color:' + (selected ? '#000' : 'var(--dim)') + '">' + score + '</button>';
+      html += '<button aria-label="' + (name==='No revenge trades'?'Every re-entry had a chart reason':name) + ': ' + score + '/5" aria-pressed="' + selected + '" data-notebook-score="' + name + '" data-score="' + score + '" onclick="scoreNotebook(this)" style="border:none;border-radius:2px;cursor:pointer;background:' + (selected ? 'var(--accent)' : 'var(--line)') + ';color:' + (selected ? '#000' : 'var(--dim)') + '">' + score + '</button>';
     }
     html += '</div></div>';
   });
@@ -245,7 +245,7 @@ renderPastEntries();
   function card(e,open){
     var sc=e.score, c=col(sc), pnl=(e.pnl>=0?'+$':'−$')+Math.abs(Math.round(e.pnl));
     var checks=e.checks.map(function(k){var ic=k.ok===true?'✓':k.ok===false?'✗':'–',kc=k.ok===true?'#A8D8B4':k.ok===false?'#FF5A2E':'#8E9C8F';
-      return '<div style="display:flex;gap:8px;font-size:11px;padding:2px 0"><span style="color:'+kc+';width:12px">'+ic+'</span><span style="flex:1;color:'+(k.ok===null?'#8E9C8F':'var(--txt)')+'">'+E(k.rule)+'</span><span style="color:var(--dim)">'+E(k.why)+'</span></div>';}).join('');
+      return '<div style="display:flex;gap:8px;font-size:11px;padding:2px 0"><span style="color:'+kc+';width:12px">'+ic+'</span><span style="flex:1;color:'+(k.ok===null?'#8E9C8F':'var(--txt)')+'">'+E({'No chasing ($0.10+ past entry)':'Didn\'t buy after price ran $0.10+ past the entry','Waited for a setup (no open whiplash)':'Waited for a setup (no calls and puts both in 6:30–6:45)','Sat out on time (+$60 on a flipping tape)':'Sat out on time (+$60 while price kept switching direction)'}[k.rule]||k.rule)+'</span><span style="color:var(--dim)">'+E(k.why)+'</span></div>';}).join('');
     var txt=e.ramble?'<div style="font-size:12px;line-height:1.5;margin:8px 0">'+E(e.summary)+'</div>'
       +'<div style="font-size:11px;margin:4px 0"><span style="color:#A8D8B4">RIGHT</span> '+E(e.right)+'</div>'
       +'<div style="font-size:11px;margin:4px 0 8px"><span style="color:#FF5A2E">FIX</span> '+E(e.fix)+'</div>'
@@ -262,23 +262,23 @@ renderPastEntries();
       +'<div style="font-size:10px;color:var(--dim);margin-top:4px">'+e.kept+' of '+e.of+' rules kept'+(e.first?' · '+e.first+'–'+e.last+' PT':'')+'</div></details>';
   }
   // ===== Nov 29: YOU AGENT — nightly soft pings on how you traded (you_agent.json, built by you_agent.py). Never scored. =====
-  var WHY={fast:'under 3 min after your last entry',candle:'2nd entry in this 20-min candle',flip:'flipped calls ↔ puts within 5 min',add_above:'added above your fill while holding'};
+  var WHY={fast:'under 3 min after your last entry',candle:'2nd entry in this 20-min candle',flip:'switched calls ↔ puts within 5 min',add_above:'added above your fill while holding'};
   function youAgent(d){
     var Y=window.YA&&window.YA.days&&window.YA.days[d],N=(window.YA&&window.YA.notes)||{};if(!Y)return '';
     var m=function(v){v=Math.round(v);return (v<0?'−$':'+$')+Math.abs(v);},pc2=function(v){return v>0.5?'#A8D8B4':v<-0.5?'#FF5A2E':'#D9C48A';};
     var dim=function(t){return '<span style="color:var(--dim)">'+t+'</span>';},C=Y.churn,K=Y.chase,W=Y.drawdown,A=Y.account,h='';
-    var parts=[['fast','under 3 min'],['candle','2nd in a candle'],['flip','flip'],['add_above','add above fill']].filter(function(p){return C.by[p[0]]&&C.by[p[0]].n;})
+    var parts=[['fast','under 3 min'],['candle','2nd in a candle'],['flip','switched side'],['add_above','add above fill']].filter(function(p){return C.by[p[0]]&&C.by[p[0]].n;})
       .map(function(p){return C.by[p[0]].n+' '+p[1]+(C.by[p[0]].n>1&&p[0]==='flip'?'s':'');});
-    h+='<div><b>Churn:</b> '+(C.pings?C.pings+' ping'+(C.pings===1?'':'s')+' · those trades <b style="color:'+pc2(C.pnl)+'">'+m(C.pnl)+'</b> '+dim('('+E(parts.join(' · '))+')'):dim('none'))+'</div>';
+    h+='<div><b>Back in within a few minutes:</b> '+(C.pings?C.pings+' trade'+(C.pings===1?'':'s')+' · those trades <b style="color:'+pc2(C.pnl)+'">'+m(C.pnl)+'</b> '+dim('('+E(parts.join(' · '))+')'):dim('none'))+'</div>';
     if(C.pings)h+='<div style="font-size:10px;color:var(--dim);margin:0 0 3px">'+E(N.churn||'')+'</div>';
-    h+='<div><b>Chase / failed-break fade:</b> '+(!K.ok?dim('no QQQ candles for this day'):K.n?K.n+' entr'+(K.n===1?'y':'ies')+' · <b style="color:'+pc2(K.pnl)+'">'+m(K.pnl)+'</b> '+dim('('+K.wins+' of '+K.n+' won)'):dim('none'))+'</div>';
+    h+='<div><b>Bought after a run / back into the box:</b> '+(!K.ok?dim('no QQQ candles for this day'):K.n?K.n+' entr'+(K.n===1?'y':'ies')+' · <b style="color:'+pc2(K.pnl)+'">'+m(K.pnl)+'</b> '+dim('('+K.wins+' of '+K.n+' won)'):dim('none'))+'</div>';
     if(K.n)h+='<div style="font-size:10px;color:var(--dim);margin:0 0 3px">'+E(N.chase||'')+'</div>';
     h+='<div><b>Drawdown:</b> worst $'+Math.round(W.dd)+(W.high>0?' down from the day high '+dim('(high '+m(W.high)+(W.high_t?' at '+W.high_t:'')+')'):' down from the start '+dim('(never green)'))
       +' · most held at once <b style="color:'+(W.max_ct>=2?'#F4C95D':'var(--txt)')+'">'+W.max_ct+' contract'+(W.max_ct===1?'':'s')+'</b>'+(W.max_ct_t?' '+dim('at '+W.max_ct_t):'')+'</div>';
     if(W.max_ct>=2)h+='<div style="font-size:10px;color:var(--dim);margin:0 0 3px">'+E(N.size||'')+'</div>';
     if(A)h+='<div><b>Account:</b> '+(A.dd>0.5?'$'+Math.round(A.dd)+' below its peak '+dim('(peak '+m(A.peak)+(A.peak_date?' on '+day(A.peak_date):'')+' · now '+m(A.cum)+')'):'<span style="color:#A8D8B4">at its peak</span> '+dim('('+m(A.cum)+')'))+'</div>';
     var L=C.items.map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.why.map(function(w){return WHY[w]||w;}).join(' · ')+(it.paid?' ('+it.paid.toFixed(2)+' over '+it.over.toFixed(2)+')':'')];})
-      .concat(K.items.map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.cls==='chase'?'chase (QQQ already ran your way 15 min)':'failed-break fade (bought back into the box)'];}))
+      .concat(K.items.map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.cls==='chase'?'bought after QQQ already ran your way 15 min':'bought back into the box after a failed break'];}))
       .sort(function(a,b){var f=function(t){var p=t.split(':'),hh=+p[0];return (hh<6?hh+12:hh)*60+(+p[1]);};return f(a[0])-f(b[0]);});
     if(L.length)h+='<details style="margin-top:3px"><summary style="cursor:pointer;font-size:10px;color:var(--dim)">Which trades ('+L.length+')</summary>'
       +L.map(function(r){return '<div style="display:flex;gap:8px;font-size:10.5px;padding:1px 0"><span style="color:var(--dim);width:36px">'+E(r[0])+'</span><span style="width:70px">'+E(r[1])+'</span><span style="width:46px;text-align:right;color:'+pc2(r[2])+'">'+m(r[2])+'</span><span style="flex:1;color:var(--dim)">'+E(r[3])+'</span></div>';}).join('')+'</details>';
@@ -297,7 +297,7 @@ renderPastEntries();
   var $=function(v){v=Math.round(v);return (v<0?'−$':'+$')+Math.abs(v);};
   var pc=function(v){return v>0.5?G:v<-0.5?R:DM;};
   var wkLab=function(w){var a=new Date(w+'T12:00:00'),b=new Date(a);b.setDate(a.getDate()+4);return M[a.getMonth()]+' '+a.getDate()+'–'+(b.getMonth()!==a.getMonth()?M[b.getMonth()]+' ':'')+b.getDate();};
-  var SHORT={'8 trades or fewer':'8 trades max','No entry against the 20-min candle':'With the 20-min candle','Max 2 entries per 20-min candle':'2 per candle','Never add to a loser':'No adding to losers','Stops $0.15–0.20':'Stops $0.15–0.20','Done after 3 losses in a row':'3 losses = done','No chasing ($0.10+ past entry)':'No chasing','Waited for a setup (no open whiplash)':'Calm open','Held a winner (8+ min)':'Held a winner','Size 2 contracts or less':'Size ≤ 2','Logged the day':'Logged'};
+  var SHORT={'8 trades or fewer':'8 trades max','No entry against the 20-min candle':'With the 20-min candle','Max 2 entries per 20-min candle':'2 per candle','Never add to a loser':'No adding to losers','Stops $0.15–0.20':'Stops $0.15–0.20','Done after 3 losses in a row':'3 losses = done','No chasing ($0.10+ past entry)':'No buying after a run','Waited for a setup (no open whiplash)':'No back-and-forth at the open','Held a winner (8+ min)':'Held a winner','Size 2 contracts or less':'Size ≤ 2','Logged the day':'Logged'};
   function bars(w){
     var mx=Math.max.apply(0,w.daily.map(function(d){return Math.abs(d.pnl);}).concat([50])),BW=11,H=34,mid=H/2,s='';
     var byDow={};w.daily.forEach(function(d){byDow[new Date(d.date+'T12:00:00').getDay()]=d;});

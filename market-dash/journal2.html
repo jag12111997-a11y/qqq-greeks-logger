@@ -189,7 +189,7 @@ function get(u){return fetch(u+'?t='+Date.now()).then(function(r){if(!r.ok)throw
 function errBox(msg){var e=document.getElementById('errs');e.insertAdjacentHTML('beforeend','<div class="err" role="alert">'+msg+'</div>');}
 function todayIso(){return iso(new Date());}
 
-var SHORT={'8 trades or fewer':'8 trades max','No entry against the 20-min candle':'With the 20-min candle','Max 2 entries per 20-min candle':'2 per candle','Never add to a loser':'No adding to losers','Stops $0.15–0.20':'Stops $0.15–0.20','Done after 3 losses in a row':'3 losses = done','No chasing ($0.10+ past entry)':'No chasing','Waited for a setup (no open whiplash)':'Calm open','Held a winner (8+ min)':'Held a winner','Size 2 contracts or less':'Size ≤ 2','Logged the day':'Logged','Sat out on time (+$60 on a flipping tape)':'Sat out on time'};
+var SHORT={'8 trades or fewer':'8 trades max','No entry against the 20-min candle':'With the 20-min candle','Max 2 entries per 20-min candle':'2 per candle','Never add to a loser':'No adding to losers','Stops $0.15–0.20':'Stops $0.15–0.20','Done after 3 losses in a row':'3 losses = done','No chasing ($0.10+ past entry)':'No buying after a run','Waited for a setup (no open whiplash)':'No back-and-forth at the open','Held a winner (8+ min)':'Held a winner','Size 2 contracts or less':'Size ≤ 2','Logged the day':'Logged','Sat out on time (+$60 on a flipping tape)':'Sat out on time'};
 function shortRule(r){return SHORT[r]||r;}
 
 /* ======================= LIGHT (history.js, realized − implied) — what it measures is unchanged from notebook.html ======================= */
@@ -514,22 +514,22 @@ function fixHtml(t){
   var pre=t.slice(0,idx[0].at).trim(),items=idx.map(function(x,i){return t.slice(x.body,i+1<idx.length?idx[i+1].at:t.length).trim();});
   return (pre?'<div>'+esc(pre)+'</div>':'')+'<ol>'+items.map(function(s){return '<li>'+esc(s)+'</li>';}).join('')+'</ol>';
 }
-var WHY={fast:'under 3 min after your last entry',candle:'2nd entry in this 20-min candle',flip:'flipped calls ↔ puts within 5 min',add_above:'added above your fill while holding'};
+var WHY={fast:'under 3 min after your last entry',candle:'2nd entry in this 20-min candle',flip:'switched calls ↔ puts within 5 min',add_above:'added above your fill while holding'};
 function youAgent(d){
   if(!YA)return '';
   var Y=YA.days&&YA.days[d],N=YA.notes||{};if(!Y)return '';
   var C=Y.churn||{pings:0,by:{},items:[]},K=Y.chase||{n:0,items:[],ok:false},W=Y.drawdown||{},A=Y.account,h='';
-  var parts=[['fast','under 3 min'],['candle','2nd in a candle'],['flip','flip'],['add_above','add above fill']].filter(function(p){return C.by&&C.by[p[0]]&&C.by[p[0]].n;}).map(function(p){return C.by[p[0]].n+' '+p[1]+(C.by[p[0]].n>1&&p[0]==='flip'?'s':'');});
+  var parts=[['fast','under 3 min'],['candle','2nd in a candle'],['flip','switched side'],['add_above','add above fill']].filter(function(p){return C.by&&C.by[p[0]]&&C.by[p[0]].n;}).map(function(p){return C.by[p[0]].n+' '+p[1]+(C.by[p[0]].n>1&&p[0]==='flip'?'s':'');});
   var row=function(k,v,note){return '<div><b style="color:var(--gold)">'+k+'</b> '+v+(note?'<div class="note">'+esc(note)+'</div>':'')+'</div>';};
-  h+=row('Churn',C.pings?'<b>'+C.pings+'</b> ping'+(C.pings===1?'':'s')+' · those trades <b class="n" style="color:'+pc(C.pnl)+'">'+money(C.pnl)+'</b> <span class="mut">('+esc(parts.join(' · '))+')</span>':'<span class="mut">none</span>',C.pings?N.churn:'');
-  h+=row('Chase / failed-break fade',!K.ok?'<span class="mut">no QQQ candles for this day</span>':K.n?'<b>'+K.n+'</b> entr'+(K.n===1?'y':'ies')+' · <b class="n" style="color:'+pc(K.pnl)+'">'+money(K.pnl)+'</b> <span class="mut">('+K.wins+' of '+K.n+' won)</span>':'<span class="mut">none</span>',K.n?N.chase:'');
+  h+=row('Back in within a few minutes',C.pings?'<b>'+C.pings+'</b> trade'+(C.pings===1?'':'s')+' · those trades <b class="n" style="color:'+pc(C.pnl)+'">'+money(C.pnl)+'</b> <span class="mut">('+esc(parts.join(' · '))+')</span>':'<span class="mut">none</span>',C.pings?N.churn:'');
+  h+=row('Bought after a run / back into the box',!K.ok?'<span class="mut">no QQQ candles for this day</span>':K.n?'<b>'+K.n+'</b> entr'+(K.n===1?'y':'ies')+' · <b class="n" style="color:'+pc(K.pnl)+'">'+money(K.pnl)+'</b> <span class="mut">('+K.wins+' of '+K.n+' won)</span>':'<span class="mut">none</span>',K.n?N.chase:'');
   var pips='';for(var i=0;i<Math.min(12,W.max_ct||0);i++)pips+='<span class="pip" style="background:'+(W.max_ct>=2?AMB:G)+'"></span>';
   h+=row('Drawdown','worst <b class="n">'+dollars(W.dd||0)+'</b>'+(W.high>0?' down from the day high <span class="mut">(high '+money(W.high)+(W.high_t?' at '+esc(W.high_t):'')+')</span>':' down from the start <span class="mut">(never green)</span>')
     +'<br>most held at once '+pips+' <b style="color:'+(W.max_ct>=2?AMB:'var(--cream)')+'">'+W.max_ct+' contract'+(W.max_ct===1?'':'s')+'</b>'+(W.max_ct_t?' <span class="mut">at '+esc(W.max_ct_t)+'</span>':''),W.max_ct>=2?N.size:'');
   if(A)h+=row('Account',A.dd>0.5?'<b class="n">'+dollars(A.dd)+'</b> below its peak <span class="mut">(peak '+money(A.peak)+(A.peak_date?' on '+esc(day(A.peak_date)):'')+' · now '+money(A.cum)+')</span>':'<span class="pos">at its peak</span> <span class="mut">('+money(A.cum)+')</span>');
   var tm=function(t){var p=String(t).split(':'),hh=+p[0];return (hh<6?hh+12:hh)*60+(+p[1]);};
   var L=(C.items||[]).map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.why.map(function(w){return WHY[w]||w;}).join(' · ')+(it.paid?' ('+it.paid.toFixed(2)+' over '+it.over.toFixed(2)+')':'')];})
-    .concat((K.items||[]).map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.cls==='chase'?'chase (QQQ already ran your way 15 min)':'failed-break fade (bought back into the box)'];}))
+    .concat((K.items||[]).map(function(it){return [it.t,it.what+(it.ct>1?' ×'+it.ct:''),it.pnl,it.cls==='chase'?'bought after QQQ already ran your way 15 min':'bought back into the box after a failed break'];}))
     .sort(function(a,b){return tm(a[0])-tm(b[0]);});
   if(L.length)h+='<details class="fold"><summary><span style="font-size:13px;color:var(--gold);font-weight:600">Which trades ('+L.length+')</span><span class="chev" aria-hidden="true">▸</span></summary>'
     +L.map(function(r){return '<div class="wtr"><span class="n mut">'+esc(r[0])+'</span><span class="n">'+esc(r[1])+'</span><b class="n" style="text-align:right;color:'+pc(r[2])+'">'+money(r[2])+'</b><span class="why">'+esc(r[3])+'</span></div>';}).join('')+'</details>';

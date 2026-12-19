@@ -92,7 +92,7 @@ Object.keys(byDay).sort().forEach(d => {
   });
   if (sz.length) {
     const a = sz.filter(z => z[1] === "C").map(z => z[0]), b = sz.filter(z => z[1] === "P2").map(z => z[0]);
-    add("size", sum(sz.map(z => z[0])), "Size: 2+ contracts " + [a.length ? "right after phase 1 COMPLETE " + nT(a.length) + " " + usd(sum(a)) : "", b.length ? "chasing after PHASE 2·FLIP " + nT(b.length) + " " + usd(sum(b)) : ""].filter(Boolean).join(" · "),
+    add("size", sum(sz.map(z => z[0])), "Size: 2+ contracts " + [a.length ? "right after phase 1 COMPLETE " + nT(a.length) + " " + usd(sum(a)) : "", b.length ? "bought after the move already ran (PHASE 2·FLIP) " + nT(b.length) + " " + usd(sum(b)) : ""].filter(Boolean).join(" · "),
       { trades: sz.map(z => hm(z[0].m) + " " + ctr(z[0]) + " " + usd(z[0].pnl)) });
   }
   // 3. cash used before the move
@@ -118,7 +118,7 @@ Object.keys(byDay).sort().forEach(d => {
   if (e) {
     const bars = minuteBars(d), wins = L.filter(t => t.pnl > 0.5), losses = L.filter(t => t.pnl < -0.5);
     (e.checks || []).filter(c => c.ok === false).forEach(c => {
-      let tr = null, label = c.rule, note = null;
+      let tr = null, label = c.rule === "No chasing ($0.10+ past entry)" ? "bought after price ran $0.10+ past the entry" : c.rule, note = null;
       switch (c.rule) {
         case "8 trades or fewer": tr = L.slice(8); label = "over 8 trades (#9 on)"; break;
         case "No entry against the 20-min candle": tr = L.filter(t => candleDir(bars, t.m) * (t.side === "call" ? 1 : -1) < 0); label = "against the 20-min candle"; break;
@@ -128,10 +128,10 @@ Object.keys(byDay).sort().forEach(d => {
         case "Done after 3 losses in a row": {
           let run = 0, at = null; L.slice().sort((a, b) => a.exit_m - b.exit_m).forEach(f => { run = f.pnl < -0.5 ? run + 1 : 0; if (run >= 3 && at == null && L.some(g => g.m > f.exit_m)) at = f.exit_m; });
           tr = at == null ? [] : L.filter(g => g.m > at); label = "kept going after 3 losses in a row" + (at == null ? "" : " (" + hm(at) + ")"); break; }
-        case "Waited for a setup (no open whiplash)": tr = L.filter(t => t.m < 15); label = "open whiplash 6:30–6:45"; break;
+        case "Waited for a setup (no open whiplash)": tr = L.filter(t => t.m < 15); label = "calls and puts both in 6:30–6:45 (switching back and forth)"; break;
         case "Size 2 contracts or less": tr = L.filter(t => t.ct > 2); label = "3+ contracts"; break;
         case "Sat out on time (+$60 on a flipping tape)": { const m = /at (\d+):(\d\d)/.exec(c.why || ""); const at = m ? (+m[1]) * 60 + (+m[2]) - 390 : null;
-          tr = at == null ? [] : L.filter(g => g.m > at); label = "kept trading after +$60 on a flipping tape"; break; }
+          tr = at == null ? [] : L.filter(g => g.m > at); label = "kept trading after +$60 while price kept switching direction"; break; }
         case "Held a winner (8+ min)": note = wins.length ? "winners " + usd(sum(wins)) + " all cut under 8 min" : "no winners"; label = "no winner held 8+ min"; break;
         default: note = c.why || "";
       }

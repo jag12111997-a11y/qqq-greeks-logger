@@ -22,9 +22,9 @@ DEFS = {
     "monday":       {"kind": "bad", "label": "Monday"},
     "against_candle": {"kind": "unproven", "label": "Against the 20-min candle"},
     "in_box":       {"kind": "unproven", "label": "Bought inside a box before the break"},
-    "open_whiplash": {"kind": "bad", "label": "Open whiplash (both sides 6:30–6:45)"},
+    "open_whiplash": {"kind": "bad", "label": "Bought calls and puts both in 6:30–6:45"},
     "pricey_open":  {"kind": "bad", "label": "Contract over $1.20 at the open"},
-    "flip_flop":    {"kind": "bad", "label": "Flip-flopped calls ↔ puts within 5 min"},
+    "flip_flop":    {"kind": "bad", "label": "Switched calls ↔ puts within 5 min of an exit"},
     # alarm
 }
 

@@ -519,7 +519,7 @@ function paintPlan() {
   } else lv += '</div><span class="sub">my_levels.json not loaded.</span>';
   lv += "</div>";
   // guardrails
-  var J = D.jl, rules = J && J.entries && J.entries.length ? (J.entries[J.entries.length - 1].checks || []).map(function (c) { return c.rule; }) : [], B = budget();
+  var J = D.jl, rules = J && J.entries && J.entries.length ? (J.entries[J.entries.length - 1].checks || []).map(function (c) { return {'No chasing ($0.10+ past entry)':'Didn\'t buy after price ran $0.10+ past the entry','Waited for a setup (no open whiplash)':'Waited for a setup (no calls and puts both in 6:30–6:45)','Sat out on time (+$60 on a flipping tape)':'Sat out on time (+$60 while price kept switching direction)'}[c.rule] || c.rule; }) : [], B = budget();
   var gr = '<div class="card s6 col" style="gap:6px"><span class="lb">Guardrails</span>' +
     (B ? '<div class="row" style="flex-wrap:wrap"><span style="font-size:22px;font-weight:800" class="n ' + (B.left < 0 ? "neg" : "") + '">' + money(B.left) + '</span><span class="sub">of ' + money(B.avail) + " loss budget left · $120 per 2 weeks, stacks · new block " + mdLabel(addDays(B.s, 14)) + "</span></div>" : "") +
     '<div class="sub">Side on: your side of VWAP + the 17, ROC your way. Side off: a close across VWAP with ROC flipped.</div>' +

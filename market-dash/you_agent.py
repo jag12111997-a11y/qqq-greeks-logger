@@ -27,10 +27,10 @@ from zoneinfo import ZoneInfo
 MD = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(MD)
 ET = ZoneInfo("America/New_York")
 NOTES = {
-    "churn": "Checked Nov 29 (under 3 min, flip, 2nd entry in a candle): skipping them beat skipping random trades clearly only in Nov; Sep–Oct could be luck (about 1 in 11). Adding above your fill: Nov only. A nudge, not a rule — testing",
-    "chase": "Chase and failed-break fades lost in both Sep–Oct and Nov (7 wins of 45) — testing",
+    "churn": "Checked Nov 29 (under 3 min, switched calls/puts, 2nd entry in a candle): skipping them beat skipping random trades clearly only in Nov; Sep–Oct could be luck (about 1 in 11). Adding above your fill: Nov only. A nudge, not a rule — testing",
+    "chase": "Buying after QQQ already ran, and buying back into the box after a failed break, lost in both Sep–Oct and Nov (7 wins of 45) — testing",
     "size": "At 2+ contracts a $500 drawdown over 200 trades is close to certain (Nov 28 math)",
-    "soft": "Soft pings — never a block and not in your score. Built nightly from your saved fills.",
+    "soft": "Heads-ups only — never a block and not in your score. Built nightly from your saved fills.",
 }
 
 
