@@ -549,9 +549,20 @@ def build(now_utc, recon=None):
     src("nightly", "Nightly options entry (history.js)", entry.get("fetched_pt") or entry_day, entry_day,
         (entry_day or "") < data_day, "" if entry_pm else "not the evening (pm) pull of the prior session")
     src("oi", "Open interest", oi_date, oi_date, (oi_old or 0) > 1,
-        "%s sessions old on %s" % (oi_old, day_label(target)) if oi_old is not None else "unknown")
+        ("%s sessions old on %s" % (oi_old, day_label(target)) if oi_old is not None else "unknown")
+        + (" · source %s" % g.get("oi_source") if g.get("oi_source") else ""))   # Dec 19 (X3): OCC or Alpaca
+    # Dec 19 (X3): the 6:15 AM pre-open re-pull (preopen_oi.json) may hold newer OI than the nightly map above.
+    # Show its real date as its own line; the nightly line keeps the date of the OI the levels were built from.
+    po = {} if recon else (rj("preopen_oi.json", {}) or {})
+    po_g = (po.get("gex") or {}) if po.get("session_date") == target else {}
+    po_date = po_g.get("oi_date")
+    po_old = sessions_between(po_date, target) if po_date else None
+    if po_date:
+        src("oi_preopen", "Open interest (6:15 AM re-pull)", po_date, po_date, (po_old or 0) > 1,
+            "%s sessions old on %s · source %s" % (po_old, day_label(target), po_g.get("oi_source") or "alpaca_contracts"))
     if (oi_old or 0) > 1:
-        stale.append("OI %s (%d sessions old)" % (day_label(oi_date) if oi_date else "?", oi_old))
+        stale.append("OI %s (%d sessions old)" % (day_label(oi_date) if oi_date else "?", oi_old)
+                     + ("; 6:15 re-pull has %s" % day_label(po_date) if po_date and po_date > (oi_date or "") else ""))
     src("vix", "VIX (prior close)", vix_day, vix_day, (vix_day or "") < data_day, vix_src)
     stale.append("VIX = %s close" % (day_label(vix_day)[:3] if vix_day else "prior"))
     src("prices", "Prior-session prices", data_day, data_day, False, "%s · close: %s" % (hl_src, close_src))

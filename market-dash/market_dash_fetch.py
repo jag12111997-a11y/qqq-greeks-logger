@@ -1415,6 +1415,7 @@ def fetch_open_interest(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
         params["strike_price_lte"] = round(spot * (1 + GEX_STRIKE_WINDOW), 2)
 
     oi, page = {}, None
+    alp_dates = set()                          # Dec 19: this call's Alpaca open_interest_date values
     for _ in range(20):                        # paginate defensively
         if page:
             params["page_token"] = page
@@ -1432,10 +1433,96 @@ def fetch_open_interest(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
                 # Nov 29: which day the OCC open interest is as of (C7: is the morning OI same-day?)
                 if c.get("open_interest_date"):
                     _OI_DATES[c.get("symbol")] = str(c.get("open_interest_date"))[:10]
+                    alp_dates.add(_OI_DATES[c.get("symbol")])
         page = j.get("next_page_token")
         if not page:
             break
+
+    # Dec 19 (X3): Alpaca's contracts endpoint is ~2 sessions behind BY DESIGN (Alpaca: "the open interest data
+    # for day 1 will always lag and be available on day 3"), so every morning got OI from two sessions back.
+    # The OCC posts the same open interest on its own site the morning after each session. Use it when it is
+    # newer than Alpaca's; keep Alpaca's (as before) if the OCC pull fails or is not newer.
+    alpaca_date = max(alp_dates) if alp_dates else None
+    _OI_SOURCE.clear()
+    _OI_SOURCE.update({"source": "alpaca_contracts" if oi else None, "alpaca_oi_date": alpaca_date})
+    try:
+        occ_oi, occ_as_of = fetch_occ_open_interest(symbol)
+        _OI_SOURCE.update({"occ_oi_date": occ_as_of, "occ_series": len(occ_oi)})
+        if occ_oi and occ_as_of and (alpaca_date is None or occ_as_of > alpaca_date):
+            lo_k, hi_k = params.get("strike_price_gte"), params.get("strike_price_lte")
+            used = 0
+            for sym, val in occ_oi.items():
+                exp, _cp, k = _parse_occ(sym)
+                if not exp or exp < params["expiration_date_gte"] or exp > params["expiration_date_lte"]:
+                    continue
+                if (lo_k is not None and k < lo_k) or (hi_k is not None and k > hi_k):
+                    continue
+                oi[sym] = val
+                _OI_DATES[sym] = occ_as_of
+                used += 1
+            if used:
+                _OI_SOURCE.update({"source": "occ_series_search", "occ_series_used": used})
+    except Exception as e:                     # best-effort, like the Alpaca pull
+        _OI_SOURCE["occ_error"] = str(e)[:200]
     return oi
+
+
+_OI_SOURCE = {}              # Dec 19: which feed the open interest came from + both feeds' dates
+OCC_SERIES_URL = "https://marketdata.theocc.com/series-search"
+
+
+def _occ_parse(text, symbol=GEX_SYMBOL):
+    """Dec 19: parse the OCC series-search text page -> {occ_symbol: open_interest}, sorted list of expiries.
+    Rows: 'QQQ  2026 12 18 204 780 C P 0 11865 180000000' = product, y m d, strike integer + 3 decimals,
+    C/P, call OI, put OI, position limit. Adjusted products (e.g. 4QQQ) are skipped. Offline-testable."""
+    oi, exps = {}, set()
+    for line in (text or "").splitlines():
+        p = line.split()
+        if len(p) < 9 or p[0] != symbol or not (p[1].isdigit() and p[2].isdigit() and p[3].isdigit()):
+            continue
+        nums = [x for x in p[6:] if x not in ("C", "P")]
+        if len(nums) < 2 or not (p[4].isdigit() and p[5].isdigit()):
+            continue
+        try:
+            y, m, d = int(p[1]), int(p[2]), int(p[3])
+            strike = int(p[4]) + int(p[5]) / 10.0 ** len(p[5])
+            call_oi, put_oi = int(nums[0]), int(nums[1])
+        except ValueError:
+            continue
+        ymd = "%02d%02d%02d" % (y % 100, m, d)
+        k8 = "%08d" % int(round(strike * 1000))
+        oi[symbol + ymd + "C" + k8] = call_oi
+        oi[symbol + ymd + "P" + k8] = put_oi
+        exps.add("%04d-%02d-%02d" % (y, m, d))
+    return oi, sorted(exps)
+
+
+def _occ_as_of(expiries, today):
+    """Dec 19: the OCC page carries no date. QQQ lists an expiry every trading day, and a series drops off the
+    page once its expiry session's close has been processed, so the page's open interest is as of the last
+    trading day BEFORE its earliest listed expiry. Capped at the trading day before `today` (OI is never same-day).
+    This can only err old (if an expired series lingers), never new."""
+    from datetime import date, timedelta
+    if not expiries:
+        return None
+    d = date.fromisoformat(expiries[0]) - timedelta(days=1)
+    cap = today - timedelta(days=1)
+    d = min(d, cap)
+    for _ in range(10):
+        if not _closed_day(d.isoformat()):
+            return d.isoformat()
+        d -= timedelta(days=1)
+    return None
+
+
+def fetch_occ_open_interest(symbol=GEX_SYMBOL):
+    """Dec 19: per-series open interest straight from the OCC (no key). Returns ({occ_symbol: oi}, as_of_date)."""
+    r = requests.get(OCC_SERIES_URL, params={"symbolType": "U", "symbol": symbol},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=45)
+    r.raise_for_status()
+    oi, exps = _occ_parse(r.text, symbol)
+    from zoneinfo import ZoneInfo
+    return oi, _occ_as_of(exps, datetime.now(ZoneInfo("America/Los_Angeles")).date())
 
 
 def fetch_option_chain(symbol=GEX_SYMBOL, days_out=GEX_DAYS_OUT, spot=None):
@@ -1652,6 +1739,7 @@ def gex_extras(rows, spot, now_utc=None, start_day=None):
 
         oi_by_exp, g_by_exp, buckets = {}, {}, {}
         sweep_rows, oi_dates = [], {}
+        oi_dates_by_exp = {}                     # Dec 19 (Y3): {expiry: {open_interest_date: contracts}}
         for r in rows:
             k, exp, oi = r["strike"], r["expiration"], r["open_interest"]
             if k < lo or k > hi or not oi:
@@ -1659,6 +1747,8 @@ def gex_extras(rows, spot, now_utc=None, start_day=None):
             sign = 1.0 if r["type"] == "call" else -1.0
             if r.get("oi_date"):
                 oi_dates[r["oi_date"]] = oi_dates.get(r["oi_date"], 0) + 1
+                _de = oi_dates_by_exp.setdefault(exp, {})
+                _de[r["oi_date"]] = _de.get(r["oi_date"], 0) + 1
             if olo <= k <= ohi:
                 cell = oi_by_exp.setdefault(exp, {}).setdefault("%g" % k, [0, 0])
                 cell[0 if sign > 0 else 1] += int(oi)
@@ -1747,6 +1837,11 @@ def gex_extras(rows, spot, now_utc=None, start_day=None):
             "oi_expected_date": expected,
             "oi_is_fresh": (top_date >= expected) if top_date else None,
             "oi_fetched_utc": now_utc.strftime("%Y-%m-%d %H:%M:%S"),
+            # Dec 19 (X3/Y3): the open_interest_date behind each expiry's OI (oldest, if mixed), and which feed
+            # it came from (occ_series_search = OCC site, next morning; alpaca_contracts = ~2 sessions behind)
+            "oi_date_by_expiry": {e: min(v) for e, v in sorted(oi_dates_by_exp.items())},
+            "oi_source": _OI_SOURCE.get("source"),
+            "oi_source_info": dict(_OI_SOURCE),
         }
     except Exception as e:                       # new fields are best-effort; never break the GEX entry
         return {"extras_error": str(e)[:300]}
@@ -2204,6 +2299,13 @@ def split_gex_detail(entry):
         "spot": gx.get("spot"),
         "oi_date": gx.get("oi_date"),
         "oi_is_fresh": gx.get("oi_is_fresh"),
+        # Dec 19 (X3/Y3): copies only (the entry keeps its fields)
+        "oi_expected_date": gx.get("oi_expected_date"),
+        "oi_dates": gx.get("oi_dates"),
+        "oi_date_by_expiry": gx.get("oi_date_by_expiry"),
+        "oi_source": gx.get("oi_source"),
+        "oi_source_info": gx.get("oi_source_info"),
+        "oi_fetched_utc": gx.get("oi_fetched_utc"),
         "note": "QQQ open interest per expiry {expiry: {strike: [call_oi, put_oi]}}, strikes within +-5% of spot; "
                 "gamma_by_expiry = net dealer gamma $ per 1% move per expiry; sweep_profile_5 = total dealer gamma at "
                 "hypothetical spots every $5 (testing). Summary fields live in history.js gex.",

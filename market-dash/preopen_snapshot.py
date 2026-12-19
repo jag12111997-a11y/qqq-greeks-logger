@@ -214,7 +214,8 @@ def preopen_oi(spot):
     g = mdf.compute_gex(rows, spot)
     keep = ("spot", "net_gex", "net_dex", "gamma_ratio", "gamma_flip", "gamma_flip_method", "levels",
             "contracts_used", "oi_by_expiry", "gamma_by_expiry", "gamma_by_bucket", "gamma_bucket_days",
-            "gamma_flip_sweep", "gamma_flip_sweep_info", "oi_date", "oi_dates", "oi_fetched_utc", "extras_error")
+            "gamma_flip_sweep", "gamma_flip_sweep_info", "oi_date", "oi_dates", "oi_fetched_utc", "extras_error",
+            "oi_date_by_expiry", "oi_source", "oi_source_info")       # Dec 19 (X3/Y3)
     out = {k: g.get(k) for k in keep if k in g}
     # oi_is_fresh / oi_expected_date (from gex_extras): OCC OI is as of a session's close, published overnight,
     # so before the open the freshest possible value is the PREVIOUS session's.
