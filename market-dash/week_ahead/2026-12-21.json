@@ -1,0 +1,346 @@
+{
+ "week": "2026-12-21",
+ "label": "Dec 21 \u2013 Dec 24, 2026 (short week)",
+ "built": "2026-12-20 07:29 UTC",
+ "anchor": 677.8,
+ "sessions": [
+  [
+   "Mon 12/21",
+   "6:30 AM \u2013 1:00 PM PT",
+   "full"
+  ],
+  [
+   "Tue 12/22",
+   "6:30 AM \u2013 1:00 PM PT",
+   "full"
+  ],
+  [
+   "Wed 12/23",
+   "6:30 AM \u2013 1:00 PM PT",
+   "full \u00b7 big data day"
+  ],
+  [
+   "Thu 12/24",
+   "6:30 \u2013 10:00 AM PT (options to 10:15)",
+   "half day"
+  ],
+  [
+   "Fri 12/25",
+   "closed",
+   "Christmas"
+  ],
+  [
+   "Mon 12/28",
+   "next session",
+   "new loss-budget block starts"
+  ]
+ ],
+ "releases": [
+  [
+   "Mon 12/21",
+   "5:30",
+   "Chicago Fed activity index (Nov)",
+   "prior \u22120.06",
+   "",
+   "pre"
+  ],
+  [
+   "Tue 12/22",
+   "7:00",
+   "Consumer Confidence (Dec)",
+   "prior 103.3",
+   "fc 101.9",
+   "in"
+  ],
+  [
+   "Tue 12/22",
+   "7:00",
+   "Richmond Fed index (Dec)",
+   "prior 3",
+   "",
+   "in"
+  ],
+  [
+   "Tue 12/22",
+   "10:00",
+   "20-yr bond + 5-yr TIPS auctions",
+   "",
+   "",
+   "after"
+  ],
+  [
+   "Wed 12/23",
+   "5:30",
+   "PCE inflation (Nov) \u2014 the Fed's gauge",
+   "y/y prior 3.8%",
+   "fc 3.7%",
+   "pre"
+  ],
+  [
+   "Wed 12/23",
+   "5:30",
+   "Core PCE (Nov)",
+   "y/y prior 3.3%",
+   "fc 3.4%",
+   "pre"
+  ],
+  [
+   "Wed 12/23",
+   "5:30",
+   "GDP final (Q3)",
+   "prior 4.3%",
+   "fc 4.3%",
+   "pre"
+  ],
+  [
+   "Wed 12/23",
+   "5:30",
+   "Durable goods (Nov)",
+   "prior 0.2%",
+   "fc \u22120.5%",
+   "pre"
+  ],
+  [
+   "Wed 12/23",
+   "5:30",
+   "Jobless claims (Webull lists Wed and Thu)",
+   "prior 181K",
+   "fc 190K",
+   "pre"
+  ],
+  [
+   "Wed 12/23",
+   "7:00",
+   "New home sales (Nov)",
+   "prior 0.701M",
+   "fc 0.65M",
+   "in"
+  ],
+  [
+   "Wed 12/23",
+   "7:30",
+   "Oil inventories (EIA)",
+   "",
+   "",
+   "in"
+  ]
+ ],
+ "size": {
+  "vix": 17.39,
+  "day1s": 7.43,
+  "day68": [
+   670.47,
+   685.33
+  ],
+  "day95": [
+   663.05,
+   692.75
+  ],
+  "wk1s": 14.85,
+  "wk68": [
+   662.95,
+   692.65
+  ],
+  "wk95": [
+   648.69,
+   706.91
+  ],
+  "wkrange": 22,
+  "notes": [
+   "The week's CLOSE lands inside the 68% band ~60% of weeks; the week's full high-to-low stays inside it only 36% (258 weeks).",
+   "Expected high-to-low for a short week \u2248 1.5\u00d7 the 1\u03c3 week move \u2248 $22.",
+   "Christmas-week full sessions ran 0.83\u00d7 a normal range (17 of 24 smaller, 2022\u201325). Half days ran 0.59\u00d7 (7 of 10 smaller) \u2014 but Nov 27 this year was 1.01\u00d7. Description, not tested as a forecast.",
+   "Careful: last week moved 2.46\u00d7 its 1\u03c3 (realized vol 44% vs VIX 17.4). Expect the wide side if that keeps up.",
+   "Thursday is usually the big-range day \u2014 not this week (half day)."
+  ]
+ },
+ "levels": [
+  {
+   "p": 697.49,
+   "name": "R3",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18"
+  },
+  {
+   "p": 687.75,
+   "name": "R2",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18"
+  },
+  {
+   "p": 682.82,
+   "name": "R1",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18"
+  },
+  {
+   "p": 680.0,
+   "name": "CALL WALL (all-exp)",
+   "tag": "failed (as a target)",
+   "src": "all-exp \u00b7 OI 2026-12-16"
+  },
+  {
+   "p": 679.53,
+   "name": "50-DAY AVG",
+   "tag": "untested",
+   "src": "daily closes"
+  },
+  {
+   "p": 678.0,
+   "name": "LAST WEEK HIGH",
+   "tag": "where to look",
+   "src": "Fri Dec 18"
+  },
+  {
+   "p": 677.8,
+   "name": "LAST WEEK CLOSE",
+   "tag": "Fri close distorted: triple witching + index rebalance",
+   "src": "Fri Dec 18"
+  },
+  {
+   "p": 677.25,
+   "name": "FRI VAH",
+   "tag": "description only",
+   "src": "value \u00b7 2026-12-18"
+  },
+  {
+   "p": 675.75,
+   "name": "FRI POC",
+   "tag": "untested",
+   "src": "value \u00b7 2026-12-18"
+  },
+  {
+   "p": 673.08,
+   "name": "P",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18"
+  },
+  {
+   "p": 668.15,
+   "name": "S1",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18"
+  },
+  {
+   "p": 664.75,
+   "name": "FRI VAL",
+   "tag": "description only",
+   "src": "value \u00b7 2026-12-18"
+  },
+  {
+   "p": 663.33,
+   "name": "FRI LOW",
+   "tag": "description only",
+   "src": "prices \u00b7 2026-12-18"
+  },
+  {
+   "p": 658.41,
+   "name": "S2",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18"
+  },
+  {
+   "p": 653.48,
+   "name": "S3",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18"
+  },
+  {
+   "p": 650.0,
+   "name": "BIGGEST PUT OI",
+   "tag": "where to look",
+   "src": "OI Dec 16"
+  },
+  {
+   "p": 647.67,
+   "name": "FLIP",
+   "tag": "untested",
+   "src": "all-exp \u00b7 OI 2026-12-16"
+  },
+  {
+   "p": 626.34,
+   "name": "LAST WEEK LOW",
+   "tag": "where to look",
+   "src": "Tue Dec 15"
+  }
+ ],
+ "pins": [
+  {
+   "lo": 675.41,
+   "hi": 676.89,
+   "when": "Fri Dec 18 (7:40 + 9:05 PT)",
+   "mins": 124
+  },
+  {
+   "lo": 667.01,
+   "hi": 670.88,
+   "when": "Dec 1\u20132 (5 pins)",
+   "mins": 267
+  },
+  {
+   "lo": 664.11,
+   "hi": 666.55,
+   "when": "Thu Dec 17 (6:48 + 8:53 PT)",
+   "mins": 126
+  },
+  {
+   "lo": 658.48,
+   "hi": 659.95,
+   "when": "Mon Nov 30",
+   "mins": 53
+  },
+  {
+   "lo": 647.91,
+   "hi": 651.49,
+   "when": "Dec 8\u20139 (3 pins)",
+   "mins": 159
+  }
+ ],
+ "pins_note": "Where QQQ sat in a $1.50 box for 45+ minutes in the last 20 sessions. Untested as a stall \u2014 shown as 'where price sat before'.",
+ "backdrop": [
+  "Regime read Friday: RISK-ON / TREND 6/6 (context, not a signal).",
+  "Tech led last week (XLK +9.84% Tue\u2013Fri); all 11 sectors green Thu and Fri.",
+  "Fed funds 4.14% after the Dec 10 hike; CPI 3.7% y/y; 10-yr \u2248 4.98%.",
+  "Dealer map Monday: calm zone above the flip (647.67), net GEX +$2.87B \u2014 label only (gamma sign failed his own test).",
+  "Dec 24 expiry holds $539.8M of gamma, call-heavy; next big expiry Dec 31 ($699.6M)."
+ ],
+ "you": {
+  "budget": "Loss budget block Dec 14\u201325: $472 available, $0 used. New block Mon Dec 28 (+$120).",
+  "balance": "Trading balance $1,600 (your number, Dec 19).",
+  "held": [
+   "2+ contracts made money overall \u2014 size works for you.",
+   "Size right after PHASE 1 COMPLETE lost, and so did chasing after the move resolved.",
+   "Sitting out after a big win would not have helped (rest of day +$357)."
+  ],
+  "last_holiday": "Thanksgiving week: \u2212$151. Half day Nov 27: 16 chop entries \u2212$278, then the 7:35 C645 \u00d74 +$340. Your words: \"I definitely got caught in chop\u2026 I noticed the box, but the chop was horrendous.\"",
+  "levels_slot": "Your weekly levels: last set week of Nov 23 \u2014 add this week's on Sunday."
+ },
+ "ages": [
+  [
+   "Open interest",
+   "Dec 16 (3 sessions old)",
+   true
+  ],
+  [
+   "VIX",
+   "Fri Dec 18 close",
+   false
+  ],
+  [
+   "Prices / value area",
+   "Fri Dec 18",
+   false
+  ],
+  [
+   "Your levels",
+   "Nov 23",
+   true
+  ],
+  [
+   "Releases",
+   "Webull calendar, pulled Sat Dec 19",
+   false
+  ]
+ ],
+ "not_included": "Left out on purpose (no evidence): fund-positioning estimates, buyback windows, seasonality/Santa rally, VVIX, vendor 'magic levels', leverage gauge, put/call, vanna/charm, event-day multiples. Earnings: not loaded yet."
+}

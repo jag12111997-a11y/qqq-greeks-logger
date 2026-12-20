@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Week ahead</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FAFAFA;--card:#FFF;--card2:#F4F4F5;--line:#E5E5E5;--line2:#D4D4D4;--ink:#0A0A0A;--mut:#525252;--dim:#8A8A8A;--g:#15803D;--r:#B91C1C;--blue:#2563EB;--amb:#B45309}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/20px Inter,system-ui,sans-serif;overflow-x:hidden}
+.wrap{max-width:1200px;margin:0 auto;padding:20px clamp(12px,3vw,28px) 56px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.lb{font:600 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.1em;color:#404040;text-transform:uppercase}
+.sub{font-size:12px;color:var(--mut)}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+h1{font-size:26px;line-height:30px;margin:4px 0 0;font-weight:800}
+.g2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi .big{font-size:24px;line-height:28px;font-weight:700;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+td,th{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+th{font:600 11px 'JetBrains Mono',monospace;color:#404040;text-transform:uppercase;letter-spacing:.06em}
+tr.in td{background:#FEF3C7}
+.pill{display:inline-block;font:600 10px 'JetBrains Mono',monospace;padding:2px 6px;border-radius:5px;background:var(--card2);color:#404040;white-space:nowrap}
+.pill.in{background:#F59E0B;color:#fff}.pill.half{background:#DBEAFE;color:#1E3A8A}.pill.off{background:#FEE2E2;color:#991B1B}
+ul{margin:8px 0 0;padding-left:18px}li{margin:5px 0}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:'JetBrains Mono',monospace;font-size:11px;fill:#404040}
+.ages{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.age{font-size:12px;padding:5px 9px;border-radius:7px;background:var(--card2);border:1px solid var(--line)}
+.age.old{background:#FEF3C7;border-color:#F59E0B}
+.leg{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mut)}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+@media (max-width:820px){.kpi .big{font-size:19px;line-height:24px;white-space:normal}.g2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:22px}svg text{font-size:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card"><div class="lb">Prep · Week ahead</div><h1 id="title">Week ahead</h1><div class="sub" id="built"></div>
+    <div class="ages" id="ages"></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="g2">
+    <div class="card"><div class="lb">Map for the week · levels, pins, bands</div><div id="ladder"></div></div>
+    <div class="col" style="display:flex;flex-direction:column;gap:14px">
+      <div class="card"><div class="lb">Sessions</div><table id="sess"></table></div>
+      <div class="card"><div class="lb">How big · read this first</div><ul id="sizen"></ul></div>
+    </div>
+  </div>
+  <div class="card"><div class="lb">Releases (PT) · highlighted = inside your 6:30–9:00 window</div><table id="rel"></table></div>
+  <div class="g2">
+    <div class="card"><div class="lb">Where price was pinned before</div><div class="sub" id="pinnote"></div><table id="pins"></table></div>
+    <div class="card"><div class="lb">Levels list</div><table id="lv"></table></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="lb">You this week</div><div id="you"></div></div>
+    <div class="card"><div class="lb">Backdrop · context, not signals</div><ul id="bd"></ul><div class="sub" id="noti" style="margin-top:10px"></div></div>
+  </div>
+</div>
+<script>
+(function(){
+  function $(i){return document.getElementById(i);}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function f2(v){return v.toFixed(2);}
+  function ladder(D){
+    var S=D.size,lo=Math.min(S.wk95[0],Math.min.apply(null,D.levels.map(function(l){return l.p;})))-2,hi=Math.max(S.wk95[1],Math.max.apply(null,D.levels.map(function(l){return l.p;})))+2;
+    var W=560,H=760,T=10,B=10,y=function(p){return T+(hi-p)/(hi-lo)*(H-T-B);},o="";
+    var bx=70,bw=70;
+    o+='<rect x="'+bx+'" y="'+y(S.wk95[1])+'" width="'+bw+'" height="'+(y(S.wk95[0])-y(S.wk95[1]))+'" fill="#EFF6FF" stroke="#93C5FD" stroke-dasharray="3 3"/>';
+    o+='<rect x="'+bx+'" y="'+y(S.wk68[1])+'" width="'+bw+'" height="'+(y(S.wk68[0])-y(S.wk68[1]))+'" fill="#BFDBFE"/>';
+    o+='<rect x="'+(bx+bw+8)+'" y="'+y(S.day68[1])+'" width="26" height="'+(y(S.day68[0])-y(S.day68[1]))+'" fill="#FDE68A"/>';
+    o+='<text x="'+(bx+bw/2)+'" y="'+(y(S.wk95[1])-3)+'" text-anchor="middle">week</text><text x="'+(bx+bw+21)+'" y="'+(y(S.day68[1])-3)+'" text-anchor="middle">Mon</text>';
+    for(var t=Math.ceil(lo/10)*10;t<=hi;t+=10){o+='<line x1="56" x2="'+W+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#F1F1F1"/><text x="50" y="'+(y(t)+4)+'" text-anchor="end">'+t+'</text>';}
+    D.pins.forEach(function(p){o+='<rect x="'+(bx+bw+40)+'" y="'+y(p.hi)+'" width="38" height="'+Math.max(3,y(p.lo)-y(p.hi))+'" fill="#7C3AED" opacity=".55"><title>Pinned '+p.lo+'–'+p.hi+' · '+esc(p.when)+'</title></rect>';});
+    var used=[];D.levels.forEach(function(l){var yy=y(l.p),ly=yy;used.forEach(function(u){if(Math.abs(u-ly)<13)ly=u+13;});used.push(ly);
+      var col=/WALL|OI/.test(l.name)?"#B45309":/FLIP/.test(l.name)?"#B91C1C":/LAST WEEK|50-DAY/.test(l.name)?"#0A0A0A":"#737373";
+      o+='<line x1="'+bx+'" x2="'+(bx+bw+80)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+col+'" stroke-width="'+(/LAST WEEK CLOSE/.test(l.name)?2:1)+'"/>';
+      o+='<line x1="'+(bx+bw+80)+'" x2="'+(bx+bw+90)+'" y1="'+yy+'" y2="'+ly+'" stroke="#D4D4D4"/><text x="'+(bx+bw+94)+'" y="'+(ly+4)+'" style="fill:'+col+'">'+f2(l.p)+' '+esc(l.name)+'</text>';});
+    return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Week map">'+o+'</svg><div class="leg"><span><i style="background:#BFDBFE"></i>Week close 68%</span><span><i style="background:#EFF6FF;border:1px dashed #93C5FD"></i>Week close 95%</span><span><i style="background:#FDE68A"></i>Monday 68%</span><span><i style="background:#7C3AED;opacity:.55"></i>Past pin zones</span><span><i style="background:#B45309"></i>Walls / big OI</span><span><i style="background:#B91C1C"></i>Flip</span></div>';
+  }
+  fetch("week_ahead/index.json",{cache:"no-cache"}).then(function(r){return r.json();}).then(function(I){return fetch("week_ahead/"+I.weeks[0].week+".json",{cache:"no-cache"});}).then(function(r){return r.json();}).then(function(D){
+    $("title").textContent="Week of "+D.label; $("built").textContent="Built "+D.built+" · no direction calls — size, levels and schedule only";
+    $("ages").innerHTML=D.ages.map(function(a){return '<span class="age'+(a[2]?" old":"")+'"><b>'+esc(a[0])+':</b> '+esc(a[1])+'</span>';}).join("");
+    var S=D.size;
+    $("kpis").innerHTML=[["Expected week range","≈ $"+S.wkrange,"high-to-low, short week"],["Week close 68%",f2(S.wk68[0])+"–"+f2(S.wk68[1]),"±$"+S.wk1s+" (VIX "+S.vix+")"],["Daily 1σ","$"+S.day1s,"Mon 68%: "+f2(S.day68[0])+"–"+f2(S.day68[1])],["Sessions","3½","Thu half day · Fri closed"]].map(function(k){return '<div class="card kpi"><div class="lb">'+k[0]+'</div><div class="big n">'+k[1]+'</div><div class="sub">'+esc(k[2])+'</div></div>';}).join("");
+    $("ladder").innerHTML=ladder(D);
+    $("sess").innerHTML=D.sessions.map(function(s){var c=/half/.test(s[2])?"half":/closed|Christmas/.test(s[1]+s[2])?"off":"";return '<tr><td class="n"><b>'+esc(s[0])+'</b></td><td>'+esc(s[1])+'</td><td><span class="pill '+c+'">'+esc(s[2])+'</span></td></tr>';}).join("");
+    $("sizen").innerHTML=S.notes.map(function(n){return "<li>"+esc(n)+"</li>";}).join("");
+    $("rel").innerHTML='<tr><th>Day</th><th>PT</th><th>Release</th><th>Prior</th><th>Forecast</th><th></th></tr>'+D.releases.map(function(r){var lab={pre:"before open",in:"IN YOUR WINDOW",after:"after window"}[r[5]];return '<tr class="'+(r[5]==="in"?"in":"")+'"><td class="n">'+esc(r[0])+'</td><td class="n">'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="n">'+esc(r[3])+'</td><td class="n">'+esc(r[4])+'</td><td><span class="pill '+(r[5]==="in"?"in":"")+'">'+lab+'</span></td></tr>';}).join("");
+    $("pinnote").textContent=D.pins_note;
+    $("pins").innerHTML='<tr><th>Zone</th><th>When</th><th>Time pinned</th><th>From Fri close</th></tr>'+D.pins.map(function(p){var d=((p.lo+p.hi)/2-D.anchor);return '<tr><td class="n"><b>'+f2(p.lo)+'–'+f2(p.hi)+'</b></td><td>'+esc(p.when)+'</td><td class="n">'+(p.mins>=60?Math.floor(p.mins/60)+"h "+(p.mins%60)+"m":p.mins+" min")+'</td><td class="n">'+(d>=0?"+$":"−$")+Math.abs(d).toFixed(2)+'</td></tr>';}).join("");
+    $("lv").innerHTML='<tr><th>Price</th><th>Level</th><th>Tag</th></tr>'+D.levels.map(function(l){return '<tr><td class="n"><b>'+f2(l.p)+'</b></td><td>'+esc(l.name)+'<div class="sub">'+esc(l.src)+'</div></td><td><span class="pill">'+esc(l.tag)+'</span></td></tr>';}).join("");
+    var Y=D.you;$("you").innerHTML='<ul><li>'+esc(Y.budget)+'</li><li>'+esc(Y.balance)+'</li></ul><div class="lb" style="margin-top:12px">What held for you</div><ul>'+Y.held.map(function(h){return "<li>"+esc(h)+"</li>";}).join("")+'</ul><div class="lb" style="margin-top:12px">Last holiday week</div><p style="margin:6px 0">'+esc(Y.last_holiday)+'</p><div class="sub">'+esc(Y.levels_slot)+'</div>';
+    $("bd").innerHTML=D.backdrop.map(function(b){return "<li>"+esc(b)+"</li>";}).join(""); $("noti").textContent=D.not_included;
+  }).catch(function(){$("title").textContent="Week ahead not built yet";});
+})();
+</script>
+</body>
+</html>
