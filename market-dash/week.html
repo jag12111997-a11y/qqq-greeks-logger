@@ -40,7 +40,14 @@ details[open] summary::before{content:"▾ "}
 .md th{background:var(--card2)}
 .md h2{font-size:17px;margin:20px 0 6px}.md h3{font-size:15px;margin:16px 0 6px}
 .md code{font-family:'JetBrains Mono',monospace;font-size:12px}
-@media (max-width:760px){svg text{font-size:17px}.mv svg text{font-size:15px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}h1{font-size:22px}}
+.vbox{margin:12px 0 18px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#FCFCFC}
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.vcell{border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff}
+.vt{font-size:12px;margin:0 0 4px 4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.chip{border:2px solid;border-radius:8px;padding:6px 10px;display:flex;flex-direction:column;font-size:12px;min-width:92px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:4px}.tile2{border-radius:6px;padding:6px;display:flex;flex-direction:column;font:600 11px 'JetBrains Mono',monospace}
+.md table{display:block;overflow-x:auto}
+@media (max-width:760px){.vgrid{grid-template-columns:1fr}svg text{font-size:17px}.mv svg text{font-size:15px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}h1{font-size:22px}}
 </style>
 </head>
 <body>
@@ -103,6 +110,75 @@ details[open] summary::before{content:"▾ "}
       o+='<text x="'+(L+w+6)+'" y="'+(yy+13)+'" style="fill:'+(pos?"#15803D":"#B91C1C")+'">'+(r[1]>0?"+":"−")+Math.abs(r[1]).toFixed(1)+'%</text>';});
     return '<div class="mv" style="max-width:640px">'+svg(W,H,o)+'</div>'+leg([["Up Mon–Thu","#15803D"],["Down Mon–Thu","#B91C1C"]]);
   }
+  function tlab(m){var t=390+m,h=Math.floor(t/60),mm=t%60;return (h>12?h-12:h)+":"+(mm<10?"0":"")+mm;}
+  function dayChart(day,X,opt){
+    var I=X.intraday[day];if(!I)return "";var b=I.bars,W=560,H=230,L=50,Rp=8,T=8,B=22;
+    var hi=Math.max.apply(null,b.map(function(x){return x[2];})),lo=Math.min.apply(null,b.map(function(x){return x[3];}));
+    if(opt.walls)I.walls.forEach(function(w){if(Math.abs(w.p-(hi+lo)/2)<(hi-lo)*1.2){hi=Math.max(hi,w.p);lo=Math.min(lo,w.p);}});
+    hi+=0.5;lo-=0.5;var y=function(p){return T+(hi-p)/(hi-lo)*(H-T-B);},x=function(m){return L+m/390*(W-L-Rp);},o="";
+    o+='<rect x="'+x(0)+'" y="'+T+'" width="'+(x(150)-x(0))+'" height="'+(H-T-B)+'" fill="#FFFBEB"/>';
+    for(var k=0;k<=4;k++){var t=lo+(hi-lo)*k/4;o+='<line x1="'+L+'" x2="'+(W-Rp)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#F1F1F1"/><text x="'+(L-5)+'" y="'+(y(t)+4)+'" text-anchor="end">'+t.toFixed(0)+'</text>';}
+    [0,90,180,270,360].forEach(function(m){o+='<text x="'+x(m)+'" y="'+(H-6)+'" text-anchor="middle">'+tlab(m)+'</text>';});
+    if(opt.pins)(X.pins||[]).forEach(function(p){if(p.d<day&&p.hi>lo&&p.lo<hi)o+='<rect x="'+L+'" y="'+y(Math.min(p.hi,hi))+'" width="'+(W-L-Rp)+'" height="'+Math.max(2,y(Math.max(p.lo,lo))-y(Math.min(p.hi,hi)))+'" fill="#7C3AED" opacity=".10"><title>Pinned '+p.lo+'–'+p.hi+' ('+p.d+', '+p.mins+' min)</title></rect>';});
+    if(opt.walls)I.walls.forEach(function(w){if(w.p<=hi&&w.p>=lo){var c=/PUT/.test(w.name)?"#B91C1C":"#B45309";o+='<line x1="'+L+'" x2="'+(W-Rp)+'" y1="'+y(w.p)+'" y2="'+y(w.p)+'" stroke="'+c+'" stroke-dasharray="5 4"/><text x="'+(W-Rp-2)+'" y="'+(y(w.p)-3)+'" text-anchor="end" style="fill:'+c+'">'+esc(w.name.replace(" (all-exp)",""))+' '+w.p+'</text>';}});
+    var cw=Math.max(1.5,(W-L-Rp)/78-1.5);
+    b.forEach(function(r){var c=r[4]>=r[1]?"#15803D":"#B91C1C",cx=x(r[0]+2.5);o+='<line x1="'+cx+'" x2="'+cx+'" y1="'+y(r[2])+'" y2="'+y(r[3])+'" stroke="'+c+'"/><rect x="'+(cx-cw/2)+'" y="'+y(Math.max(r[1],r[4]))+'" width="'+cw+'" height="'+Math.max(1,Math.abs(y(r[1])-y(r[4])))+'" fill="'+c+'"/>';});
+    o+='<polyline fill="none" stroke="#2563EB" stroke-width="1.6" points="'+b.map(function(r){return x(r[0]+5)+","+y(r[5]);}).join(" ")+'"/>';
+    if(opt.trades){var at=function(m){var r=b[Math.max(0,Math.min(b.length-1,Math.floor(m/5)))];return r[4];};
+      I.trades.forEach(function(t){if(t.t<0||t.t>390)return;var c=t.pnl>0?"#15803D":t.pnl<0?"#B91C1C":"#737373",yy=y(at(t.t));
+        if(t.x!=null&&t.x>=t.t&&t.x<=390)o+='<line x1="'+x(t.t)+'" x2="'+x(t.x)+'" y1="'+yy+'" y2="'+y(at(t.x))+'" stroke="'+c+'" stroke-width="1" opacity=".6"/><circle cx="'+x(t.x)+'" cy="'+y(at(t.x))+'" r="3" fill="#fff" stroke="'+c+'" stroke-width="1.5"/>';
+        o+='<circle cx="'+x(t.t)+'" cy="'+yy+'" r="4.5" fill="'+c+'" stroke="#fff"><title>'+tlab(t.t)+' '+t.side+' '+t.k+' ×'+t.ct+' '+t.paid.toFixed(2)+'→'+(t.sold!=null?t.sold.toFixed(2):"?")+' '+usd(t.pnl)+'</title></circle>';});}
+    return svg(W,H,o);
+  }
+  function dayGrid(X,opt,title){
+    var DNL=["Mon","Tue","Wed","Thu","Fri"],h='<div class="vgrid">';
+    X.days.forEach(function(d,i){if(!X.intraday[d])return;var p=X.you.pnl[i];h+='<div class="vcell"><div class="vt"><b>'+DNL[i]+' '+d.slice(5)+'</b>'+(opt.trades?' <span class="'+(p>=0?"pos":"neg")+'">'+usd(p)+'</span> · '+X.you.entries[i]+' entries':'')+'</div>'+dayChart(d,X,opt)+'</div>';});
+    var lg=[["QQQ 5-min","#15803D"],["VWAP","#2563EB"],["6:30–9:00 window","#FEF3C7"]];
+    if(opt.walls)lg.push(["Nightly walls (dashed)","#B45309"]);if(opt.pins)lg.push(["Pin zones from earlier days","#DDD6FE"]);
+    if(opt.trades)lg=lg.concat([["Entry · win","#15803D"],["Entry · loss","#B91C1C"],["○ exit",'#fff']]);
+    return '<div class="vbox"><div class="lb">'+title+'</div>'+h+'</div>'+leg(lg)+'</div>';
+  }
+  function splits(X){
+    var DNL=["Mon","Tue","Wed","Thu","Fri"],cols=["#1D4ED8","#3B82F6","#93C5FD","#D4D4D4"],names=["6:30–7:00","7:00–8:00","8:00–9:00","9:00–1:00"],W=560,rh=30,L=50,H=X.days.length*rh+6;
+    var mx=Math.max.apply(null,X.days.map(function(d){var I=X.intraday[d];return I?I.splits.reduce(function(a,b){return a+(b||0);},0):0;}))||1,o="";
+    X.days.forEach(function(d,i){var I=X.intraday[d];if(!I)return;var x0=L,yy=4+i*rh;o+='<text x="'+(L-6)+'" y="'+(yy+17)+'" text-anchor="end">'+DNL[i]+'</text>';
+      I.splits.forEach(function(v,j){if(!v)return;var w=v/mx*(W-L-10);o+='<rect x="'+x0+'" y="'+(yy+4)+'" width="'+w+'" height="'+(rh-10)+'" fill="'+cols[j]+'"><title>'+names[j]+' $'+v.toFixed(2)+'</title></rect>';if(w>34)o+='<text x="'+(x0+w/2)+'" y="'+(yy+18)+'" text-anchor="middle" style="fill:'+(j<2?"#fff":"#111")+'">$'+v.toFixed(1)+'</text>';x0+=w;});});
+    return '<div class="vbox"><div class="lb">Range in each time block (each block\'s own high–low, so blocks add up to more than the day)</div>'+svg(W,H,o)+leg(names.map(function(n,j){return [n,cols[j]];}))+'</div>';
+  }
+  function planStrip(X){
+    var DNL=["Mon","Tue","Wed","Thu","Fri"];return '<div class="vbox"><div class="lb">Did QQQ close inside the morning plan\'s band?</div><div class="chips">'+X.plan.map(function(p,i){var t=p.in68?["inside 68%","#15803D"]:p.in95?["inside 95% only","#B45309"]:p.in95===false?["outside 95%","#B91C1C"]:["no grade","#A3A3A3"];return '<div class="chip" style="border-color:'+t[1]+'"><b>'+DNL[i]+'</b><span style="color:'+t[1]+'">'+t[0]+'</span></div>';}).join("")+'</div></div>';
+  }
+  function heat(X){
+    var col=function(v){var a=Math.min(1,Math.abs(v)/15);return v>=0?"rgba(21,128,61,"+(0.15+0.85*a)+")":"rgba(185,28,28,"+(0.15+0.85*a)+")";};
+    return '<div class="vbox"><div class="lb">Watchlists · Mon–Thu % (darker = bigger)</div>'+X.heat.map(function(h){return '<div class="hl"><div class="sub" style="margin:8px 0 4px"><b>'+esc(h.name.split(" (")[0])+'</b></div><div class="tiles">'+h.rows.map(function(r){return '<div class="tile2" style="background:'+col(r[1])+';color:'+(Math.abs(r[1])>6?"#fff":"#111")+'"><b>'+esc(r[0])+'</b><span>'+(r[1]>0?"+":"")+r[1].toFixed(1)+'%</span></div>';}).join("")+'</div></div>';}).join("")+'</div>';
+  }
+  function cumYou(X){
+    var all=[];X.days.forEach(function(d,i){var I=X.intraday[d];if(!I)return;I.trades.slice().sort(function(a,b){return (a.x==null?a.t:a.x)-(b.x==null?b.t:b.x);}).forEach(function(t){all.push([i,t.pnl]);});});
+    var c=0,pts=all.map(function(a){c+=a[1];return [a[0],c];}),W=560,H=200,L=56,Rp=8,T=10,B=22,vals=pts.map(function(p){return p[1];}).concat([0]);
+    var mx=Math.max.apply(null,vals),mn=Math.min.apply(null,vals),y=function(v){return T+(mx-v)/((mx-mn)||1)*(H-T-B);},x=function(k){return L+k/Math.max(1,pts.length-1)*(W-L-Rp);},o="";
+    [mn,0,mx].forEach(function(t){o+='<line x1="'+L+'" x2="'+(W-Rp)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="'+(t===0?"#A3A3A3":"#EEE")+'"/><text x="'+(L-5)+'" y="'+(y(t)+4)+'" text-anchor="end">'+usd(t)+'</text>';});
+    var DNL=["Mon","Tue","Wed","Thu","Fri"],prev=-1;pts.forEach(function(p,k){if(p[0]!==prev){o+='<line x1="'+x(k)+'" x2="'+x(k)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#EEE"/><text x="'+(x(k)+3)+'" y="'+(H-6)+'">'+DNL[p[0]]+'</text>';prev=p[0];}});
+    o+='<polyline fill="none" stroke="#0A0A0A" stroke-width="2" points="'+pts.map(function(p,k){return x(k)+","+y(p[1]);}).join(" ")+'"/>';
+    pts.forEach(function(p,k){var d=all[k][1];o+='<circle cx="'+x(k)+'" cy="'+y(p[1])+'" r="2.6" fill="'+(d>0?"#15803D":d<0?"#B91C1C":"#737373")+'"><title>trade '+(k+1)+' '+usd(d)+' → '+usd(p[1])+'</title></circle>';});
+    return '<div class="vbox"><div class="lb">Your running P&amp;L, trade by trade</div>'+svg(W,H,o)+'</div>';
+  }
+  function cumBots(X){
+    var DNL=["","Mon","Tue","Wed","Thu","Fri"],cols={"You":"#0A0A0A","v11 (new bot)":"#2563EB","Big fish":"#7C3AED","Card v9.2":"#B45309","Volume layer":"#0D9488","Random entries":"#A3A3A3"};
+    var ser=[{n:"You",v:X.you.pnl}].concat(X.bots.map(function(b){return {n:b.name,v:b.days};})).map(function(s){var c=0;return {n:s.n,v:[0].concat(s.v.map(function(x){c+=x||0;return c;}))};});
+    var W=560,H=220,L=56,Rp=8,T=10,B=22,all=[];ser.forEach(function(s){all=all.concat(s.v);});var mx=Math.max.apply(null,all),mn=Math.min.apply(null,all);
+    var y=function(v){return T+(mx-v)/((mx-mn)||1)*(H-T-B);},x=function(k){return L+k/5*(W-L-Rp);},o="";
+    [mn,0,mx].forEach(function(t){o+='<line x1="'+L+'" x2="'+(W-Rp)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="'+(t===0?"#A3A3A3":"#EEE")+'"/><text x="'+(L-5)+'" y="'+(y(t)+4)+'" text-anchor="end">'+usd(t)+'</text>';});
+    for(var k=1;k<=5;k++)o+='<text x="'+x(k)+'" y="'+(H-6)+'" text-anchor="middle">'+DNL[k]+'</text>';
+    ser.forEach(function(s){o+='<polyline fill="none" stroke="'+(cols[s.n]||"#888")+'" stroke-width="'+(s.n==="You"?2.6:1.8)+'" points="'+s.v.map(function(v,k){return x(k)+","+y(v);}).join(" ")+'"/>';});
+    return '<div class="vbox"><div class="lb">Running P&amp;L by day: you vs the bots (paper)</div>'+svg(W,H,o)+leg(ser.map(function(s){return [s.n+" "+usd(s.v[5]),cols[s.n]||"#888"];}))+'</div>';
+  }
+  function visualsFor(head,X){
+    if(/PREP/.test(head))return planStrip(X)+heat(X);
+    if(/LIVE/.test(head))return dayGrid(X,{walls:true,pins:true},"Each day: QQQ, VWAP, nightly walls, past pin zones")+splits(X);
+    if(/REVIEW/.test(head))return cumYou(X)+dayGrid(X,{trades:true},"Each day: your entries and exits on QQQ");
+    if(/STUDY/.test(head))return cumBots(X);
+    return "";
+  }
   function load(wk){
     fetch("week_reports/"+wk+".json",{cache:"no-cache"}).then(function(r){return r.json();}).then(function(D){
       $("title").textContent="Week of "+D.label;
@@ -126,7 +202,7 @@ details[open] summary::before{content:"▾ "}
       $("c-mov").innerHTML=movers(D.movers);
       fetch(D.md,{cache:"no-cache"}).then(function(r){return r.text();}).then(function(t){
         var parts=t.split(/\n(?=# )/).filter(function(p){return /^# /.test(p)&&!/^# Last week only|^# Weekly/.test(p);});
-        $("full").innerHTML=parts.map(function(p){var h=p.split("\n")[0].replace(/^# /,"");return '<details><summary>'+esc(h)+'</summary><div class="md">'+marked.parse(p.split("\n").slice(1).join("\n"))+'</div></details>';}).join("");
+        $("full").innerHTML=parts.map(function(p){var h=p.split("\n")[0].replace(/^# /,"");return '<details><summary>'+esc(h)+'</summary><div class="md">'+(D.intraday?visualsFor(h,D):"")+marked.parse(p.split("\n").slice(1).join("\n"))+'</div></details>';}).join("");
       });
     }).catch(function(){$("title").textContent="Week report not found";});
   }

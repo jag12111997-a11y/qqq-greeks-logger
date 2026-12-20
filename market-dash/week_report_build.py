@@ -75,10 +75,56 @@ summ = []
 m = re.search(r"## The week in short\s*\n(.*?)\n---", md, re.S)
 if m: summ = [re.sub(r"^- ", "", l).strip() for l in m.group(1).splitlines() if l.startswith("- ")]
 
+# --- visuals: intraday 5-min candles + VWAP, morning splits, walls, pins, trades, watchlist heat ---
+def ptmin(et):  # "HH:MM:SS" ET -> minutes after 6:30 PT
+    h, m = map(int, et.split(":")[:2]); return h * 60 + m - 570
+intraday = {}
+for d in W:
+    hp = os.path.join(M, "history", d + ".json")
+    if not os.path.exists(hp): continue
+    cs = json.load(open(hp)).get("candles", [])[:390]
+    if not cs: continue
+    t0 = cs[0]["time"]; bars5 = []; pv = vv = 0; vw = []
+    for c in cs:
+        tp = (c["high"] + c["low"] + c["close"]) / 3; pv += tp * c.get("volume", 0); vv += c.get("volume", 0)
+        vw.append(pv / vv if vv else tp)
+    for i in range(0, len(cs), 5):
+        g = cs[i:i + 5]
+        bars5.append([round((g[0]["time"] - t0) / 60), g[0]["open"], max(x["high"] for x in g), min(x["low"] for x in g), g[-1]["close"], round(vw[i + len(g) - 1], 2)])
+    def rng(a, b):
+        g = [c for c in cs if a * 60 <= c["time"] - t0 < b * 60]
+        return round(max(x["high"] for x in g) - min(x["low"] for x in g), 2) if g else None
+    s = gs.get(d) or {}
+    walls = [dict(p=l["price"], name=l.get("short", l.get("kind", "")), res=l.get("result", "")) for l in (s.get("lines") or []) if "wall" in str(l.get("kind", ""))]
+    tr = [dict(t=ptmin(t["tin"]), x=ptmin(t["tout"]) if t.get("tout") else None, side=t["side"], k=t["strike"], ct=t["ct"], pnl=t["pnl"], paid=t["paid"], sold=t["sold"]) for t in trades if t["date"] == d and t.get("tin")]
+    intraday[d] = dict(bars=bars5, splits=[rng(0, 30), rng(30, 90), rng(90, 150), rng(150, 390)], walls=walls, trades=tr)
+HALF = {"2026-11-27", "2026-12-24", "2027-11-26", "2027-12-24"}
+# pins: 45+ min inside a $1.50 box, last 20 sessions up to Friday
+pins = []
+hist = sorted(f[:10] for f in os.listdir(os.path.join(M, "history")) if re.match(r"\d{4}-\d{2}-\d{2}\.json$", f) and f[:10] <= W[-1])[-20:]
+for d in hist:
+    cs = json.load(open(os.path.join(M, "history", d + ".json"))).get("candles", [])[:390]; i = 0
+    if cs and d in HALF: cs = [c for c in cs if c["time"] - cs[0]["time"] < 210 * 60]
+    while i < len(cs):
+        hi, lo, j = cs[i]["high"], cs[i]["low"], i
+        while j + 1 < len(cs) and max(hi, cs[j + 1]["high"]) - min(lo, cs[j + 1]["low"]) <= 1.5:
+            j += 1; hi = max(hi, cs[j]["high"]); lo = min(lo, cs[j]["low"])
+        if j - i + 1 >= 45: pins.append(dict(d=d, lo=round(lo, 2), hi=round(hi, 2), mins=j - i + 1)); i = j + 1
+        else: i += 1
+# watchlist heat: per list, tickers with week-so-far %
+heat = []; cur = None
+for ln in md.splitlines():
+    h = re.match(r"###\s+[\d.]+\s+List\s+(.+)", ln)
+    if h: cur = dict(name=h.group(1).strip(), rows=[]); heat.append(cur); continue
+    if ln.startswith("## ") or ln.startswith("# "): cur = None
+    m = re.match(r"\|\s*\**([A-Z0-9.^-]{1,12})\**\s*\|\s*[\d,.]+\s*\|\s*([+−-][\d.]+)%\s*\|\s*\w+\s*\|\s*([+−-][\d.]+)%", ln)
+    if cur is not None and m: cur["rows"].append([m.group(1), float(m.group(3).replace("−", "-"))])
+heat = [h for h in heat if h["rows"]]
+plan = [dict(d=q["d"], in68=(gs.get(q["d"]) or {}).get("close_in68"), in95=(gs.get(q["d"]) or {}).get("close_in95")) for q in qqq]
 out = dict(week=str(mon), label=f"{mon:%b %-d} – {(mon + dt.timedelta(days=4)):%b %-d, %Y}",
            built_utc=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), days=W,
            you=dict(pnl=pnl, entries=entries, traded=traded, week=sum(pnl)),
-           qqq=qqq, bots=bots, gex_b=gex, movers=movers, summary=summ, md=f"week_reports/{mon}.md")
+           qqq=qqq, bots=bots, gex_b=gex, movers=movers, summary=summ, md=f"week_reports/{mon}.md", intraday=intraday, pins=pins, heat=heat, plan=plan)
 od = os.path.join(M, "week_reports"); os.makedirs(od, exist_ok=True)
 json.dump(out, open(os.path.join(od, f"{mon}.json"), "w"), indent=1)
 shutil.copy(MD, os.path.join(od, f"{mon}.md"))
