@@ -1,8 +1,8 @@
 {
  "week": "2026-12-21",
  "label": "Dec 21 \u2013 Dec 24, 2026 (short week)",
- "built": "2026-12-20 07:29 UTC",
- "anchor": 677.8,
+ "built": "2026-12-20 09:12 UTC",
+ "anchor": 677.9,
  "sessions": [
   [
    "Mon 12/21",
@@ -17,7 +17,7 @@
   [
    "Wed 12/23",
    "6:30 AM \u2013 1:00 PM PT",
-   "full \u00b7 big data day"
+   "full"
   ],
   [
    "Thu 12/24",
@@ -27,12 +27,12 @@
   [
    "Fri 12/25",
    "closed",
-   "Christmas"
+   "market closed"
   ],
   [
    "Mon 12/28",
    "next session",
-   "new loss-budget block starts"
+   ""
   ]
  ],
  "releases": [
@@ -125,6 +125,20 @@
    "in"
   ]
  ],
+ "earnings": [],
+ "earnings_checked": [
+  "NVDA",
+  "MSFT",
+  "AAPL",
+  "AMZN",
+  "AVGO",
+  "META",
+  "GOOGL",
+  "TSLA",
+  "NFLX",
+  "COST"
+ ],
+ "earnings_next": "Netflix Jan 21 (first of the 10 checked)",
  "size": {
   "vix": 17.39,
   "day1s": 7.43,
@@ -138,404 +152,83 @@
   ],
   "wk1s": 14.85,
   "wk68": [
-   662.95,
-   692.65
+   663.05,
+   692.75
   ],
   "wk95": [
-   648.69,
-   706.91
+   648.79,
+   707.01
   ],
   "wkrange": 22,
   "notes": [
    "The week's CLOSE lands inside the 68% band ~60% of weeks; the week's full high-to-low stays inside it only 36% (258 weeks).",
-   "Expected high-to-low for a short week \u2248 1.5\u00d7 the 1\u03c3 week move \u2248 $22.",
-   "Christmas-week full sessions ran 0.83\u00d7 a normal range (17 of 24 smaller, 2022\u201325). Half days ran 0.59\u00d7 (7 of 10 smaller) \u2014 but Nov 27 this year was 1.01\u00d7. Description, not tested as a forecast.",
-   "Careful: last week moved 2.46\u00d7 its 1\u03c3 (realized vol 44% vs VIX 17.4). Expect the wide side if that keeps up.",
-   "Thursday is usually the big-range day \u2014 not this week (half day)."
+   "Middle of past weeks: high-to-low \u2248 $22 for a 4-session week.",
+   "Half days ran 0.59\u00d7 a normal range on 5 years (7 of 10 smaller) \u2014 but Nov 27, 2026 was 1.01\u00d7. Description, not tested as a forecast.",
+   "Christmas-week full sessions ran 0.83\u00d7 normal (17 of 24 smaller, 2022\u201325). Description only."
   ]
  },
- "levels": [
-  {
-   "p": 697.49,
-   "name": "R3",
-   "tag": "untested",
-   "src": "pivot \u00b7 2026-12-18",
-   "touch": {
-    "p": 21,
-    "lo": 17,
-    "hi": 23,
-    "sig": 1.33
-   }
-  },
-  {
-   "p": 687.75,
-   "name": "R2",
-   "tag": "untested",
-   "src": "pivot \u00b7 2026-12-18",
-   "touch": {
-    "p": 55,
-    "lo": 53,
-    "hi": 56,
-    "sig": 0.67
-   }
-  },
-  {
-   "p": 682.82,
-   "name": "R1",
-   "tag": "untested",
-   "src": "pivot \u00b7 2026-12-18",
-   "touch": {
-    "p": 78,
-    "lo": 77,
-    "hi": 80,
-    "sig": 0.34
-   }
-  },
-  {
-   "p": 680.0,
-   "name": "CALL WALL (all-exp)",
-   "tag": "failed (as a target)",
-   "src": "all-exp \u00b7 OI 2026-12-16",
-   "touch": {
-    "p": 90,
-    "lo": 90,
-    "hi": 92,
-    "sig": 0.15
-   }
-  },
-  {
-   "p": 679.53,
-   "name": "50-DAY AVG",
-   "tag": "untested",
-   "src": "daily closes",
-   "touch": {
-    "p": 92,
-    "lo": 92,
-    "hi": 93,
-    "sig": 0.12
-   }
-  },
-  {
-   "p": 678.0,
-   "name": "LAST WEEK HIGH",
-   "tag": "where to look",
-   "src": "Fri Dec 18",
-   "touch": null
-  },
-  {
-   "p": 677.8,
-   "name": "LAST WEEK CLOSE",
-   "tag": "Fri close distorted: triple witching + index rebalance",
-   "src": "Fri Dec 18",
-   "touch": null
-  },
-  {
-   "p": 677.25,
-   "name": "FRI VAH",
-   "tag": "description only",
-   "src": "value \u00b7 2026-12-18",
-   "touch": {
-    "p": 96,
-    "lo": 96,
-    "hi": 96,
-    "sig": 0.04
-   }
-  },
-  {
-   "p": 675.75,
-   "name": "FRI POC",
-   "tag": "untested",
-   "src": "value \u00b7 2026-12-18",
-   "touch": {
-    "p": 86,
-    "lo": 84,
-    "hi": 86,
-    "sig": 0.14
-   }
-  },
-  {
-   "p": 673.08,
-   "name": "P",
-   "tag": "untested",
-   "src": "pivot \u00b7 2026-12-18",
-   "touch": {
-    "p": 70,
-    "lo": 68,
-    "hi": 72,
-    "sig": 0.32
-   }
-  },
-  {
-   "p": 668.15,
-   "name": "S1",
-   "tag": "untested",
-   "src": "pivot \u00b7 2026-12-18",
-   "touch": {
-    "p": 53,
-    "lo": 51,
-    "hi": 53,
-    "sig": 0.65
-   }
-  },
-  {
-   "p": 664.75,
-   "name": "FRI VAL",
-   "tag": "description only",
-   "src": "value \u00b7 2026-12-18",
-   "touch": {
-    "p": 40,
-    "lo": 36,
-    "hi": 42,
-    "sig": 0.88
-   }
-  },
-  {
-   "p": 663.33,
-   "name": "FRI LOW",
-   "tag": "description only",
-   "src": "prices \u00b7 2026-12-18",
-   "touch": {
-    "p": 34,
-    "lo": 28,
-    "hi": 37,
-    "sig": 0.97
-   }
-  },
-  {
-   "p": 658.41,
-   "name": "S2",
-   "tag": "untested",
-   "src": "pivot \u00b7 2026-12-18",
-   "touch": {
-    "p": 21,
-    "lo": 19,
-    "hi": 21,
-    "sig": 1.31
-   }
-  },
-  {
-   "p": 653.48,
-   "name": "S3",
-   "tag": "untested",
-   "src": "pivot \u00b7 2026-12-18",
-   "touch": {
-    "p": 14,
-    "lo": 13,
-    "hi": 14,
-    "sig": 1.64
-   }
-  },
-  {
-   "p": 650.0,
-   "name": "BIGGEST PUT OI",
-   "tag": "where to look",
-   "src": "OI Dec 16",
-   "touch": {
-    "p": 9,
-    "lo": 9,
-    "hi": 10,
-    "sig": 1.87
-   }
-  },
-  {
-   "p": 647.67,
-   "name": "FLIP",
-   "tag": "untested",
-   "src": "all-exp \u00b7 OI 2026-12-16",
-   "touch": {
-    "p": null,
-    "sig": 2.03,
-    "txt": "under 5%"
-   }
-  },
-  {
-   "p": 626.34,
-   "name": "LAST WEEK LOW",
-   "tag": "where to look",
-   "src": "Tue Dec 15",
-   "touch": {
-    "p": null,
-    "sig": 3.47,
-    "txt": "under 5%"
-   }
-  }
- ],
- "pins": [
-  {
-   "lo": 675.41,
-   "hi": 676.89,
-   "when": "Fri Dec 18 (7:40 + 9:05 PT)",
-   "mins": 124,
-   "touch": {
-    "p": 88,
-    "lo": 87,
-    "hi": 89,
-    "sig": 0.11
-   }
-  },
-  {
-   "lo": 667.01,
-   "hi": 670.88,
-   "when": "Dec 1\u20132 (5 pins)",
-   "mins": 267,
-   "touch": {
-    "p": 55,
-    "lo": 53,
-    "hi": 56,
-    "sig": 0.6
-   }
-  },
-  {
-   "lo": 664.11,
-   "hi": 666.55,
-   "when": "Thu Dec 17 (6:48 + 8:53 PT)",
-   "mins": 126,
-   "touch": {
-    "p": 42,
-    "lo": 39,
-    "hi": 44,
-    "sig": 0.84
-   }
-  },
-  {
-   "lo": 658.48,
-   "hi": 659.95,
-   "when": "Mon Nov 30",
-   "mins": 53,
-   "touch": {
-    "p": 22,
-    "lo": 20,
-    "hi": 23,
-    "sig": 1.25
-   }
-  },
-  {
-   "lo": 647.91,
-   "hi": 651.49,
-   "when": "Dec 8\u20139 (3 pins)",
-   "mins": 159,
-   "touch": {
-    "p": 9,
-    "lo": 9,
-    "hi": 10,
-    "sig": 1.89
-   }
-  }
- ],
- "pins_note": "Where QQQ sat in a $1.50 box for 45+ minutes in the last 20 sessions. Untested as a stall \u2014 shown as 'where price sat before'.",
- "backdrop": [
-  "Regime read Friday: RISK-ON / TREND 6/6 (context, not a signal).",
-  "Tech led last week (XLK +9.84% Tue\u2013Fri); all 11 sectors green Thu and Fri.",
-  "Fed funds 4.14% after the Dec 10 hike; CPI 3.7% y/y; 10-yr \u2248 4.98%.",
-  "Dealer map Monday: calm zone above the flip (647.67), net GEX +$2.87B \u2014 label only (gamma sign failed his own test).",
-  "Dec 24 expiry holds $539.8M of gamma, call-heavy; next big expiry Dec 31 ($699.6M)."
- ],
- "you": {
-  "budget": "Loss budget block Dec 14\u201325: $472 available, $0 used. New block Mon Dec 28 (+$120).",
-  "balance": "Trading balance $1,600 (your number, Dec 19).",
-  "held": [
-   "2+ contracts made money overall \u2014 size works for you.",
-   "Size right after PHASE 1 COMPLETE lost, and so did chasing after the move resolved.",
-   "Sitting out after a big win would not have helped (rest of day +$357)."
-  ],
-  "last_holiday": "Thanksgiving week: \u2212$151. Half day Nov 27: 16 chop entries \u2212$278, then the 7:35 C645 \u00d74 +$340. Your words: \"I definitely got caught in chop\u2026 I noticed the box, but the chop was horrendous.\"",
-  "levels_slot": "Your weekly levels: last set week of Nov 23 \u2014 add this week's on Sunday."
- },
- "ages": [
-  [
-   "Open interest",
-   "Dec 16 (3 sessions old)",
-   true
-  ],
-  [
-   "VIX",
-   "Fri Dec 18 close",
-   false
-  ],
-  [
-   "Prices / value area",
-   "Fri Dec 18",
-   false
-  ],
-  [
-   "Your levels",
-   "Nov 23",
-   true
-  ],
-  [
-   "Releases",
-   "Webull calendar, pulled Sat Dec 19",
-   false
-  ]
- ],
- "not_included": "Left out on purpose (no evidence): fund-positioning estimates, buyback windows, seasonality/Santa rally, VVIX, vendor 'magic levels', leverage gauge, put/call, vanna/charm, event-day multiples. Earnings: not loaded yet.",
  "cone": [
   {
    "day": "Mon 12/21",
    "50": [
-    672.78,
-    682.85
+    672.88,
+    682.95
    ],
    "80": [
-    667.82,
-    687.93
+    667.92,
+    688.03
    ],
    "95": [
-    662.97,
-    692.97
+    663.06,
+    693.07
    ]
   },
   {
    "day": "Tue 12/22",
    "50": [
-    670.72,
-    684.96
+    670.82,
+    685.06
    ],
    "80": [
-    663.73,
-    692.17
+    663.82,
+    692.28
    ],
    "95": [
-    656.92,
-    699.35
+    657.01,
+    699.45
    ]
   },
   {
    "day": "Wed 12/23",
    "50": [
-    669.14,
-    686.58
+    669.24,
+    686.68
    ],
    "80": [
-    660.6,
-    695.45
+    660.7,
+    695.55
    ],
    "95": [
-    652.31,
-    704.28
+    652.41,
+    704.39
    ]
   },
   {
    "day": "Thu 12/24",
    "50": [
-    667.81,
-    687.94
+    667.9,
+    688.05
    ],
    "80": [
-    657.98,
-    698.22
+    658.08,
+    698.32
    ],
    "95": [
-    648.46,
-    708.47
+    648.55,
+    708.58
    ]
   }
  ],
- "cone_q": {
-  "50": 0.68,
-  "80": 1.35,
-  "95": 2.02
- },
  "range_odds": [
   {
    "b": "under $15",
@@ -569,5 +262,328 @@
   "0.75": 29.1,
   "0.9": 36.4
  },
- "odds_note": "From 258 real weeks (Dec 2021\u2013Nov 2026): how far QQQ went vs the VIX-implied move. Bracket = the two halves (2022\u201324 vs 2025\u201326); both agree within ~10 points. Not adjusted for the holiday week (Christmas weeks ran smaller). Cone is centered on Friday's close (no direction)."
+ "levels": [
+  {
+   "p": 697.49,
+   "name": "R3",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18",
+   "touch": {
+    "p": 21,
+    "lo": 17,
+    "hi": 23,
+    "sig": 1.32
+   }
+  },
+  {
+   "p": 687.75,
+   "name": "R2",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18",
+   "touch": {
+    "p": 55,
+    "lo": 54,
+    "hi": 57,
+    "sig": 0.66
+   }
+  },
+  {
+   "p": 682.82,
+   "name": "R1",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18",
+   "touch": {
+    "p": 78,
+    "lo": 77,
+    "hi": 80,
+    "sig": 0.33
+   }
+  },
+  {
+   "p": 680.0,
+   "name": "CALL WALL (all-exp)",
+   "tag": "failed (as a target)",
+   "src": "all-exp \u00b7 OI 2026-12-16",
+   "touch": {
+    "p": 91,
+    "lo": 90,
+    "hi": 92,
+    "sig": 0.14
+   }
+  },
+  {
+   "p": 679.53,
+   "name": "50-DAY AVG",
+   "tag": "untested",
+   "src": "daily closes",
+   "touch": {
+    "p": 93,
+    "lo": 92,
+    "hi": 94,
+    "sig": 0.11
+   }
+  },
+  {
+   "p": 678,
+   "name": "LAST WEEK HIGH",
+   "tag": "where to look",
+   "src": "last week",
+   "touch": null
+  },
+  {
+   "p": 677.9,
+   "name": "LAST WEEK CLOSE",
+   "tag": "anchor",
+   "src": "2026-12-18",
+   "touch": null
+  },
+  {
+   "p": 677.25,
+   "name": "FRI VAH",
+   "tag": "description only",
+   "src": "value \u00b7 2026-12-18",
+   "touch": {
+    "p": 95,
+    "lo": 95,
+    "hi": 96,
+    "sig": 0.04
+   }
+  },
+  {
+   "p": 675.75,
+   "name": "FRI POC",
+   "tag": "untested",
+   "src": "value \u00b7 2026-12-18",
+   "touch": {
+    "p": 85,
+    "lo": 84,
+    "hi": 86,
+    "sig": 0.14
+   }
+  },
+  {
+   "p": 673.08,
+   "name": "P",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18",
+   "touch": {
+    "p": 70,
+    "lo": 67,
+    "hi": 71,
+    "sig": 0.32
+   }
+  },
+  {
+   "p": 668.15,
+   "name": "S1",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18",
+   "touch": {
+    "p": 52,
+    "lo": 51,
+    "hi": 53,
+    "sig": 0.66
+   }
+  },
+  {
+   "p": 664.75,
+   "name": "FRI VAL",
+   "tag": "description only",
+   "src": "value \u00b7 2026-12-18",
+   "touch": {
+    "p": 39,
+    "lo": 36,
+    "hi": 42,
+    "sig": 0.89
+   }
+  },
+  {
+   "p": 663.33,
+   "name": "FRI LOW",
+   "tag": "description only",
+   "src": "prices \u00b7 2026-12-18",
+   "touch": {
+    "p": 33,
+    "lo": 28,
+    "hi": 37,
+    "sig": 0.98
+   }
+  },
+  {
+   "p": 658.41,
+   "name": "S2",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18",
+   "touch": {
+    "p": 20,
+    "lo": 19,
+    "hi": 21,
+    "sig": 1.31
+   }
+  },
+  {
+   "p": 653.48,
+   "name": "S3",
+   "tag": "untested",
+   "src": "pivot \u00b7 2026-12-18",
+   "touch": {
+    "p": 14,
+    "lo": 13,
+    "hi": 14,
+    "sig": 1.64
+   }
+  },
+  {
+   "p": 650.0,
+   "name": "BIGGEST PUT OI",
+   "tag": "where to look",
+   "src": "OI Dec 16",
+   "touch": {
+    "p": 9,
+    "lo": 9,
+    "hi": 10,
+    "sig": 1.88
+   }
+  },
+  {
+   "p": 647.67,
+   "name": "FLIP",
+   "tag": "untested",
+   "src": "all-exp \u00b7 OI 2026-12-16",
+   "touch": {
+    "p": null,
+    "sig": 2.04
+   }
+  },
+  {
+   "p": 626.34,
+   "name": "LAST WEEK LOW",
+   "tag": "where to look",
+   "src": "last week",
+   "touch": {
+    "p": null,
+    "sig": 3.47
+   }
+  }
+ ],
+ "pins": [
+  {
+   "lo": 675.41,
+   "hi": 676.89,
+   "when": "Dec 18 (2 pins)",
+   "mins": 124,
+   "touch": {
+    "p": 88,
+    "lo": 87,
+    "hi": 88,
+    "sig": 0.12
+   }
+  },
+  {
+   "lo": 667.01,
+   "hi": 670.88,
+   "when": "Dec 1, Dec 2 (5 pins)",
+   "mins": 267,
+   "touch": {
+    "p": 55,
+    "lo": 53,
+    "hi": 56,
+    "sig": 0.6
+   }
+  },
+  {
+   "lo": 664.11,
+   "hi": 666.55,
+   "when": "Dec 17 (2 pins)",
+   "mins": 126,
+   "touch": {
+    "p": 42,
+    "lo": 39,
+    "hi": 44,
+    "sig": 0.85
+   }
+  },
+  {
+   "lo": 658.48,
+   "hi": 659.95,
+   "when": "Nov 30",
+   "mins": 53,
+   "touch": {
+    "p": 22,
+    "lo": 20,
+    "hi": 22,
+    "sig": 1.26
+   }
+  },
+  {
+   "lo": 647.91,
+   "hi": 651.49,
+   "when": "Dec 8, Dec 9 (3 pins)",
+   "mins": 159,
+   "touch": {
+    "p": 9,
+    "lo": 9,
+    "hi": 10,
+    "sig": 1.9
+   }
+  }
+ ],
+ "pins_note": "Where QQQ sat in a $1.50 box for 45+ minutes in the last 20 sessions. Tested Jul\u2013Dec: old pins stalled price 84% of touches vs 80% for shifted copies \u2014 only Oct\u2013Dec showed a gap (80% vs 67%), Jul\u2013Sep none (85% vs 86%). Not proven: 'where price sat before', not 'will stall'.",
+ "c1": {
+  "day": "Mon 12/21",
+  "size": 13.32,
+  "b50": [
+   10.39,
+   18.38
+  ],
+  "b80": [
+   7.99,
+   23.05
+  ]
+ },
+ "odds_note": "From 258 real weeks (Dec 2021\u2013Nov 2026): how far QQQ went vs the VIX-implied move. Bracket = the two halves (2022\u201324 vs 2025\u201326). Not adjusted for holiday weeks. Cone is centered on Friday's close (no direction).",
+ "backdrop": [
+  "Backdrop: VIX closed 24.61 Mon and 17.39 Fri. The regime turned RISK-ON / TREND, 6/6 on Friday, all 11 sectors were green Thu and Fri, and Tech led (XLK +9.84% Tue\u2013Fri). No new economic data; the 10-year rose about 10 bp, crude +5.0%, gold \u22121.8%.",
+  "Options: the Dec 18 monthly expiry was the week's gamma. It flipped from \u2212$2.74B (Tue) to +$1.87B (Fri) as price rallied into it. The 0DTE call walls marked pauses on the up days (59 min Thu, 19 min Fri), not tops.",
+  "Dealer map going in: Calm zone (above flip) \u00b7 flip 647.67 \u00b7 net GEX +2.87B \u2014 label only (gamma sign failed his own test)."
+ ],
+ "you": {
+  "budget": "Loss budget block Dec 14\u2013Dec 25: $472 available, $0 used. New block starts Mon Dec 28 (+$120).",
+  "balance": "Trading balance $1,600 (your number, Dec 19).",
+  "held": [
+   "2+ contracts made money overall \u2014 size works for you.",
+   "Size right after PHASE 1 COMPLETE lost, and so did chasing after the move resolved.",
+   "Sitting out after a big win would not have helped."
+  ],
+  "last_holiday": "Thanksgiving week: \u2212$151. Half day Nov 27: 16 chop entries \u2212$278, then the 7:35 C645 \u00d74 +$340. Your words: \"I definitely got caught in chop\u2026 I noticed the box, but the chop was horrendous.\"",
+  "levels_slot": "Your weekly levels: last set 2026-11-23"
+ },
+ "ages": [
+  [
+   "Open interest",
+   "2026-12-16 (old)",
+   true
+  ],
+  [
+   "VIX",
+   "2026-12-18",
+   false
+  ],
+  [
+   "Prices",
+   "2026-12-18",
+   false
+  ],
+  [
+   "Your levels",
+   "2026-11-23",
+   true
+  ],
+  [
+   "Releases",
+   "Webull calendar, pulled Sun Dec 20",
+   false
+  ]
+ ],
+ "not_included": "Left out on purpose (no evidence): fund-positioning estimates, buyback windows, seasonality/Santa rally, VVIX, vendor 'magic levels', leverage gauge, put/call, vanna/charm, event-day multiples."
 }
