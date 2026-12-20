@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>Free Throws</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="rtm.css">
 </head>
 <body>
 <div id="app">
@@ -17,6 +18,12 @@
   <!-- HOME -->
   <section id="home" class="screen">
     <h1 class="brand">Free Throws</h1>
+    <div id="hub" class="hub" role="tablist" aria-label="Choose a drill">
+      <button class="hub-btn on" data-h="ft" role="tab"><b>Free Throws</b><span>trade it</span></button>
+      <button class="hub-btn" data-h="rtm" role="tab"><b>Read the Morning</b><span>read it</span></button>
+    </div>
+
+    <div id="ftHome">
     <p class="sub">QQQ 0DTE practice. A random hidden morning plays live with real quotes. No rewind.</p>
 
     <div class="label">Mode</div>
@@ -29,7 +36,56 @@
     <button id="goBtn" class="big primary">Go</button>
     <button id="statsBtn" class="big ghost">Stats</button>
     <p id="homeMsg" class="note err"></p>
+    </div>
+
+    <!-- READ THE MORNING: home -->
+    <div id="rtmHome" class="hidden">
+      <p class="sub">A hidden morning's 6:25 card. Read it in your words, lock it in, then watch 6:30&ndash;9:00 play and see how the read held up.</p>
+      <button id="rtmGo" class="big primary">Start a morning</button>
+      <button id="rtmStatsBtn" class="big ghost">Read stats</button>
+      <p id="rtmHomeMsg" class="note err"></p>
+      <p class="note small">History shows what usually happened &mdash; not a promise, not financial advice.</p>
+    </div>
     <p class="tip">Add to Home Screen so Safari keeps your log.</p>
+  </section>
+
+  <!-- READ THE MORNING: card -> read -> reveal (one scrolling screen) -->
+  <section id="rtm" class="screen hidden">
+    <header class="rtm-top">
+      <div>
+        <div id="rtmLabel" class="rep-label">Read the Morning</div>
+        <div class="qqq-line"><span class="sym">QQQ</span> <span id="rtmLast">--</span></div>
+      </div>
+      <div class="tb-right">
+        <div id="rtmClock" class="clock">6:25 PT</div>
+        <button id="rtmHomeBtn" class="sm">Home</button>
+      </div>
+    </header>
+
+    <div id="rtmCard" class="rtm-card"></div>
+
+    <div class="label row-label">Daily &middot; last 10 days</div>
+    <div id="rtmStrip" class="rtm-strip"></div>
+
+    <div class="label row-label" id="rtmChartLabel">2-min &middot; yesterday's last 48 min</div>
+    <div id="rtmLegend" class="legend"></div>
+    <div class="chart-wrap rtm-chart-wrap"><div id="rtmChart" class="chart"></div></div>
+    <p class="chart-note">VWAP and averages use regular-hours data (Webull's include premarket), so values can differ slightly. <a href="https://www.tradingview.com/" target="_blank" rel="noopener">Charts by TradingView</a></p>
+
+    <div id="rtmRead"></div>
+    <div id="rtmPlayBar" class="rtm-playbar hidden">
+      <button id="rtmSkip" class="big ghost">Skip to 9:00</button>
+    </div>
+    <div id="rtmReveal" class="hidden"></div>
+  </section>
+
+  <!-- READ THE MORNING: stats -->
+  <section id="rtmStats" class="screen hidden">
+    <h2>Read stats</h2>
+    <p class="note">Counted mornings only. Mornings you marked "recognized" are left out.</p>
+    <div id="rtmStatsBody"></div>
+    <p class="note small">History shows what usually happened &mdash; not a promise, not financial advice.</p>
+    <button id="rtmStatsBack" class="big ghost">Back</button>
   </section>
 
   <!-- PLAY -->
@@ -215,5 +271,6 @@
 </div>
 <script src="https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <script src="app.js"></script>
+<script src="rtm.js"></script>
 </body>
 </html>

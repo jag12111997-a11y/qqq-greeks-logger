@@ -958,4 +958,11 @@
   if (TEST) {   // test hooks only (no UI)
     window.__ft = { get S() { return S; }, get D() { return D; }, get CH() { return CH; }, get endChart() { return endChart; }, quote, spotAt, allowed, bpFree, inUse, nearestDollar, atmKi, mirrorKi, buildQ, valsAt, MODES };
   }
+  // Read the Morning (rtm.js) reuses this 2-min chart. Additive hook only: the simulator never calls it, and
+  // build() swaps the day in just for the call, so a rep's own day data is never touched.
+  window.FTChart = {
+    make: makeQChart, fill: fillQ, feed: feedQ, place: placeLabels, legend: legendHTML, vals: valsAt, prep: prepDay, T0,
+    build(day, M, off) { const keep = D; D = day; try { return buildQ(M, off); } finally { D = keep; } },
+    colors: { up: C_UP, dn: C_DN, vw: C_VW, s17: C_S17, s63: C_S63, s199: C_S199, s600: C_S600 },
+  };
 })();
