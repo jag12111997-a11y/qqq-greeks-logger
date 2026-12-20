@@ -50,7 +50,7 @@ for d in days:
     q = load_chain(d)
     if sum(1 for m in q if 0 <= m < 150) < 140: continue
     prev = [h for h in hist if h < d]
-    pc = candles(prev[-1])[-260:] if prev else []
+    pc = [c for h in prev[-4:] for c in candles(h)][-1300:]   # ~3.3 sessions: warms up SMA 600 on 2-min bars
     t0 = cs[0]["time"]
     bars = [[round((c["time"] - t0) / 60), c["open"], c["high"], c["low"], c["close"], c.get("volume", 0)] for c in cs]
     strikes = sorted({k for m in q for k in q[m]})

@@ -19,7 +19,8 @@
     { id: '700', label: '7\u20138', long: '7:00\u20138:00', s: 30, e: 90 },
     { id: '800', label: '8\u20139', long: '8:00\u20139:00', s: 90, e: 150 },
   ];
-  const C_UP = '#1D9E75', C_DN = '#E5484D', C_VW = '#2962FF', C_BAND = '#9DB4FF', C_S17 = '#9B51E0', C_S63 = '#555555';
+  const C_UP = '#1D9E75', C_DN = '#E5484D', C_VW = '#2962FF', C_BAND = '#9DB4FF';
+  const C_S17 = '#0FA3A3', C_S63 = '#F2A900', C_S199 = '#C62828', C_S600 = '#222222', C_ROC = '#2962FF', C_SIG = '#F27A1A';   // his Webull colors
 
   // ---------- storage (every read/write guarded) ----------
   const LS = {
@@ -37,7 +38,7 @@
   }
   const cls = (c) => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
   function hm(m) { const t = 390 + m; let h = Math.floor(t / 60); const mi = t % 60; h = ((h + 11) % 12) + 1; return h + ':' + String(mi).padStart(2, '0'); }
-  const T0 = Date.UTC(2000, 0, 4, 6, 30) / 1000, TPV = Date.UTC(2000, 0, 3, 6, 30) / 1000;   // fake dates: only time-of-day is ever shown
+  const T0 = Date.UTC(2000, 0, 4, 6, 30) / 1000;   // fake dates: only time-of-day is ever shown
   const tOf = (m) => T0 + m * 60;
   function hmT(t) { const d = new Date(t * 1000); let h = d.getUTCHours(); const mi = d.getUTCMinutes(); h = ((h + 11) % 12) + 1; return h + ':' + String(mi).padStart(2, '0'); }
 
@@ -45,6 +46,8 @@
   let D = null;          // current day data
   let POOL = null;
   const home = { mode: LS.get('ft_mode', 'medium'), block: LS.get('ft_block', '700') };
+  if (!MODES.some((m) => m.id === home.mode)) home.mode = 'medium';
+  if (!BLOCKS.some((b) => b.id === home.block)) home.block = '700';
 
   // ---------- day data access ----------
   function prepDay(d) {
@@ -68,7 +71,15 @@
     if (a == null || a <= 0) return null;
     return { bid: b < 0 ? null : b, ask: a };
   }
-  function lastBid(cp, ki, m) { for (let k = m; k >= m - 60; k--) { const q = quote(k, cp, ki); if (q && q.bid != null) return q.bid; } return 0; }
+  function offIntrinsic(cp, ki, m) {   // strike has left the data's ~30-strike chain window (QQQ ran away from it): intrinsic in cents, else null
+    const r0 = row(m); if (!r0 || r0.has(ki)) return null;
+    const s = spotAt(m), iv = Math.max(0, Math.floor((cp === 'C' ? s - D.k[ki] : D.k[ki] - s) * 100 + 1e-6));
+    for (let k = m - 1; k >= m - 15; k--) { const q = quote(k, cp, ki); if (q && q.bid != null) return Math.max(iv, q.bid); }   // just left the window: keep its last real bid (≤15 min old) so a 1.32 lotto isn't sold for 0.00
+    return iv;
+  }
+  function lastBid(cp, ki, m) {
+    const iv = offIntrinsic(cp, ki, m); if (iv != null) return iv;   // value it at intrinsic, never $0
+    for (let k = m; k >= m - 60; k--) { const q = quote(k, cp, ki); if (q && q.bid != null) return q.bid; } return 0; }
   function parity(m) {
     const r = row(m); if (!r) return null;
     let best = null, bd = 1e9;
@@ -162,7 +173,9 @@
     const M = S.M;
     for (const o of S.orders.slice()) {
       if (S.orders.indexOf(o) < 0 || o.placed >= M) continue;   // orders are only checked on a LATER minute
-      const q = quote(M, o.cp, o.ki); if (!q) continue;
+      let q = quote(M, o.cp, o.ki);
+      if (!q && o.act === 'sell') { const iv = offIntrinsic(o.cp, o.ki, M); if (iv != null) q = { bid: iv, ask: null }; }   // held strike left the data: sells fill at intrinsic
+      if (!q) continue;
       let px = null;
       if (o.act === 'buy') { if (o.type === 'mkt' || (o.type === 'lmt' && q.ask <= o.px)) px = q.ask; }
       else if (q.bid != null) {
@@ -196,6 +209,35 @@
     banner('Block\u2019s over. No new buys' + (n ? ' (working buy cancelled)' : '') + '. The tape keeps playing until you sell.');
   }
 
+  // ---------- unfinished rep (reload / Back mid-rep must not erase it) ----------
+  const LIVE = 'ft_live';
+  function saveLive() {
+    try {
+      if (!S || S.ended || !D) return;
+      if (!S.trades.length) { localStorage.removeItem(LIVE); return; }   // nothing filled yet: nothing to keep
+      const m = Math.min(S.M, D.end);
+      const pos = [...S.pos.values()].map((p) => ({ cp: p.cp, ki: p.ki, qty: p.qty, bid: lastBid(p.cp, p.ki, m) }));   // last bid (intrinsic if off the data)
+      localStorage.setItem(LIVE, JSON.stringify({ v: 1, mode: S.mode.id, block: S.block.id, day: S.day, off: S.off, M: S.M,
+        spent: S.spent, proceeds: S.proceeds, trades: S.trades, fills: S.fills, pos, ts: Date.now() }));
+    } catch (e) {}
+  }
+  function clearLive() { try { localStorage.removeItem(LIVE); return true; } catch (e) { return false; } }
+  function recoverLive() {   // on load: an unfinished rep is logged as finished at its last marks, flagged "left early"
+    let r = null;
+    try { r = JSON.parse(localStorage.getItem(LIVE)); } catch (e) { r = null; }
+    if (!r) return;
+    if (!clearLive()) return;   // can't clear it: don't log it again on every load
+    if (!MODES.some((x) => x.id === r.mode) || !BLOCKS.some((x) => x.id === r.block) || !isFinite(r.spent) || !isFinite(r.proceeds)) return;
+    let pnl = r.proceeds - r.spent;
+    for (const p of Array.isArray(r.pos) ? r.pos : []) if (isFinite(p.bid) && isFinite(p.qty)) pnl += (p.bid * 100 - FEE) * p.qty;   // sold at the last bid, exit fee included
+    if (!isFinite(pnl)) return;
+    const entry = { mode: r.mode, block: r.block, pnl: Math.round(pnl) / 100, trades: Array.isArray(r.trades) ? r.trades.length : 0, recognized: false, ts: r.ts || Date.now(), early: true };
+    let log = LS.get('ft_log', []); if (!Array.isArray(log)) log = []; log.push(entry); LS.set('ft_log', log);
+    const el = $('homeMsg'); el.classList.remove('err'); el.textContent = 'Your last rep was saved: ' + money(pnl, true) + ' (left early)';
+  }
+  window.addEventListener('pagehide', saveLive);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveLive(); });
+
   // ---------- clock ----------
   let timer = null;
   function tick() {
@@ -211,7 +253,7 @@
       if (S.blockOver && flat()) { endRep('block'); break; }
     }
     if (S.ended) return;
-    if (changed) renderMinute();
+    if (changed) { renderMinute(); saveLive(); }
     renderClock();
   }
   function renderClock() {
@@ -226,49 +268,83 @@
     else if (S.hidden) { S.hidden = false; S.last = performance.now(); toast('Paused while the screen was off'); renderClock(); }
   });
 
+  window.addEventListener('resize', () => setTimeout(() => { try { if (CH) placeLabels(CH.q); if (endChart) placeLabels(endChart); } catch (e) {} }, 150));
+
   // ---------- charts ----------
+  // QQQ 2-min chart: candles + SMA 17/63/199/600 + RTH VWAP ±1σ + volume, then ROC(9,5) and MACD(12,26,9) panes.
+  // `prev` (~3.3 earlier sessions, no timestamps) is used ONLY to warm up the averages; it is never drawn.
   function chartOpts() {
     return {
       autoSize: true,
       layout: { background: { type: 'solid', color: '#ffffff' }, textColor: '#333', fontSize: 11,
-        fontFamily: '-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif' },
+        fontFamily: '-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif',
+        panes: { separatorColor: '#e6e6e6', separatorHoverColor: 'rgba(0,0,0,0.06)', enableResize: false },
+        attributionLogo: false },   // attribution is a text link under the chart instead (it sat on the MACD pane)
       grid: { vertLines: { color: '#f3f3f3' }, horzLines: { color: '#f3f3f3' } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.08 } },
-      timeScale: { borderVisible: false, rightOffset: 3, barSpacing: 5, minBarSpacing: 1, tickMarkFormatter: (t) => hmT(t) },
-      localization: { timeFormatter: (t) => hmT(t), priceFormatter: (p) => p.toFixed(2) },
+      timeScale: { borderVisible: false, rightOffset: 3, barSpacing: 6, minBarSpacing: 1, shiftVisibleRangeOnNewBar: false,
+        tickMarkFormatter: (t) => hmT(t) },
+      localization: { timeFormatter: (t) => hmT(t) },
       crosshair: { mode: 0 },
     };
   }
   const lineOpts = (color, extra) => Object.assign({ color, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, extra || {});
-  function agg2(list, tbase, off) {
-    const out = []; let cur = null;
-    for (const r of list) {
-      const t = tbase + Math.floor(r[0] / 2) * 120;
-      if (cur && cur.time === t) { cur.high = Math.max(cur.high, r[2] + off); cur.low = Math.min(cur.low, r[3] + off); cur.close = r[4] + off; }
-      else { cur = { time: t, open: r[1] + off, high: r[2] + off, low: r[3] + off, close: r[4] + off }; out.push(cur); }
+  const PF3 = { type: 'price', precision: 3, minMove: 0.001 };
+  // previous sessions -> 2-min bars, paired from the END (the last prev candle is 12:59 of the prior session)
+  function prev2(prev) {
+    const out = [], L = prev.length;
+    for (let i = L % 2; i + 1 < L; i += 2) {
+      const a = prev[i], b = prev[i + 1];
+      out.push({ open: a[0], high: Math.max(a[1], b[1]), low: Math.min(a[2], b[2]), close: b[3], vol: (a[4] || 0) + (b[4] || 0) });
     }
     return out;
   }
-  function buildQ(M, off) {   // only bars that finished before clock minute M
-    const L = D.prev.length, pm0 = L >= 260 ? 390 - L : 0;
-    const prevC = agg2(D.prev.map((r, i) => [pm0 + i, r[0], r[1], r[2], r[3], r[4]]), TPV, off);
-    const todayBars = D.bars.filter((b) => b[0] < M);
-    const todayC = agg2(todayBars, T0, off);
-    const vw = [], up = [], dn = [];
-    let sv = 0, spv = 0, spv2 = 0;
-    for (const b of todayBars) {
+  function smaArr(x, n) { const out = new Array(x.length).fill(null); let s = 0; for (let i = 0; i < x.length; i++) { s += x[i]; if (i >= n) s -= x[i - n]; if (i >= n - 1) out[i] = s / n; } return out; }
+  function emaArr(x, n) { const a = 2 / (n + 1), out = new Array(x.length); let e = null; for (let i = 0; i < x.length; i++) { e = e == null ? x[i] : a * x[i] + (1 - a) * e; out[i] = e; } return out; }
+  function buildQ(M, off) {   // uses only 1-min bars that FINISHED before clock minute M (the last 2-min bar may be half-built, like a live chart)
+    const P = D.p2 || (D.p2 = prev2(D.prev));
+    const today = [];
+    let cur = null;
+    for (const b of D.bars) {
+      if (b[0] >= M) break;
+      const t = T0 + Math.floor(b[0] / 2) * 120;
+      if (cur && cur.time === t) { cur.high = Math.max(cur.high, b[2]); cur.low = Math.min(cur.low, b[3]); cur.close = b[4]; cur.vol += b[5] || 0; }
+      else { cur = { time: t, open: b[1], high: b[2], low: b[3], close: b[4], vol: b[5] || 0 }; today.push(cur); }
+    }
+    const closes = P.map((c) => c.close).concat(today.map((c) => c.close)), np = P.length;
+    const sm = { s17: smaArr(closes, 17), s63: smaArr(closes, 63), s199: smaArr(closes, 199), s600: smaArr(closes, 600) };
+    const e12 = emaArr(closes, 12), e26 = emaArr(closes, 26), macd = e12.map((v, i) => v - e26[i]), sig = emaArr(macd, 9);
+    const roc = closes.map((c, i) => (i >= 9 ? 100 * (c / closes[i - 9] - 1) : null));
+    const rocS = new Array(closes.length).fill(null);
+    for (let i = 13; i < closes.length; i++) if (roc[i - 4] != null) { let s = 0; for (let j = i - 4; j <= i; j++) s += roc[j]; rocS[i] = s / 5; }
+    const d = { c: [], vol: [], s17: [], s63: [], s199: [], s600: [], vw: [], up: [], dn: [], roc: [], rocS: [], macd: [], sig: [], hist: [] };
+    today.forEach((c, j) => {
+      const i = np + j, t = c.time;
+      d.c.push({ time: t, open: c.open + off, high: c.high + off, low: c.low + off, close: c.close + off });
+      d.vol.push({ time: t, value: c.vol, color: c.close >= c.open ? 'rgba(29,158,117,0.35)' : 'rgba(229,72,77,0.35)' });
+      for (const k of ['s17', 's63', 's199', 's600']) if (sm[k][i] != null) d[k].push({ time: t, value: sm[k][i] + off });
+      if (roc[i] != null) d.roc.push({ time: t, value: roc[i] });     // ROC is a % move: computed on real prices
+      if (rocS[i] != null) d.rocS.push({ time: t, value: rocS[i] });
+      d.macd.push({ time: t, value: macd[i] }); d.sig.push({ time: t, value: sig[i] });   // MACD is shift-free
+      const h = macd[i] - sig[i];
+      d.hist.push({ time: t, value: h, color: h >= 0 ? 'rgba(29,158,117,0.55)' : 'rgba(229,72,77,0.55)' });
+    });
+    let sv = 0, spv = 0, spv2 = 0;   // VWAP: regular hours from 6:30, typical price, volume-weighted ±1σ
+    for (const b of D.bars) {
+      if (b[0] >= M) break;
       const tp = (b[2] + b[3] + b[4]) / 3, v = b[5] || 0;
       sv += v; spv += tp * v; spv2 += tp * tp * v;
       if (sv <= 0) continue;
       const w = spv / sv, sd = Math.sqrt(Math.max(0, spv2 / sv - w * w)), t = T0 + Math.floor(b[0] / 2) * 120;
       const put = (arr, val) => { if (arr.length && arr[arr.length - 1].time === t) arr[arr.length - 1].value = val; else arr.push({ time: t, value: val }); };
-      put(vw, w + off); put(up, w + sd + off); put(dn, w - sd + off);
+      put(d.vw, w + off); put(d.up, w + sd + off); put(d.dn, w - sd + off);
     }
-    const all = prevC.concat(todayC), s17 = [], s63 = [];
-    const sma = (n, out) => { let s = 0; all.forEach((c, i) => { s += c.close; if (i >= n) s -= all[i - n].close; if (i >= n - 1) out.push({ time: c.time, value: s / n }); }); };
-    sma(17, s17); sma(63, s63);
-    return { c: all, vw, up, dn, s17, s63 };
+    // values as of the latest bar even before the first bar of today prints (warm-up only)
+    const L = closes.length - 1;
+    d.lastVals = L < 0 ? {} : { s17: sm.s17[L], s63: sm.s63[L], s199: sm.s199[L], s600: sm.s600[L], roc: roc[L], rocS: rocS[L], macd: macd[L], sig: sig[L], hist: L >= 0 ? macd[L] - sig[L] : null };
+    return d;
   }
+  const Q_KEYS = ['vol', 'up', 'dn', 's600', 's199', 's63', 's17', 'vw', 'c', 'roc', 'rocS', 'macd', 'sig', 'hist'];
   function buildC(cp, ki, M) {
     const c = [], vw = []; let prev = null, sw = 0, swp = 0;
     const lastPrevV = D.prev.length ? D.prev[D.prev.length - 1][4] : 1;
@@ -283,35 +359,97 @@
     return { c, vw };
   }
   function feed(series, arr) {   // push only new/changed tail points (never older than what the chart has)
-    const st = series._last;
-    for (const p of arr) if (st == null || p.time >= series._last) { series.update(p); series._last = p.time; }
+    for (const p of arr) if (series._last == null || p.time >= series._last) { series.update(p); series._last = p.time; }
   }
   function setAll(series, arr) { series.setData(arr); series._last = arr.length ? arr[arr.length - 1].time : null; }
   let CH = null;
   function makeQChart(el) {
+    el.innerHTML = '';
     const chart = LC.createChart(el, chartOpts());
+    const L = (color, extra, pane) => chart.addSeries(LC.LineSeries, lineOpts(color, extra), pane || 0);
+    // 199/600 only stretch the price scale when they are near price (within ~0.3%); otherwise they would squash the candles
+    const near = (k) => ({ autoscaleInfoProvider: (orig) => {
+      const r = orig(), d = s.data; if (!r || !d || !d.c.length) return null;
+      const c = d.c[d.c.length - 1].close, lim = Math.max(2, c * 0.003), a = d[k];
+      const v = a && a.length ? a[a.length - 1].value : null;
+      return v != null && Math.abs(v - c) <= lim ? r : null;
+    } });
     const s = {
-      chart,
-      up: chart.addSeries(LC.LineSeries, lineOpts(C_BAND, { lineWidth: 1, lineStyle: 2 })),
-      dn: chart.addSeries(LC.LineSeries, lineOpts(C_BAND, { lineWidth: 1, lineStyle: 2 })),
-      s63: chart.addSeries(LC.LineSeries, lineOpts(C_S63)),
-      s17: chart.addSeries(LC.LineSeries, lineOpts(C_S17)),
-      vw: chart.addSeries(LC.LineSeries, lineOpts(C_VW, { lineWidth: 2 })),
-      c: chart.addSeries(LC.CandlestickSeries, { upColor: C_UP, downColor: C_DN, borderVisible: false, wickUpColor: C_UP, wickDownColor: C_DN, priceLineVisible: true }),
+      chart, el,
+      vol: chart.addSeries(LC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false }, 0),
+      up: L(C_BAND, { lineWidth: 1, lineStyle: 2 }),
+      dn: L(C_BAND, { lineWidth: 1, lineStyle: 2 }),
+      s600: L(C_S600, near('s600')), s199: L(C_S199, near('s199')), s63: L(C_S63), s17: L(C_S17),
+      vw: L(C_VW, { lineWidth: 2 }),
+      c: chart.addSeries(LC.CandlestickSeries, { upColor: C_UP, downColor: C_DN, borderVisible: false, wickUpColor: C_UP, wickDownColor: C_DN, priceLineVisible: true }, 0),
+      roc: L(C_ROC, { priceFormat: PF3 }, 1),
+      rocS: L(C_SIG, { priceFormat: PF3, lineWidth: 1 }, 1),
+      hist: chart.addSeries(LC.HistogramSeries, { priceFormat: PF3, priceLineVisible: false, lastValueVisible: false }, 2),
+      macd: L(C_ROC, { priceFormat: PF3 }, 2),
+      sig: L(C_SIG, { priceFormat: PF3, lineWidth: 1 }, 2),
     };
+    s.vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    s.c.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.2 } });
+    for (const k of ['roc', 'macd']) s[k].createPriceLine({ price: 0, color: '#b9b9b9', lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
+    const panes = chart.panes();
+    if (panes.length >= 3) { panes[0].setStretchFactor(55); panes[1].setStretchFactor(18); panes[2].setStretchFactor(18); }
+    for (const pi of [1, 2]) try { chart.priceScale('right', pi).applyOptions({ scaleMargins: { top: 0.12, bottom: 0.08 } }); } catch (e) {}
+    // small pane labels for ROC and MACD (positioned from the pane heights)
+    s.lab = [1, 2].map(() => { const d = document.createElement('div'); d.className = 'pane-lab'; el.appendChild(d); return d; });
+    s.wait = document.createElement('div'); s.wait.className = 'chart-wait hidden'; s.wait.textContent = 'First 2-min candle prints at 6:31\u20136:32'; el.appendChild(s.wait);
+    s.data = null; s.hover = null;
+    chart.subscribeCrosshairMove((p) => { s.hover = p && p.time != null && p.point && p.point.x >= 0 ? p.time : null; paneLegend(s); if (s === (CH && CH.q)) renderLegend(); });
     return s;
+  }
+  function placeLabels(s) {
+    try {
+      const h = s.chart.panes().map((p) => p.getHeight());
+      s.lab[0].style.top = (h[0] + 1 + 2) + 'px'; s.lab[1].style.top = (h[0] + h[1] + 2 + 2) + 'px';
+    } catch (e) {}
+  }
+  const fmt = (v, n) => (v == null || !isFinite(v) ? '--' : v.toFixed(n));
+  function valsAt(s) {   // legend values at the hovered bar, else the latest
+    const d = s.data; if (!d) return {};
+    const t = s.hover;
+    const at = (k) => { const a = d[k]; if (!a || !a.length) return null; if (t == null) return a[a.length - 1].value; for (let i = a.length - 1; i >= 0; i--) if (a[i].time === t) return a[i].value; return null; };
+    const v = {}; for (const k of ['s17', 's63', 's199', 's600', 'vw', 'up', 'dn', 'vol', 'roc', 'rocS', 'macd', 'sig', 'hist']) v[k] = at(k);
+    if (t == null) for (const k in d.lastVals) if (v[k] == null && d.lastVals[k] != null) v[k] = k.startsWith('s') && k !== 'sig' ? d.lastVals[k] + d.off : d.lastVals[k];
+    const c = t == null ? d.c[d.c.length - 1] : d.c.find((x) => x.time === t);
+    v.close = c ? c.close : null; v.time = c ? c.time : null;
+    return v;
+  }
+  function paneLegend(s) {
+    const v = valsAt(s);
+    const col = (c, txt) => '<b style="color:' + c + '">' + txt + '</b>';
+    s.lab[0].innerHTML = 'ROC 9,5 ' + col(C_ROC, fmt(v.roc, 3)) + ' ' + col(C_SIG, fmt(v.rocS, 3));
+    s.lab[1].innerHTML = 'MACD 12,26,9 ' + col(C_ROC, fmt(v.macd, 3)) + ' ' + col(C_SIG, fmt(v.sig, 3)) + ' ' + col(v.hist >= 0 ? C_UP : C_DN, fmt(v.hist, 3));
+    placeLabels(s);
+  }
+  function fillQ(s, d, off) { d.off = off; s.data = d; for (const k of Q_KEYS) setAll(s[k], d[k]); paneLegend(s); s.wait.classList.toggle('hidden', d.c.length > 0); }
+  function feedQ(s, d, off) { d.off = off; s.data = d; for (const k of Q_KEYS) feed(s[k], d[k]); paneLegend(s); s.wait.classList.toggle('hidden', d.c.length > 0); }
+  const VIEW_BARS = 48;   // ~96 minutes across the screen
+  function followQ(s, n, force) {   // keep the newest bar in view unless he has scrolled back
+    const ts = s.chart.timeScale(); let r = null; try { r = ts.getVisibleLogicalRange(); } catch (e) {}
+    if (!force && r && r.to < (s.n || 0) - 1.5) { s.n = n; return; }
+    const w = !force && r ? Math.max(10, r.to - r.from) : VIEW_BARS;
+    const to = Math.max(n - 1 + 3, w - 2.5); let from = to - w;
+    if (from > -2.5 && from < 4) from = -2.5;   // when 6:30 is (nearly) in view, start a hair before it so its label isn't clipped
+    s.n = n;
+    try { ts.setVisibleLogicalRange({ from, to }); } catch (e) {}
   }
   function initCharts() {
     if (CH) { try { CH.q.chart.remove(); CH.c.chart.remove(); } catch (e) {} }
     const q = makeQChart($('chartQ'));
+    $('chartC').innerHTML = '';
     const cchart = LC.createChart($('chartC'), chartOpts());
     const c = { chart: cchart,
       vw: cchart.addSeries(LC.LineSeries, lineOpts(C_VW, { lineWidth: 2 })),
       c: cchart.addSeries(LC.CandlestickSeries, { upColor: C_UP, downColor: C_DN, borderVisible: false, wickUpColor: C_UP, wickDownColor: C_DN, priceLineVisible: true }) };
     CH = { q, c, ckey: null };
     const d = buildQ(S.M, S.off);
-    for (const k of ['c', 'vw', 'up', 'dn', 's17', 's63']) setAll(q[k], d[k]);
-    q.chart.timeScale().scrollToRealTime();
+    fillQ(q, d, S.off);
+    followQ(q, d.c.length, true);
+    requestAnimationFrame(() => { followQ(q, d.c.length, true); placeLabels(q); });
     setContractChart(true);
   }
   function setContractChart(force) {
@@ -320,9 +458,13 @@
     else { feed(CH.c.c, d.c); feed(CH.c.vw, d.vw); }
   }
   function updateCharts() {
-    const d = buildQ(S.M, S.off);
-    for (const k of ['c', 'vw', 'up', 'dn', 's17', 's63']) feed(CH.q[k], d[k]);
+    const d = buildQ(S.M, S.off), q = CH.q, nOld = q.n || 0, n = d.c.length;
+    let r = null; try { r = q.chart.timeScale().getVisibleLogicalRange(); } catch (e) {}
+    const atEdge = !r || r.to >= nOld - 1.5;
+    feedQ(q, d, S.off);
+    if (n !== nOld) { if (atEdge) followQ(q, n, nOld === 0); else q.n = n; }
     setContractChart(false);
+    renderLegend();
   }
   function setView(v) {
     S.view = v;
@@ -330,12 +472,20 @@
     $('chartQ').classList.toggle('hidden', v !== 'Q'); $('chartC').classList.toggle('hidden', v !== 'C');
     renderLegend();
     if (v === 'C') requestAnimationFrame(() => { try { CH.c.chart.timeScale().fitContent(); } catch (e) {} });
+    else requestAnimationFrame(() => { try { placeLabels(CH.q); } catch (e) {} });
+  }
+  function legendHTML(v) {
+    const it = (c, name, val, dash) => '<span><i style="background:' + c + (dash ? ';height:0;border-top:2px dashed ' + c : '') + '"></i>' + name + ' <b>' + val + '</b></span>';
+    const vol = v.vol == null ? '--' : v.vol >= 1e6 ? (v.vol / 1e6).toFixed(2) + 'M' : (v.vol / 1e3).toFixed(0) + 'K';
+    return '<div class="lg-row">' + it(C_S17, '17', fmt(v.s17, 2)) + it(C_S63, '63', fmt(v.s63, 2)) + it(C_S199, '199', fmt(v.s199, 2)) + it(C_S600, '600', fmt(v.s600, 2)) + '</div>'
+      + '<div class="lg-row">' + (v.time != null && v.close != null ? '<span class="lg-t' + (CH && CH.q.hover != null ? ' hov' : '') + '">' + hmT(v.time) + ' <b>' + v.close.toFixed(2) + '</b></span>' : '')
+      + it(C_VW, 'VWAP', fmt(v.vw, 2)) + it(C_BAND, '\u03c3', fmt(v.dn, 2) + '\u2013' + fmt(v.up, 2), 1) + '<span>Vol <b>' + vol + '</b></span></div>';
   }
   function renderLegend() {
-    const sw = (c, dash) => '<i style="background:' + c + (dash ? ';height:0;border-top:2px dashed ' + c : '') + '"></i>';
-    $('legend').innerHTML = S.view === 'Q'
-      ? '<span>' + sw(C_VW) + 'VWAP</span><span>' + sw(C_BAND, 1) + '\u00b11\u03c3</span><span>' + sw(C_S17) + '17</span><span>' + sw(C_S63) + '63</span>'
-      : '<span>Mid</span><span>' + sw(C_VW) + 'VWAP</span>';
+    if (!S || !CH) return;
+    $('legend').innerHTML = S.view === 'Q' ? legendHTML(valsAt(CH.q))
+      : '<div class="lg-row"><span>' + cName(S.sel.cp, S.sel.ki) + ' 1-min mid</span><span><i style="background:' + C_VW + '"></i>VWAP of mid</span></div>';
+    $('chartNote').classList.toggle('hidden', S.view !== 'Q');
   }
 
   // ---------- play rendering ----------
@@ -401,21 +551,51 @@
     const f = flat();
     const pb = $('pauseBtn'); pb.disabled = !f && !S.paused; pb.textContent = S.paused ? 'Resume' : 'Pause';
     const eb = $('endBtn'); eb.disabled = !f; if (!f) { eb.classList.remove('armed'); eb.textContent = 'End'; }
-    $('openBuy').disabled = S.blockOver;
-    $('openSell').disabled = S.pos.size === 0;
+    const holding = S.pos.size > 0;
+    $('tbFlat').classList.toggle('hidden', holding); $('tbHold').classList.toggle('hidden', !holding);
+    $('buyCall').disabled = S.blockOver; $('buyPut').disabled = S.blockOver;
+    if (holding) {
+      const p = sellTarget(), half = p ? Math.max(1, Math.floor(p.qty / 2)) : 0;
+      const pl = p ? lastBid(p.cp, p.ki, S.M) * 100 * p.qty - posCost(p) : 0, sub = p ? cName(p.cp, p.ki) + ' \u00d7' + p.qty + ' ' + money(pl, true) : '';
+      const working = p ? S.orders.filter((o) => o.act === 'sell' && o.type === 'mkt' && o.cp === p.cp && o.ki === p.ki).reduce((a, o) => a + o.qty, 0) : 0;
+      const busy = !p || working >= p.qty;
+      $('sellHalfSub').textContent = p ? cName(p.cp, p.ki) + ' \u00d7' + half : ''; $('sellAllSub').textContent = busy && p ? 'selling\u2026' : sub;
+      $('sellHalf').disabled = busy; $('sellAll').disabled = busy;
+    }
+    for (const b of $('mainCp').children) { b.classList.toggle('on', b.dataset.v === S.sel.cp); }
+  }
+  function sellTarget() { return S.pos.get(key(S.sel.cp, S.sel.ki)) || S.pos.values().next().value || null; }
+  // Call <-> Put keeps the same distance from the money: 2 strikes OTM call -> 2 strikes OTM put, ATM -> ATM
+  function mirrorKi(cpTo, ki) {
+    const al = allowed(cpTo, S.M); if (!al.length) return ki;
+    if (S.mode.range == null) return nearestDollar(cpTo, S.M, al);
+    const atm = D.k[atmKi(S.M)], target = 2 * atm - D.k[ki];
+    let best = al[0];
+    for (const k of al) {
+      const d = Math.abs(D.k[k] - target), db = Math.abs(D.k[best] - target);
+      if (d < db - 1e-9 || (Math.abs(d - db) < 1e-9 && Math.abs(D.k[k] - atm) < Math.abs(D.k[best] - atm))) best = k;
+    }
+    return best;
+  }
+  function switchSide(cp) {
+    if (!S || S.ended || cp === S.sel.cp) return;
+    select(cp, mirrorKi(cp, S.sel.ki)); renderButtons();
   }
   function select(cp, ki) {
     if (T.open && (cp !== S.sel.cp || ki !== S.sel.ki)) T.pxTouched = false;
-    S.sel = { cp, ki }; renderQuote(); setContractChart(false); renderPositions();
+    S.sel = { cp, ki }; renderQuote(); setContractChart(false); renderPositions(); renderButtons(); renderLegend();
     if (T.open) renderTicket();
   }
   function quickSell(p, a) {
-    const q = a === 'half' ? Math.max(1, Math.floor(p.qty / 2)) : p.qty;
+    const working = S.orders.filter((o) => o.act === 'sell' && o.type === 'mkt' && o.cp === p.cp && o.ki === p.ki).reduce((n, o) => n + o.qty, 0);
+    if (working >= p.qty) { toast('Already selling ' + cName(p.cp, p.ki) + ' at market'); return; }   // spam-tap guard
+    const q = Math.min(a === 'half' ? Math.max(1, Math.floor(p.qty / 2)) : p.qty, p.qty - working);
     placeOrder({ act: 'sell', type: 'mkt', cp: p.cp, ki: p.ki, qty: q });
     toast('Sell ' + q + ' ' + cName(p.cp, p.ki) + ' at market: fills at next minute\u2019s bid');
   }
   function placeOrder(o) {
     o.id = S.oid++; o.placed = S.M; o.resv = 0;
+    if (S.paused) { S.paused = false; S.last = performance.now(); renderClock(); }   // pause is only while flat
     if (o.act === 'buy') { const q = quote(S.M, o.cp, o.ki); const px = o.type === 'mkt' ? q.ask : o.px; o.resv = (px * 100 + FEE) * o.qty; }
     S.orders.push(o);
     renderOrders(); renderAcct(); renderButtons(); if (T.open) renderTicket();
@@ -433,14 +613,14 @@
       T.type = 'mkt';
       if (!S.pos.get(key(S.sel.cp, S.sel.ki))) { const p = S.pos.values().next().value; if (p) S.sel = { cp: p.cp, ki: p.ki }; }
       const p = S.pos.get(key(S.sel.cp, S.sel.ki)); T.qty = p ? p.qty : 1;
-    } else { if (T.type !== 'lmt') T.type = 'mkt'; T.qty = 1; }
+    } else { T.type = 'mkt'; T.qty = 1; }   // every fresh buy ticket opens on Market (Limit is never sticky)
     $('sheet').classList.remove('hidden'); $('sheetBack').classList.remove('hidden');
     renderQuote(); setContractChart(false); renderTicket(true);
   }
   function closeTicket() { T.open = false; $('sheet').classList.add('hidden'); $('sheetBack').classList.add('hidden'); }
   function defaultPx(q) {
     if (!q) return 100;
-    const bid = q.bid == null ? 0 : q.bid, mid = Math.round((bid + q.ask) / 2);
+    const bid = q.bid == null ? 0 : q.bid, mid = q.ask == null ? bid : Math.round((bid + q.ask) / 2);
     if (T.type === 'stp') return Math.max(1, bid - 10);
     if (T.type === 'tp') return bid + 20;
     return Math.max(1, mid);
@@ -450,8 +630,9 @@
     return Math.max(0, S.mode.cap - inUse());
   }
   function renderTicket(scroll) {
-    const M = S.M, cp = S.sel.cp, ki = S.sel.ki, q = quote(M, cp, ki);
-    const pos = S.pos.get(key(cp, ki));
+    const M = S.M, cp = S.sel.cp, ki = S.sel.ki, pos = S.pos.get(key(cp, ki));
+    let q = quote(M, cp, ki);
+    if (!q && pos) { const iv = offIntrinsic(cp, ki, M); if (iv != null) q = { bid: iv, ask: null }; }   // held strike left the data: sell at intrinsic
     $('tkName').textContent = cLong(cp, ki) + ' \u00b7 0DTE';
     $('tkBid').textContent = q && q.bid != null ? px2(q.bid) : '--';
     $('tkAsk').textContent = q ? px2(q.ask) : '--';
@@ -499,7 +680,7 @@
       lmt: T.side === 'buy' ? 'Fills on a later minute when the ask is at or below your price (at that ask).' : 'Fills on a later minute when the bid is at or above your price (at that bid).',
       stp: 'Triggers on a later minute when the bid is at or below your stop, and fills at that bid.',
       tp: 'Fills on a later minute when the bid is at or above your price (at that bid).',
-    }[T.type];
+    }[T.type] + (q && q.ask == null ? ' This strike has left the data, so its bid is its intrinsic value.' : '');
     // position
     $('tkPos').classList.toggle('hidden', !pos);
     if (pos) { const c = posCost(pos), b = lastBid(cp, ki, M), pl = b * 100 * pos.qty - c; $('tkPosText').innerHTML = 'You hold ' + pos.qty + ' \u00b7 avg ' + (c / pos.qty / 10000).toFixed(2) + ' \u00b7 <span class="' + cls(pl) + '">' + money(pl, true) + '</span>'; }
@@ -507,7 +688,8 @@
     let err = '';
     if (!q) err = 'No quote for this contract this minute.';
     else if (T.side === 'buy') {
-      if (S.blockOver) err = 'Block\u2019s over: no new buys.';
+      if (q.ask == null) err = 'No quote for this contract this minute.';
+      else if (S.blockOver) err = 'Block\u2019s over: no new buys.';
       else if (!al.includes(ki)) err = 'This strike is outside ' + S.mode.name + '\u2019s range right now.';
       else if (mx <= 0) err = S.mode.name + ' allows ' + S.mode.cap + ' contract' + (S.mode.cap > 1 ? 's' : '') + ' at a time.';
       else if (total != null && total > bpFree()) err = 'Not enough buying power.';
@@ -523,14 +705,17 @@
     sb.textContent = (T.side === 'buy' ? 'Buy ' : 'Sell ') + T.qty + ' ' + cName(cp, ki) + ' \u00b7 ' + typeName[T.type] + (T.type === 'mkt' ? '' : ' ' + px2(T.px));
   }
   function wireTicket() {
-    $('openBuy').addEventListener('click', () => openTicket('buy'));
-    $('openSell').addEventListener('click', () => openTicket('sell'));
+    $('buyCall').addEventListener('click', () => { if (!S || S.ended || S.blockOver) return; switchSide('C'); openTicket('buy'); });
+    $('buyPut').addEventListener('click', () => { if (!S || S.ended || S.blockOver) return; switchSide('P'); openTicket('buy'); });
+    $('sellHalf').addEventListener('click', () => { const p = sellTarget(); if (p) quickSell(p, 'half'); });
+    $('sellAll').addEventListener('click', () => { const p = sellTarget(); if (p) quickSell(p, 'all'); });
+    $('openTk').addEventListener('click', () => openTicket(S.pos.get(key(S.sel.cp, S.sel.ki)) ? 'sell' : (S.pos.size && S.blockOver ? 'sell' : 'buy')));
+    $('mainCp').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) switchSide(b.dataset.v); });
     $('tkClose').addEventListener('click', closeTicket);
     $('sheetBack').addEventListener('click', closeTicket);
     $('cpSeg').addEventListener('click', (e) => {
       const v = e.target.dataset && e.target.dataset.v; if (!v || v === S.sel.cp) return;
-      const al = allowed(v, S.M); const ki = al.length ? (S.mode.range == null ? nearestDollar(v, S.M, al) : nearestOf(al, S.sel.ki)) : S.sel.ki;
-      select(v, ki); renderTicket(true);
+      switchSide(v); renderTicket(true);
     });
     $('strikeList').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) select(S.sel.cp, Number(b.dataset.k)); });
     $('sideSeg').addEventListener('click', (e) => { const v = e.target.dataset && e.target.dataset.v; if (!v || e.target.disabled) return; T.side = v; T.pxTouched = false; if (v === 'sell') { const p = S.pos.get(key(S.sel.cp, S.sel.ki)); T.qty = p ? p.qty : 1; } else T.qty = 1; renderTicket(); });
@@ -550,6 +735,7 @@
     $('tkHalf').addEventListener('click', () => { const p = S.pos.get(key(S.sel.cp, S.sel.ki)); if (p) { quickSell(p, 'half'); closeTicket(); } });
     $('tkAll').addEventListener('click', () => { const p = S.pos.get(key(S.sel.cp, S.sel.ki)); if (p) { quickSell(p, 'all'); closeTicket(); } });
     $('submitBtn').addEventListener('click', () => {
+      if (!T.open) return;
       renderTicket(); if ($('submitBtn').disabled) return;
       const o = { act: T.side, type: T.type, cp: S.sel.cp, ki: S.sel.ki, qty: T.qty };
       if (T.type !== 'mkt') o.px = T.px;
@@ -569,21 +755,24 @@
   }
   async function startRep(modeId, blockId) {
     const mode = MODES.find((m) => m.id === modeId), block = BLOCKS.find((b) => b.id === blockId);
-    $('homeMsg').textContent = 'Loading a morning\u2026'; $('goBtn').disabled = true;
+    $('homeMsg').classList.add('err'); $('homeMsg').textContent = 'Loading a morning\u2026'; $('goBtn').disabled = true;
+    let dayId = null;
     try {
-      if (!POOL) POOL = await (await fetch('pool.json', { cache: 'no-cache' })).json();
+      if (!LC) throw new Error('the chart library did not load; reload the page');
+      const getJSON = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw new Error('server said ' + r.status); return r.json(); };
+      if (!POOL) POOL = await getJSON('pool.json', { cache: 'no-cache' });
       let pick = pickDay(blockId);
       if (TEST && QS.get('day')) pick = POOL.days.find((d) => d.id === QS.get('day')) || pick;
       if (!pick) throw new Error('no morning available for this block');
-      D = prepDay(await (await fetch('days/' + pick.id + '.json')).json());
-      LS.set('ft_last', pick.id);
+      D = prepDay(await getJSON('days/' + pick.id + '.json'));
+      LS.set('ft_last', pick.id); dayId = pick.id;
     } catch (e) {
       $('homeMsg').textContent = 'Could not load a morning (' + e.message + '). Check your connection and try again.'; $('goBtn').disabled = false; return;
     }
     $('homeMsg').textContent = ''; $('goBtn').disabled = false;
     let off = 0; while (off === 0) off = Math.floor(Math.random() * 41) - 20;
     if (TEST && QS.get('off')) off = Number(QS.get('off')) || off;
-    S = { mode, block, off, M: block.s, t: block.s * 60, E: block.e, last: performance.now(), paused: false, hidden: false, ended: false, blockOver: false,
+    S = { mode, block, off, day: dayId, M: block.s, t: block.s * 60, E: block.e, last: performance.now(), paused: false, hidden: false, ended: false, blockOver: false,
       spent: 0, proceeds: 0, orders: [], trades: [], fills: [], pos: new Map(), oid: 1, view: 'Q', sel: { cp: 'C', ki: 0 } };
     const al = allowed('C', S.M);
     S.sel.ki = mode.range == null ? nearestDollar('C', S.M, al) : (al.length ? nearestOf(al, atmKi(S.M)) : atmKi(S.M));
@@ -601,13 +790,13 @@
   let lastEntry = null, endChart = null;
   function endRep(reason) {
     if (S.ended) return;
-    S.ended = true; S.endM = reason === 'data' ? D.end + 1 : S.M; clearInterval(timer); closeTicket();
+    S.ended = true; S.endM = reason === 'data' ? D.end + 1 : S.M; clearInterval(timer); closeTicket(); clearLive();
     const pnl = S.proceeds - S.spent;
     const entry = { mode: S.mode.id, block: S.block.id, pnl: Math.round(pnl) / 100, trades: S.trades.length, recognized: false, ts: Date.now() };
     const log = LS.get('ft_log', []); log.push(entry); LS.set('ft_log', log); lastEntry = entry;
     show('end');
     $('endPnl').textContent = money(pnl, true); $('endPnl').className = 'end-pnl ' + cls(pnl);
-    const why = { stop: 'Down $120: rep over, sold everything at the bid.', data: 'The data ended: anything open was closed at the last bid.', block: '', tap: '' }[reason] || '';
+    const why = { stop: 'Down ' + money(Math.abs(pnl)) + ' \u2014 the \u2212$' + Math.round((S.mode.maxLoss || 0) / 100) + ' stop sells at the next available bid, so fast drops can go past it.', data: 'The data ended: anything open was closed at the last bid.', block: '', tap: '' }[reason] || '';
     $('endSub').textContent = S.mode.name + ' \u00b7 ' + S.block.long + ' PT \u00b7 ' + S.trades.length + ' trade' + (S.trades.length === 1 ? '' : 's') + ' \u00b7 fees ' + money(FEE * S.fills.reduce((a, f) => a + f.qty, 0)) + (why ? ' \u00b7 ' + why : '');
     let dayTxt = '';
     try { const ds = atob(D.r); const dt = new Date(ds + 'T12:00:00Z'); dayTxt = dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); } catch (e) { dayTxt = ''; }
@@ -621,7 +810,7 @@
     if (endChart) { try { endChart.chart.remove(); } catch (e) {} }
     endChart = makeQChart($('chartE'));
     const d = buildQ(S.endM, 0);
-    for (const k of ['c', 'vw', 'up', 'dn', 's17', 's63']) setAll(endChart[k], d[k]);
+    fillQ(endChart, d, 0);
     const lastT = d.c.length ? d.c[d.c.length - 1].time : T0;
     const mk = S.fills.slice().sort((a, b) => a.m - b.m).map((f) => ({
       time: Math.min(T0 + Math.floor(f.m / 2) * 120, lastT),
@@ -630,7 +819,7 @@
     }));
     try { LC.createSeriesMarkers(endChart.c, mk); } catch (e) {}
     const from = T0 + Math.max(0, S.block.s - 30) * 60;
-    requestAnimationFrame(() => { try { endChart.chart.timeScale().setVisibleRange({ from, to: lastT }); } catch (e) {} });
+    requestAnimationFrame(() => { try { endChart.chart.timeScale().setVisibleRange({ from, to: lastT }); placeLabels(endChart); } catch (e) {} });
   }
   const tradePnl = (t) => t.exits.reduce((a, e) => a + e.px * 100 * e.qty - FEE * e.qty, 0) - t.cost;
   const avgExit = (t) => { const q = t.exits.reduce((a, e) => a + e.qty, 0); return q ? t.exits.reduce((a, e) => a + e.px * e.qty, 0) / q : 0; };
@@ -742,8 +931,8 @@
     wireTicket();
   }
 
-  wire(); renderHome(); show('home');
+  wire(); renderHome(); show('home'); recoverLive();
   if (TEST) {   // test hooks only (no UI)
-    window.__ft = { get S() { return S; }, get D() { return D; }, get CH() { return CH; }, quote, spotAt, allowed, bpFree, inUse, nearestDollar, atmKi, MODES };
+    window.__ft = { get S() { return S; }, get D() { return D; }, get CH() { return CH; }, get endChart() { return endChart; }, quote, spotAt, allowed, bpFree, inUse, nearestDollar, atmKi, mirrorKi, buildQ, valsAt, MODES };
   }
 })();

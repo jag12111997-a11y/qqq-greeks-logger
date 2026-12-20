@@ -51,16 +51,23 @@
     <div class="chart-tabs">
       <button id="tabQ" class="tab on">QQQ 2m</button>
       <button id="tabC" class="tab">Contract 1m</button>
-      <div id="legend" class="legend"></div>
     </div>
+    <div id="legend" class="legend"></div>
     <div class="chart-wrap">
       <div id="chartQ" class="chart"></div>
       <div id="chartC" class="chart hidden"></div>
     </div>
+    <p id="chartNote" class="chart-note">VWAP and averages use regular-hours data (Webull's include premarket), so values can differ slightly. <a href="https://www.tradingview.com/" target="_blank" rel="noopener">Charts by TradingView</a></p>
 
     <div class="contract-line">
-      <span id="selName" class="sel-name">--</span>
-      <span id="selMid" class="sel-mid"></span>
+      <div class="seg cp-main" id="mainCp" role="group" aria-label="Calls or puts">
+        <button data-v="C" class="on cseg">Call</button>
+        <button data-v="P" class="pseg">Put</button>
+      </div>
+      <div class="sel-box">
+        <span id="selName" class="sel-name">--</span>
+        <span id="selMid" class="sel-mid"></span>
+      </div>
     </div>
     <div class="ba">
       <div class="ba-bid"><span>Bid</span><b id="bidPx">--</b></div>
@@ -84,8 +91,15 @@
     <div class="spacer"></div>
 
     <div class="tradebar">
-      <button id="openBuy" class="big buy">Buy</button>
-      <button id="openSell" class="big sell">Sell</button>
+      <div id="tbFlat" class="tb-row">
+        <button id="buyCall" class="big buy">Buy Call</button>
+        <button id="buyPut" class="big put">Buy Put</button>
+      </div>
+      <div id="tbHold" class="tb-row hidden">
+        <button id="sellHalf" class="big sell-h">Sell &frac12;<small id="sellHalfSub"></small></button>
+        <button id="sellAll" class="big sell">Sell all<small id="sellAllSub"></small></button>
+        <button id="openTk" class="big ghost tk-btn">Order<small>limit &middot; stop</small></button>
+      </div>
     </div>
   </section>
 
@@ -102,8 +116,8 @@
     </div>
     <div class="sheet-body">
       <div class="seg" id="cpSeg">
-        <button data-v="C" class="on">Call</button>
-        <button data-v="P">Put</button>
+        <button data-v="C" class="on cseg">Call</button>
+        <button data-v="P" class="pseg">Put</button>
       </div>
       <div class="strike-head"><span>Strike</span><span>Bid</span><span>Ask</span></div>
       <div id="strikeList" class="strike-list"></div>
@@ -173,6 +187,7 @@
       <div id="endDay" class="end-day"></div>
     </div>
     <div id="chartE" class="chart end-chart"></div>
+    <p class="chart-note">VWAP and averages use regular-hours data (Webull's include premarket), so values can differ slightly. <a href="https://www.tradingview.com/" target="_blank" rel="noopener">Charts by TradingView</a></p>
     <div class="label row-label">Lose better</div>
     <div id="loseBetter" class="list"></div>
     <div class="label row-label">Pick better</div>
