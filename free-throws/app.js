@@ -40,7 +40,7 @@
   function hm(m) { const t = 390 + m; let h = Math.floor(t / 60); const mi = t % 60; h = ((h + 11) % 12) + 1; return h + ':' + String(mi).padStart(2, '0'); }
   const T0 = Date.UTC(2000, 0, 4, 6, 30) / 1000;   // fake dates: only time-of-day is ever shown
   const tOf = (m) => T0 + m * 60;
-  function hmT(t) { const d = new Date(t * 1000); let h = d.getUTCHours(); const mi = d.getUTCMinutes(); h = ((h + 11) % 12) + 1; return h + ':' + String(mi).padStart(2, '0'); }
+  function hmT(t) { if (t < T0) return 'Yday'; const d = new Date(t * 1000); let h = d.getUTCHours(); const mi = d.getUTCMinutes(); h = ((h + 11) % 12) + 1; return h + ':' + String(mi).padStart(2, '0'); }
 
   let S = null;          // current rep
   let D = null;          // current day data
@@ -254,7 +254,26 @@
     }
     if (S.ended) return;
     if (changed) { renderMinute(); saveLive(); }
+    liveBar();
     renderClock();
+  }
+  // Dec 20: the tape only has 1-min bars, so between minutes the price used to sit still ("frozen").
+  // Walk the current minute's real open -> nearer extreme -> other extreme -> close across the 60 s.
+  // Display only: fills, stops and P&L still use the real next-minute quotes.
+  function liveBar() {
+    if (!CH || !S || S.paused || S.hidden) return;
+    const b = D.barAt.get(S.M); if (!b) return;
+    const f = Math.min(1, Math.max(0, (S.t - S.M * 60) / 60));
+    const o = b[1], h = b[2], l = b[3], c = b[4], hiFirst = (h - o) <= (o - l);
+    const pts = [o, hiFirst ? h : l, hiFirst ? l : h, c];
+    const seg = Math.min(2.999, f * 3), k = Math.floor(seg), px = pts[k] + (pts[k + 1] - pts[k]) * (seg - k);
+    let hiR = Math.max(px, ...pts.slice(0, k + 1)), loR = Math.min(px, ...pts.slice(0, k + 1));
+    const off = S.off, t2 = T0 + Math.floor(S.M / 2) * 120, dc = CH.q.data && CH.q.data.c, last = dc && dc.length ? dc[dc.length - 1] : null;
+    const base = last && last.time === t2 ? last : null;
+    const cand = base ? { time: t2, open: base.open, high: Math.max(base.high, hiR + off), low: Math.min(base.low, loR + off), close: px + off }
+                      : { time: t2, open: o + off, high: hiR + off, low: loR + off, close: px + off };
+    try { CH.q.c.update(cand); CH.q.c._last = t2; } catch (e) {}
+    $('qqqLast').textContent = (px + off).toFixed(2);
   }
   function renderClock() {
     const t = Math.floor(S.t), m = Math.floor(t / 60), s = t % 60;
@@ -318,10 +337,14 @@
     const rocS = new Array(closes.length).fill(null);
     for (let i = 13; i < closes.length; i++) if (roc[i - 4] != null) { let s = 0; for (let j = i - 4; j <= i; j++) s += roc[j]; rocS[i] = s / 5; }
     const d = { c: [], vol: [], s17: [], s63: [], s199: [], s600: [], vw: [], up: [], dn: [], roc: [], rocS: [], macd: [], sig: [], hist: [] };
-    today.forEach((c, j) => {
-      const i = np + j, t = c.time;
-      d.c.push({ time: t, open: c.open + off, high: c.high + off, low: c.low + off, close: c.close + off });
-      d.vol.push({ time: t, value: c.vol, color: c.close >= c.open ? 'rgba(29,158,117,0.35)' : 'rgba(229,72,77,0.35)' });
+    const NPREV = Math.min(24, np);   // Dec 20: show yesterday's last ~48 min (grey) so the chart isn't empty at 6:30
+    const rows = [];
+    for (let i = np - NPREV; i < np; i++) rows.push([i, T0 - (np - i) * 120, P[i], true]);
+    today.forEach((c, j) => rows.push([np + j, c.time, c, false]));
+    rows.forEach(([i, t, c, yd]) => {
+      d.c.push(yd ? { time: t, open: c.open + off, high: c.high + off, low: c.low + off, close: c.close + off, color: '#c4c4c4', wickColor: '#c4c4c4' }
+                  : { time: t, open: c.open + off, high: c.high + off, low: c.low + off, close: c.close + off });
+      d.vol.push({ time: t, value: c.vol, color: yd ? 'rgba(0,0,0,0.12)' : c.close >= c.open ? 'rgba(29,158,117,0.35)' : 'rgba(229,72,77,0.35)' });
       for (const k of ['s17', 's63', 's199', 's600']) if (sm[k][i] != null) d[k].push({ time: t, value: sm[k][i] + off });
       if (roc[i] != null) d.roc.push({ time: t, value: roc[i] });     // ROC is a % move: computed on real prices
       if (rocS[i] != null) d.rocS.push({ time: t, value: rocS[i] });
