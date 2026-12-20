@@ -8,7 +8,14 @@ import json, sys, os, re, datetime as dt, shutil
 R, MD, DAY = sys.argv[1], sys.argv[2], dt.date.fromisoformat(sys.argv[3])
 M = os.path.join(R, "market-dash")
 mon = DAY - dt.timedelta(days=DAY.weekday())
-W = [str(mon + dt.timedelta(days=i)) for i in range(5)]
+sys.path.insert(0, M)
+try:
+    import market_calendar as MC
+    W = [str(mon + dt.timedelta(days=i)) for i in range(5) if MC.is_session(mon + dt.timedelta(days=i))]
+    HALFW = {d for d in W if MC.is_early_close(dt.date.fromisoformat(d))}
+except Exception:
+    W = [str(mon + dt.timedelta(days=i)) for i in range(5)]; HALFW = set()
+WD = [dt.date.fromisoformat(d).strftime("%a") for d in W]
 md = open(MD, encoding="utf-8").read()
 J = lambda n: json.load(open(os.path.join(M, n)))
 
@@ -39,11 +46,21 @@ for d in W:
 
 # --- table rows from the report, by label ---
 def row(label_re):
+    hdr = None
     for ln in md.splitlines():
-        if ln.startswith("|"):
-            cells = [c.strip() for c in ln.strip().strip("|").split("|")]
-            if re.search(label_re, re.sub(r"\*", "", cells[0]), re.I):
-                return cells[1:]
+        if not ln.startswith("|"): hdr = None; continue
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+        if hdr is None:
+            hdr = [re.sub(r"[*]", "", c) for c in cells]; continue
+        if re.search(label_re, re.sub(r"\*", "", cells[0]), re.I):
+            idx = {}
+            for j, h in enumerate(hdr):
+                m = re.match(r"(Mon|Tue|Wed|Thu|Fri)\b", h)
+                if m and m.group(1) not in idx: idx[m.group(1)] = j
+                if re.match(r"Week", h) and "Week" not in idx: idx["Week"] = j
+            out = [cells[idx[w]] if w in idx and idx[w] < len(cells) else "" for w in WD]
+            wk = cells[idx["Week"]] if "Week" in idx and idx["Week"] < len(cells) else ""
+            return out + [wk]
     return None
 def money(c):
     m = re.search(r"([+−-])\$([\d,]+(?:\.\d+)?)\s*([BM])?", c.replace("*", ""))
@@ -55,11 +72,11 @@ bots = []
 for lab, rx in (("v11 (new bot)", r"^v11"), ("Big fish", r"^Big-fish"), ("Card v9.2", r"^Card v9\.2"),
                 ("Volume layer", r"^Volume layer"), ("Random entries", r"^Random entries")):
     r = row(rx)
-    if r: bots.append(dict(name=lab, days=[money(c) for c in r[:5]], week=money(r[5])))
+    if r: bots.append(dict(name=lab, days=[money(c) for c in r[:len(W)]], week=money(r[len(W)]) if r[len(W)] else sum(money(c) for c in r[:len(W)])))
 gex = {}
 for lab, rx in (("all", r"^Net GEX, 6:25"), ("zero", r"^0DTE net GEX")):
     r = row(rx)
-    if r: gex[lab] = [money(c) for c in r[:5]]
+    if r: gex[lab] = [money(c) for c in r[:len(W)]]
 
 # --- watchlist movers (Mon–Thu %) from the report tables ---
 mv = {}
@@ -83,6 +100,7 @@ for d in W:
     hp = os.path.join(M, "history", d + ".json")
     if not os.path.exists(hp): continue
     cs = json.load(open(hp)).get("candles", [])[:390]
+    if cs and d in HALFW: cs = [c for c in cs if c["time"] - cs[0]["time"] < 210 * 60]
     if not cs: continue
     t0 = cs[0]["time"]; bars5 = []; pv = vv = 0; vw = []
     for c in cs:
@@ -98,7 +116,7 @@ for d in W:
     walls = [dict(p=l["price"], name=l.get("short", l.get("kind", "")), res=l.get("result", "")) for l in (s.get("lines") or []) if "wall" in str(l.get("kind", ""))]
     tr = [dict(t=ptmin(t["tin"]), x=ptmin(t["tout"]) if t.get("tout") else None, side=t["side"], k=t["strike"], ct=t["ct"], pnl=t["pnl"], paid=t["paid"], sold=t["sold"]) for t in trades if t["date"] == d and t.get("tin")]
     intraday[d] = dict(bars=bars5, splits=[rng(0, 30), rng(30, 90), rng(90, 150), rng(150, 390)], walls=walls, trades=tr)
-HALF = {"2026-11-27", "2026-12-24", "2027-11-26", "2027-12-24"}
+HALF = {"2026-11-27", "2026-12-24", "2027-11-26", "2027-12-24"} | HALFW
 # pins: 45+ min inside a $1.50 box, last 20 sessions up to Friday
 pins = []
 hist = sorted(f[:10] for f in os.listdir(os.path.join(M, "history")) if re.match(r"\d{4}-\d{2}-\d{2}\.json$", f) and f[:10] <= W[-1])[-20:]
@@ -121,7 +139,8 @@ for ln in md.splitlines():
     if cur is not None and m: cur["rows"].append([m.group(1), float(m.group(3).replace("−", "-"))])
 heat = [h for h in heat if h["rows"]]
 plan = [dict(d=q["d"], in68=(gs.get(q["d"]) or {}).get("close_in68"), in95=(gs.get(q["d"]) or {}).get("close_in95")) for q in qqq]
-out = dict(week=str(mon), label=f"{mon:%b %-d} – {(mon + dt.timedelta(days=4)):%b %-d, %Y}",
+last = dt.date.fromisoformat(W[-1]) if W else mon + dt.timedelta(days=4)
+out = dict(week=str(mon), label=f"{mon:%b %-d} – {last:%b %-d, %Y}" + (f" ({len(W)} sessions)" if len(W) < 5 else ""), half_days=sorted(HALFW), weekdays=WD,
            built_utc=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), days=W,
            you=dict(pnl=pnl, entries=entries, traded=traded, week=sum(pnl)),
            qqq=qqq, bots=bots, gex_b=gex, movers=movers, summary=summ, md=f"week_reports/{mon}.md", intraday=intraday, pins=pins, heat=heat, plan=plan)
