@@ -140,6 +140,7 @@ details.fold>summary{cursor:pointer;font-size:13px;color:var(--mut);padding:4px 
   <section class="view" id="v-review-performance" hidden><div class="fwrap" data-page="performance.html?v=20261207a"></div></section>
   <section class="view" id="v-review-trades" hidden><div class="fwrap" data-page="replay2.html"></div></section>
   <section class="view" id="v-review-journal" hidden><div class="fwrap" data-page="journal2.html?v=20261214a"></div></section>
+  <section class="view" id="v-review-week" hidden><div class="fwrap" data-page="week.html?v=20261219a"></div></section>
   <section class="view" id="v-study-qqqdata" hidden><div class="fwrap" data-embed="qqqdata"></div></section>
   <section class="view" id="v-study-strategy" hidden><div class="fwrap" data-embed="strategy" data-fixed="1"></div></section>
 </main>
@@ -163,7 +164,7 @@ var BUILD = "2026-12-07a";
 var SECS = [
   ["prep", "PREP", [["plan", "PLAN"], ["macro", "MACRO"], ["watchlist", "WATCHLIST"]]],
   ["live", "LIVE", [["trade", "TRADE"], ["options", "OPTIONS"]]],
-  ["review", "REVIEW", [["performance", "PERFORMANCE"], ["trades", "MY TRADES"], ["journal", "JOURNAL"]]],
+  ["review", "REVIEW", [["performance", "PERFORMANCE"], ["trades", "MY TRADES"], ["journal", "JOURNAL"], ["week", "WEEK"]]],
   ["study", "STUDY", [["qqqdata", "QQQ DATA"], ["strategy", "STRATEGY"]]]
 ];
 function secOf(id) { for (var i = 0; i < SECS.length; i++) if (SECS[i][0] === id) return SECS[i]; return null; }
