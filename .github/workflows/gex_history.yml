@@ -101,6 +101,7 @@ jobs:
           node market-dash/my_replay_build.js >&2 && echo market-dash/my_replay.js >> /tmp/v92_written.txt || true
           node market-dash/story_odds_build.js market-dash/history market-dash/story_odds.json >&2 && echo market-dash/story_odds.json >> /tmp/v92_written.txt || true   # story odds (Dec 15): of past full-volume mornings in the same story state, what happened by 9:00 -> story_odds.json (live odds row in the Morning story box)
           node market-dash/story_backfill.js market-dash/history market-dash/qqq_candle_history.json market-dash/story_history.json >&2 && echo market-dash/story_history.json >> /tmp/v92_written.txt || true   # morning story (Dec 15): story line 6:30-9:00 for every saved session -> story_history.json (chart layer, past days)
+          python3 free-throws/build_pack.py >&2 && { echo free-throws/pool.json; ls free-throws/days/*.json; } >> /tmp/v92_written.txt || true   # Free Throws game (Dec 20): add each new morning to the practice pack
           cat /tmp/night_written.txt >> /tmp/v92_written.txt
           cat /tmp/v92_written.txt
           python -c "from pathlib import Path; from publish_history import publish; p=[l.strip() for l in open('/tmp/v92_written.txt') if l.strip()]; print('published' if p and publish(Path('.').resolve(), p) else 'nothing new')"

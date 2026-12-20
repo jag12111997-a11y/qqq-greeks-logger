@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Free Throws">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>Free Throws</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <h1 class="brand">Free Throws</h1>
+    <p class="sub">QQQ 0DTE practice. A random hidden morning plays live with real quotes. No rewind.</p>
+
+    <div class="label">Mode</div>
+    <div id="modeGrid" class="chips grid3"></div>
+    <p id="modeNote" class="note"></p>
+
+    <div class="label">Block (PT)</div>
+    <div id="blockGrid" class="chips grid3"></div>
+
+    <button id="goBtn" class="big primary">Go</button>
+    <button id="statsBtn" class="big ghost">Stats</button>
+    <p id="homeMsg" class="note err"></p>
+    <p class="tip">Add to Home Screen so Safari keeps your log.</p>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" class="screen hidden">
+    <header class="topbar">
+      <div class="tb-left">
+        <div id="repLabel" class="rep-label"></div>
+        <div class="qqq-line"><span class="sym">QQQ</span> <span id="qqqLast">--</span></div>
+      </div>
+      <div class="tb-right">
+        <div id="clock" class="clock">--:--:--</div>
+        <div class="tb-btns">
+          <button id="pauseBtn" class="sm">Pause</button>
+          <button id="endBtn" class="sm">End</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="chart-tabs">
+      <button id="tabQ" class="tab on">QQQ 2m</button>
+      <button id="tabC" class="tab">Contract 1m</button>
+      <div id="legend" class="legend"></div>
+    </div>
+    <div class="chart-wrap">
+      <div id="chartQ" class="chart"></div>
+      <div id="chartC" class="chart hidden"></div>
+    </div>
+
+    <div class="contract-line">
+      <span id="selName" class="sel-name">--</span>
+      <span id="selMid" class="sel-mid"></span>
+    </div>
+    <div class="ba">
+      <div class="ba-bid"><span>Bid</span><b id="bidPx">--</b></div>
+      <div class="ba-ask"><b id="askPx">--</b><span>Ask</span></div>
+    </div>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <div class="label row-label">Positions</div>
+    <div id="positions" class="list"><div class="empty">Flat</div></div>
+
+    <div class="label row-label">Working orders</div>
+    <div id="orders" class="list"><div class="empty">None</div></div>
+
+    <div class="acct">
+      <div><span>Buying power</span><b id="bpVal">--</b></div>
+      <div><span>Realized</span><b id="realVal">--</b></div>
+      <div><span>Open</span><b id="openVal">--</b></div>
+    </div>
+    <p id="ruleNote" class="note small"></p>
+    <div class="spacer"></div>
+
+    <div class="tradebar">
+      <button id="openBuy" class="big buy">Buy</button>
+      <button id="openSell" class="big sell">Sell</button>
+    </div>
+  </section>
+
+  <!-- TICKET (bottom sheet) -->
+  <div id="sheetBack" class="sheet-back hidden"></div>
+  <div id="sheet" class="sheet hidden" role="dialog" aria-label="Order ticket">
+    <div class="sheet-head">
+      <div class="grab"></div>
+      <div class="sheet-title">
+        <span id="tkName">--</span>
+        <button id="tkClose" class="sm ghost">Close</button>
+      </div>
+      <div class="tk-quote"><span class="g">Bid <b id="tkBid">--</b></span><span class="o">Ask <b id="tkAsk">--</b></span></div>
+    </div>
+    <div class="sheet-body">
+      <div class="seg" id="cpSeg">
+        <button data-v="C" class="on">Call</button>
+        <button data-v="P">Put</button>
+      </div>
+      <div class="strike-head"><span>Strike</span><span>Bid</span><span>Ask</span></div>
+      <div id="strikeList" class="strike-list"></div>
+      <p id="strikeNote" class="note small"></p>
+
+      <div class="seg" id="sideSeg">
+        <button data-v="buy" class="on buyseg">Buy</button>
+        <button data-v="sell" class="sellseg">Sell</button>
+      </div>
+      <div class="seg four" id="typeSeg">
+        <button data-v="mkt" class="on">Market</button>
+        <button data-v="lmt">Limit</button>
+        <button data-v="stp">Stop</button>
+        <button data-v="tp">Take profit</button>
+      </div>
+
+      <div id="pxRow" class="field hidden">
+        <span class="f-label" id="pxLabel">Limit price</span>
+        <div class="stepper">
+          <button id="pxMinus" aria-label="Price down">&minus;</button>
+          <input id="pxInput" inputmode="decimal" autocomplete="off">
+          <button id="pxPlus" aria-label="Price up">+</button>
+        </div>
+        <div class="qchips">
+          <button data-q="bid" class="g">Bid</button>
+          <button data-q="mid">Mid</button>
+          <button data-q="ask" class="o">Ask</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="f-label">Contracts <small id="qtyCap"></small></span>
+        <div class="stepper">
+          <button id="qtyMinus" aria-label="Fewer contracts">&minus;</button>
+          <input id="qtyInput" inputmode="numeric" autocomplete="off">
+          <button id="qtyPlus" aria-label="More contracts">+</button>
+        </div>
+      </div>
+
+      <div class="sum">
+        <div><span>Estimated total</span><b id="estTotal">--</b></div>
+        <div><span>Fees</span><b id="estFees">--</b></div>
+        <div><span>Buying power left</span><b id="bpLeft">--</b></div>
+      </div>
+      <p id="fillNote" class="note small"></p>
+
+      <div id="tkPos" class="tk-pos hidden">
+        <span id="tkPosText"></span>
+        <div class="pos-btns">
+          <button id="tkHalf" class="sm sell-o">Sell &frac12;</button>
+          <button id="tkAll" class="sm sell-o">Sell all</button>
+        </div>
+      </div>
+      <p id="tkMsg" class="note err"></p>
+    </div>
+    <div class="sheet-foot">
+      <button id="submitBtn" class="big buy">Buy</button>
+    </div>
+  </div>
+
+  <!-- END CARD -->
+  <section id="end" class="screen hidden">
+    <div class="end-head">
+      <div class="label">Rep P&amp;L (net of fees)</div>
+      <div id="endPnl" class="end-pnl">$0.00</div>
+      <div id="endSub" class="note"></div>
+      <div id="endDay" class="end-day"></div>
+    </div>
+    <div id="chartE" class="chart end-chart"></div>
+    <div class="label row-label">Lose better</div>
+    <div id="loseBetter" class="list"></div>
+    <div class="label row-label">Pick better</div>
+    <div id="pickBetter" class="list"></div>
+    <label class="recog"><input type="checkbox" id="recogChk"> I recognized this day (don't count it)</label>
+    <button id="againBtn" class="big primary">Another rep</button>
+    <button id="homeBtn" class="big ghost">Home</button>
+    <button id="endStatsBtn" class="big ghost">Stats</button>
+  </section>
+
+  <!-- STATS -->
+  <section id="stats" class="screen hidden">
+    <h2>Stats</h2>
+    <p class="note">Counted reps only. Reps you marked "recognized" are left out.</p>
+    <div class="label">By mode</div>
+    <div id="statsMode"></div>
+    <div class="label">By block</div>
+    <div id="statsBlock"></div>
+    <p id="statsSkipped" class="note small"></p>
+    <p class="tip">Add to Home Screen so Safari keeps your log.</p>
+    <button id="statsBack" class="big ghost">Back</button>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script src="https://unpkg.com/lightweight-charts@5.2.1/dist/lightweight-charts.standalone.production.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
