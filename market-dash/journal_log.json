@@ -7,6 +7,94 @@
  },
  "entries": [
   {
+   "date": "2026-12-21",
+   "pnl": -179.0,
+   "trades": 16,
+   "wins": 3,
+   "losses": 13,
+   "first": "6:30",
+   "last": "8:12",
+   "best": "6:36 P 675.0 +29",
+   "score": 3.6,
+   "kept": 4,
+   "of": 11,
+   "checks": [
+    {
+     "rule": "8 trades or fewer",
+     "ok": false,
+     "why": "16 trades"
+    },
+    {
+     "rule": "No entry against the 20-min candle",
+     "ok": false,
+     "why": "11 against: 6:34 call, 6:44 call, 6:44 call, 6:45 call"
+    },
+    {
+     "rule": "Max 2 entries per 20-min candle",
+     "ok": false,
+     "why": "candle #1 had 15"
+    },
+    {
+     "rule": "Never add to a loser",
+     "ok": false,
+     "why": "4 adds into red"
+    },
+    {
+     "rule": "Stops $0.15\u20130.20",
+     "ok": true,
+     "why": "median loser \u2212$0.17 a contract"
+    },
+    {
+     "rule": "Done after 3 losses in a row",
+     "ok": false,
+     "why": "kept trading at 6:35 after 3 losses in a row"
+    },
+    {
+     "rule": "No chasing ($0.10+ past entry)",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Waited for a setup (no open whiplash)",
+     "ok": false,
+     "why": "8 entries 6:30\u20136:45, both sides"
+    },
+    {
+     "rule": "Held a winner (8+ min)",
+     "ok": false,
+     "why": "winners cut early"
+    },
+    {
+     "rule": "Sat out on time (+$60 on a flipping tape)",
+     "ok": null,
+     "why": "never up $60 on a flipping tape"
+    },
+    {
+     "rule": "Size 2 contracts or less",
+     "ok": true,
+     "why": "1\u20132 contracts"
+    },
+    {
+     "rule": "Logged the day",
+     "ok": true,
+     "why": "ramble logged"
+    }
+   ],
+   "summary": "Monday. 6:30\u20136:56: 16 entries, 18 contracts, \u2212$179 (Webull \u2212$179.88 incl. fees \u2212$0.88); $1,591 premium, settled cash $3.73 after. Open 679.97 (prior close 677.80, +$2.17 gap) \u2192 681.60 high at 6:32, then lost VWAP ~6:36 and slid in steps 677 \u2192 676 \u2192 675 \u2192 672.93 low ~7:10 under a falling VWAP (680.1 \u2192 678.0 by 6:55); gap filled by 6:38. Then a slow climb back to VWAP (~676.2) by 7:50 and pinned there; 677.37\u2013677.50 tap then \u2212$3 drop late morning. In my words: \"So I knew that we were going to dump but it's always hard to find an entry at open, and I did that thing I always do where I'm chasing and it's costing me. By the time I got direction right I was trying to fade the move and that's on me. I spent a comfortable amount for the loss today but I'm actually really upset with how wrong I was and that's what always gets me. I changed my charts around because for scalping I need to see how much price is being added and taken away through the morning. Yes I'm making money but I do feel like I'm guessing still; it's not hard to pick a direction when it's only a coin flip, but I want to feel confident in my bet. I don't know why I kept fading the move even when it wasn't over, and that's what I'm trying to fix. I scalp discounted decaying options in momentum moves. I never hold till close because I can't, my timeline is 6:30 to 9. When price tapped 677.50 and then fell $3 I knew it was behaving that way, but because I spent my cash I couldn't participate anymore and I'm glad tbh. Even when I was buying calls my own chart was giving me guides on when to sell half \u2014 my own chart was selling and I was fading. I know I lose so much money trying to fade instead of buying in the right direction.\"",
+   "right": "The P675 \u00d73 at 6:36\u20136:41 (0.86 / 1.00 / 1.28, sold 1.13\u20131.44, +$58): under a falling VWAP with lower lows \u2014 your read of the dump was right, and your new flow charts agreed. Not chasing the late 677.50 \u2192 674 drop with no cash left was fine.",
+   "fix": "What the chart said: from 6:36 to ~7:10 every bounce stopped under the prior bar's high and VWAP kept falling \u2014 the move wasn't done. You sold the puts at 1.13\u20131.44 (they traded to 2.70 by 7:05, high 3.14) and bought C680 \u00d74 and C679 \u00d76 at 6:44\u20136:54 (0.72\u20131.11; down to 0.25\u20130.41 by 7:05): \u2212$161 on 10 calls against the move. The 'sell half' guide meant take half off the puts, not a turn. Your VFI turned up and crossed its EMA only after ~7:00 near the 673.10 low. Your strategy in your words: discounted, decaying options in momentum moves \u2014 a call falling in a downtrend isn't discounted. Open whipsaw 6:30\u20136:35 (P675, C683 \u00d72): \u2212$45. Lotto C683 \u00d72 at 0.14 held 77 min \u2192 0.06: \u2212$16.",
+   "ramble": true,
+   "sized": {
+    "n": 2,
+    "pnl": -72.0,
+    "wins": 0,
+    "list": [
+     "6:49 C679 \u00d72 -56",
+     "6:56 C683 \u00d72 -16"
+    ]
+   }
+  },
+  {
    "date": "2026-12-18",
    "pnl": 4.0,
    "trades": 13,
@@ -2930,6 +3018,87 @@
   }
  ],
  "weeks": [
+  {
+   "week": "2026-12-21",
+   "days": 1,
+   "green": 0,
+   "pnl": -179.0,
+   "trades": 16,
+   "wins": 3,
+   "score": 3.6,
+   "kept": 4,
+   "of": 11,
+   "best2": 45.0,
+   "rest": -224.0,
+   "first20": -163.0,
+   "after8": -159.0,
+   "days8": 0,
+   "worst_low": -179.0,
+   "daily": [
+    {
+     "date": "2026-12-21",
+     "pnl": -179.0,
+     "score": 3.6,
+     "trades": 16
+    }
+   ],
+   "rules": {
+    "8 trades or fewer": [
+     0,
+     1
+    ],
+    "No entry against the 20-min candle": [
+     0,
+     1
+    ],
+    "Max 2 entries per 20-min candle": [
+     0,
+     1
+    ],
+    "Never add to a loser": [
+     0,
+     1
+    ],
+    "Stops $0.15\u20130.20": [
+     1,
+     1
+    ],
+    "Done after 3 losses in a row": [
+     0,
+     1
+    ],
+    "No chasing ($0.10+ past entry)": [
+     1,
+     1
+    ],
+    "Waited for a setup (no open whiplash)": [
+     0,
+     1
+    ],
+    "Held a winner (8+ min)": [
+     0,
+     1
+    ],
+    "Size 2 contracts or less": [
+     1,
+     1
+    ],
+    "Logged the day": [
+     1,
+     1
+    ]
+   },
+   "sized": {
+    "n": 2,
+    "pnl": -72.0,
+    "wins": 0
+   },
+   "single": {
+    "n": 14,
+    "pnl": -107.0,
+    "wins": 3
+   }
+  },
   {
    "week": "2026-12-14",
    "days": 5,
