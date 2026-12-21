@@ -12,8 +12,8 @@
   "close_source": "nightly spot (close), gex.spot of the 2026-12-18 06:20 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-19T02:22:58Z",
-  "pt": "Fri Dec 18 6:22 PM PT"
+  "utc": "2026-12-21T14:25:58Z",
+  "pt": "Mon Dec 21 6:25 AM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -35,6 +35,14 @@
    "date": "2026-12-16",
    "stale": true,
    "note": "3 sessions old on Mon Dec 21"
+  },
+  {
+   "key": "oi_preopen",
+   "label": "Open interest (6:15 AM re-pull)",
+   "as_of": "2026-12-17",
+   "date": "2026-12-17",
+   "stale": true,
+   "note": "2 sessions old on Mon Dec 21 · source alpaca_contracts"
   },
   {
    "key": "vix",
@@ -85,6 +93,14 @@
    "note": ""
   },
   {
+   "key": "overnight",
+   "label": "Overnight QQQ",
+   "as_of": "2026-12-21 06:25 AM PT",
+   "date": "2026-12-21",
+   "stale": false,
+   "note": ""
+  },
+  {
    "key": "my_levels",
    "label": "Your levels (my_levels.json)",
    "as_of": "2026-11-23",
@@ -94,7 +110,7 @@
   }
  ],
  "stale": [
-  "OI Wed Dec 16 (3 sessions old)",
+  "OI Wed Dec 16 (3 sessions old); 6:15 re-pull has Thu Dec 17",
   "VIX = Fri close"
  ],
  "regime": {
@@ -206,9 +222,33 @@
    "test": "As a ceiling or magnet it failed: the all-expiry call wall was reached less often than its mirror (7 of 62 vs 14 of 62, optpos F1). Held 57% of 223 touches vs 60% for random lines (levels_log, since Jul).",
    "tag": "failed (as a target)",
    "source": "all-exp · OI 2026-12-16",
-   "title": "CALL WALL (all-exp) 680",
-   "merged": false,
+   "also": [
+    {
+     "kind": "on_high",
+     "short": "ON HIGH",
+     "price": 679.98,
+     "name": "Overnight high",
+     "meaning": "Overnight session high.",
+     "test": "Untested.",
+     "tag": "untested"
+    }
+   ],
+   "title": "CALL WALL (all-exp)·ON HIGH 680",
+   "merged": true,
    "room": 2.1
+  },
+  {
+   "kind": "on_low",
+   "price": 678.94,
+   "short": "ON LOW",
+   "name": "Overnight low",
+   "meaning": "Overnight session low.",
+   "test": "Untested.",
+   "tag": "untested",
+   "source": "overnight",
+   "title": "ON LOW 678.94",
+   "merged": false,
+   "room": 1.04
   },
   {
    "kind": "vah",
@@ -393,8 +433,14 @@
   "R3": 697.49,
   "S3": 653.48
  },
- "overnight": null,
- "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
+ "overnight": {
+  "high": 679.98,
+  "low": 678.94,
+  "feed": "iex",
+  "as_of": "2026-12-21 06:25 AM PT",
+  "source": "overnight_snapshot.json (pre-market, iex feed: partial tape)"
+ },
+ "overnight_reason": null,
  "scenarios": [
   {
    "key": "open_above_value",
