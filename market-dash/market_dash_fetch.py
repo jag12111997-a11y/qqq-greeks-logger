@@ -1503,9 +1503,10 @@ def _occ_as_of(expiries, today):
     trading day BEFORE its earliest listed expiry. Capped at the trading day before `today` (OI is never same-day).
     This can only err old (if an expired series lingers), never new."""
     from datetime import date, timedelta
-    if not expiries:
+    live = [e for e in expiries if e >= today.isoformat()]   # Dec 21: expired series linger on the page (Fri Dec 18 still listed Mon) -> skip them
+    if not live:
         return None
-    d = date.fromisoformat(expiries[0]) - timedelta(days=1)
+    d = date.fromisoformat(live[0]) - timedelta(days=1)
     cap = today - timedelta(days=1)
     d = min(d, cap)
     for _ in range(10):
