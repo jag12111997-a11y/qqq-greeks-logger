@@ -7,6 +7,96 @@
  },
  "entries": [
   {
+   "date": "2026-12-22",
+   "pnl": -341.0,
+   "trades": 15,
+   "wins": 2,
+   "losses": 13,
+   "first": "6:30",
+   "last": "8:57",
+   "best": "6:37 P 664.0 +9",
+   "score": 4.5,
+   "kept": 5,
+   "of": 11,
+   "checks": [
+    {
+     "rule": "8 trades or fewer",
+     "ok": false,
+     "why": "15 trades"
+    },
+    {
+     "rule": "No entry against the 20-min candle",
+     "ok": false,
+     "why": "8 against: 6:31 call, 6:32 call, 6:47 call, 6:48 call"
+    },
+    {
+     "rule": "Max 2 entries per 20-min candle",
+     "ok": false,
+     "why": "candle #1 had 11"
+    },
+    {
+     "rule": "Never add to a loser",
+     "ok": false,
+     "why": "8 adds into red"
+    },
+    {
+     "rule": "Stops $0.15\u20130.20",
+     "ok": true,
+     "why": "median loser \u2212$0.19 a contract"
+    },
+    {
+     "rule": "Done after 3 losses in a row",
+     "ok": false,
+     "why": "kept trading at 6:33 after 3 losses in a row"
+    },
+    {
+     "rule": "No chasing ($0.10+ past entry)",
+     "ok": true,
+     "why": "none"
+    },
+    {
+     "rule": "Waited for a setup (no open whiplash)",
+     "ok": false,
+     "why": "8 entries 6:30\u20136:45, both sides"
+    },
+    {
+     "rule": "Held a winner (8+ min)",
+     "ok": true,
+     "why": "held 6:36 for 9 min, +4"
+    },
+    {
+     "rule": "Sat out on time (+$60 on a flipping tape)",
+     "ok": null,
+     "why": "never up $60 on a flipping tape"
+    },
+    {
+     "rule": "Size 2 contracts or less",
+     "ok": true,
+     "why": "1\u20132 contracts"
+    },
+    {
+     "rule": "Logged the day",
+     "ok": true,
+     "why": "ramble logged"
+    }
+   ],
+   "summary": "Tuesday. 6:30\u20137:56 entries (last exit 9:57): 15 entries, 19 contracts, \u2212$341 (Webull day \u2212$331.88 incl. other positions/fees) \u2014 max loss; settled cash $1.83 after. Open 670.19 after a gap down and never got back above 670.27; slow drift lower all morning with lower highs (669.59 at 6:36, 669.17 at 7:25, 668.46 at 7:50) to 663.73 by 9:25. In my words: \"Today was max loss.\"",
+   "right": "The P664 at 6:33\u20136:37 was the right side \u2014 under the open, lower highs. The last 3 of those puts closed green (+$13).",
+   "fix": "What the chart said: every bounce made a lower high under the 670 open \u2014 a drift-down day, not a turn. Calls: 13 contracts, \u2212$307 (C674/C672/C671 at 6:30\u20136:50, then C672 \u00d76 averaged down 0.39 \u2192 0.30 \u2192 0.18 from 6:55 to 7:56). The puts were sold at 0.78\u20130.86; the P664 traded 1.35 by 6:55 and 1.51 by 9:29. The C672 \u00d76 were held to 9:57, past your 6:30\u20139 timeline: \u2212$164, half the day's loss. Same as Monday: fading the move. In your words from Monday: a call falling in a downtrend isn't discounted.",
+   "ramble": true,
+   "sized": {
+    "n": 4,
+    "pnl": -173.0,
+    "wins": 1,
+    "list": [
+     "6:31 C672 \u00d72 -50",
+     "6:37 P664 \u00d72 +9",
+     "6:55 C672 \u00d72 -62",
+     "6:55 C672 \u00d72 -70"
+    ]
+   }
+  },
+  {
    "date": "2026-12-21",
    "pnl": -179.0,
    "trades": 16,
@@ -3020,83 +3110,89 @@
  "weeks": [
   {
    "week": "2026-12-21",
-   "days": 1,
+   "days": 2,
    "green": 0,
-   "pnl": -179.0,
-   "trades": 16,
-   "wins": 3,
-   "score": 3.6,
-   "kept": 4,
-   "of": 11,
+   "pnl": -520.0,
+   "trades": 31,
+   "wins": 5,
+   "score": 4.0,
+   "kept": 9,
+   "of": 22,
    "best2": 45.0,
-   "rest": -224.0,
-   "first20": -163.0,
-   "after8": -159.0,
+   "rest": -565.0,
+   "first20": -340.0,
+   "after8": -366.0,
    "days8": 0,
-   "worst_low": -179.0,
+   "worst_low": -341.0,
    "daily": [
     {
      "date": "2026-12-21",
      "pnl": -179.0,
      "score": 3.6,
      "trades": 16
+    },
+    {
+     "date": "2026-12-22",
+     "pnl": -341.0,
+     "score": 4.5,
+     "trades": 15
     }
    ],
    "rules": {
     "8 trades or fewer": [
      0,
-     1
+     2
     ],
     "No entry against the 20-min candle": [
      0,
-     1
+     2
     ],
     "Max 2 entries per 20-min candle": [
      0,
-     1
+     2
     ],
     "Never add to a loser": [
      0,
-     1
+     2
     ],
     "Stops $0.15\u20130.20": [
-     1,
-     1
+     2,
+     2
     ],
     "Done after 3 losses in a row": [
      0,
-     1
+     2
     ],
     "No chasing ($0.10+ past entry)": [
-     1,
-     1
+     2,
+     2
     ],
     "Waited for a setup (no open whiplash)": [
      0,
-     1
+     2
     ],
     "Held a winner (8+ min)": [
-     0,
-     1
+     1,
+     2
     ],
     "Size 2 contracts or less": [
-     1,
-     1
+     2,
+     2
     ],
     "Logged the day": [
-     1,
-     1
+     2,
+     2
     ]
    },
    "sized": {
-    "n": 2,
-    "pnl": -72.0,
-    "wins": 0
+    "n": 6,
+    "pnl": -245.0,
+    "wins": 1
    },
    "single": {
-    "n": 14,
-    "pnl": -107.0,
-    "wins": 3
+    "n": 25,
+    "pnl": -275.0,
+    "wins": 4
    }
   },
   {
