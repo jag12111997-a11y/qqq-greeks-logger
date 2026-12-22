@@ -271,7 +271,7 @@ renderPastEntries();
       +'<circle cx="'+X(last[0])+'" cy="'+Y(last[1])+'" r="9" fill="#9fd0ff33"/><circle cx="'+X(last[0])+'" cy="'+Y(last[1])+'" r="5" fill="#cfe6ff" stroke="#6fb8ff" stroke-width="2"/>'
       +'<text x="'+Math.min(X(last[0]),W-Rr-4)+'" y="'+(Y(last[1])-12)+'" text-anchor="end" font-size="11" font-weight="700" fill="#fff">'+f(last[1])+'</text></svg>';
     return '<div style="background:radial-gradient(120% 140% at 0% 100%,#4a2340 0%,#1a1838 45%,#0d0f24 100%);border-radius:10px;padding:12px 10px 8px;margin:8px 0 10px;color:#fff">'
-      +'<div style="display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:1px;color:#d9d4ee;margin:0 6px 4px"><span>DAILY STATS</span><span>'+c.wins+' / '+c.n+' wins · '+f(c.pnl)+'</span></div>'
+      +'<div style="display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:1px;color:#d9d4ee;margin:0 6px 4px"><span>DAILY STATS</span><span>'+c.n+' trades · '+f(c.pnl)+'</span></div>'
       +'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center"><div style="flex:1 1 260px">'+pent+'</div><div style="flex:1 1 300px">'+line+'</div></div>'
       +'<div style="font-size:9.5px;color:#b9b3d6;margin:4px 6px 0;line-height:1.45">Filled = this day · outline = your last 20 days. Wins cashed: winning $ vs a typical good-day win ($242). With the move: contracts where QQQ went your way in the next 10 min. Discount buys: bought after QQQ moved against the option in the 3 min before. Cash tries: premium kept for after 7:00 (half = 10). Timeline: contracts out by 9:00.</div></div>';
   }
