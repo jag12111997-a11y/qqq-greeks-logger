@@ -12,8 +12,8 @@
   "close_source": "nightly spot (close), gex.spot of the 2026-12-21 07:59 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-22T04:00:56Z",
-  "pt": "Mon Dec 21 8:00 PM PT"
+  "utc": "2026-12-22T14:26:19Z",
+  "pt": "Tue Dec 22 6:26 AM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -35,6 +35,14 @@
    "date": "2026-12-18",
    "stale": true,
    "note": "2 sessions old on Tue Dec 22 · source occ_series_search"
+  },
+  {
+   "key": "oi_preopen",
+   "label": "Open interest (6:15 AM re-pull)",
+   "as_of": "2026-12-21",
+   "date": "2026-12-21",
+   "stale": false,
+   "note": "1 sessions old on Tue Dec 22 · source occ_series_search"
   },
   {
    "key": "vix",
@@ -85,6 +93,14 @@
    "note": ""
   },
   {
+   "key": "overnight",
+   "label": "Overnight QQQ",
+   "as_of": "2026-12-22 06:26 AM PT",
+   "date": "2026-12-22",
+   "stale": false,
+   "note": ""
+  },
+  {
    "key": "my_levels",
    "label": "Your levels (my_levels.json)",
    "as_of": "2026-11-23",
@@ -94,7 +110,7 @@
   }
  ],
  "stale": [
-  "OI Fri Dec 18 (2 sessions old)",
+  "OI Fri Dec 18 (2 sessions old); 6:15 re-pull has Mon Dec 21",
   "VIX = Mon close"
  ],
  "regime": {
@@ -313,17 +329,42 @@
    "room": -5.31
   },
   {
-   "kind": "pivot",
-   "price": 668.83,
-   "short": "S2",
-   "name": "Pivot S2",
-   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
-   "test": "Untested on this site.",
+   "kind": "on_high",
+   "price": 670.15,
+   "short": "ON HIGH",
+   "name": "Overnight high",
+   "meaning": "Overnight session high.",
+   "test": "Untested.",
    "tag": "untested",
-   "source": "pivot · 2026-12-21",
-   "title": "S2 668.83",
+   "source": "overnight",
+   "title": "ON HIGH 670.15",
    "merged": false,
-   "room": -9.16
+   "room": -7.84,
+   "near_band": "68% low 670.73"
+  },
+  {
+   "kind": "on_low",
+   "price": 668.04,
+   "short": "ON LOW",
+   "name": "Overnight low",
+   "meaning": "Overnight session low.",
+   "test": "Untested.",
+   "tag": "untested",
+   "source": "overnight",
+   "also": [
+    {
+     "kind": "pivot",
+     "short": "S2",
+     "price": 668.83,
+     "name": "Pivot S2",
+     "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
+     "test": "Untested on this site.",
+     "tag": "untested"
+    }
+   ],
+   "title": "ON LOW·S2 668.04",
+   "merged": true,
+   "room": -9.95
   },
   {
    "kind": "put_wall",
@@ -385,8 +426,14 @@
   "R3": 690.76,
   "S3": 664.74
  },
- "overnight": null,
- "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
+ "overnight": {
+  "high": 670.15,
+  "low": 668.04,
+  "feed": "iex",
+  "as_of": "2026-12-22 06:26 AM PT",
+  "source": "overnight_snapshot.json (pre-market, iex feed: partial tape)"
+ },
+ "overnight_reason": null,
  "scenarios": [
   {
    "key": "open_above_value",
