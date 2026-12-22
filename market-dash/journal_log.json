@@ -8,12 +8,12 @@
  "entries": [
   {
    "date": "2026-12-22",
-   "pnl": -341.0,
-   "trades": 15,
-   "wins": 2,
-   "losses": 13,
+   "pnl": -447.0,
+   "trades": 21,
+   "wins": 3,
+   "losses": 17,
    "first": "6:30",
-   "last": "8:57",
+   "last": "1:12",
    "best": "6:37 P 664.0 +9",
    "score": 4.5,
    "kept": 5,
@@ -22,12 +22,12 @@
     {
      "rule": "8 trades or fewer",
      "ok": false,
-     "why": "15 trades"
+     "why": "21 trades"
     },
     {
      "rule": "No entry against the 20-min candle",
      "ok": false,
-     "why": "8 against: 6:31 call, 6:32 call, 6:47 call, 6:48 call"
+     "why": "10 against: 6:31 call, 6:32 call, 6:47 call, 6:48 call"
     },
     {
      "rule": "Max 2 entries per 20-min candle",
@@ -37,12 +37,12 @@
     {
      "rule": "Never add to a loser",
      "ok": false,
-     "why": "8 adds into red"
+     "why": "12 adds into red"
     },
     {
      "rule": "Stops $0.15\u20130.20",
      "ok": true,
-     "why": "median loser \u2212$0.19 a contract"
+     "why": "median loser \u2212$0.18 a contract"
     },
     {
      "rule": "Done after 3 losses in a row",
@@ -85,14 +85,17 @@
    "fix": "In chop the trade is low \u2192 POC, and POC is where you sell. You sold nothing at POC at 7:22 and held for conviction; the C672s went 0.88 \u2192 0.25 by 7:35 and were sold at 0.08 at 8:57: \u2212$164 instead of about +$230. The 0.18 add at 7:56 came after clean put price action had started. Early calls C674/C672 at 6:30\u20136:33 and C671 at 6:47\u20136:50 were bought into the first two drops: \u2212$143. The puts were sold at 0.78\u20130.86; the P664 traded 1.35 at 6:55 and 1.51 by 9:29. Cash: $1,365 of premium spent on 14 buys by 6:55. The real put discount came at POC: P664 at 0.31 at 7:23 and 0.33 at 7:50 (the same moment the C672s were 0.85 to sell), then 0.99 by 8:20 and 1.51 by 9:29.",
    "ramble": true,
    "sized": {
-    "n": 4,
-    "pnl": -173.0,
+    "n": 7,
+    "pnl": -277.0,
     "wins": 1,
     "list": [
      "6:31 C672 \u00d72 -50",
      "6:37 P664 \u00d72 +9",
      "6:55 C672 \u00d72 -62",
-     "6:55 C672 \u00d72 -70"
+     "6:55 C672 \u00d72 -70",
+     "10:47 C670 \u00d72 -36",
+     "10:48 C670 \u00d72 -36",
+     "10:51 C670 \u00d72 -32"
     ]
    }
   },
@@ -3112,18 +3115,18 @@
    "week": "2026-12-21",
    "days": 2,
    "green": 0,
-   "pnl": -520.0,
-   "trades": 31,
-   "wins": 5,
+   "pnl": -626.0,
+   "trades": 37,
+   "wins": 6,
    "score": 4.0,
    "kept": 9,
    "of": 22,
    "best2": 45.0,
-   "rest": -565.0,
+   "rest": -671.0,
    "first20": -340.0,
-   "after8": -366.0,
+   "after8": -472.0,
    "days8": 0,
-   "worst_low": -341.0,
+   "worst_low": -450.0,
    "daily": [
     {
      "date": "2026-12-21",
@@ -3133,9 +3136,9 @@
     },
     {
      "date": "2026-12-22",
-     "pnl": -341.0,
+     "pnl": -447.0,
      "score": 4.5,
-     "trades": 15
+     "trades": 21
     }
    ],
    "rules": {
@@ -3185,14 +3188,14 @@
     ]
    },
    "sized": {
-    "n": 6,
-    "pnl": -245.0,
+    "n": 9,
+    "pnl": -349.0,
     "wins": 1
    },
    "single": {
-    "n": 25,
-    "pnl": -275.0,
-    "wins": 4
+    "n": 28,
+    "pnl": -277.0,
+    "wins": 5
    }
   },
   {
