@@ -242,14 +242,47 @@ renderPastEntries();
     H.forEach(function(x){if(!x||x.partial||!x.quant||!x.quant.realized_vs_implied)return;var v=Number(x.quant.realized_vs_implied.spread_pct);if(!isFinite(v))return;
       if(x.entry_date<d||(incl&&x.entry_date===d)){if(!best||x.entry_date>best.d||(x.entry_date===best.d&&String(x.fetched_pt)>String(best.t)))best={d:x.entry_date,s:x.session,t:x.fetched_pt,v:v};}});
     return best;}
+  // ===== Dec 22: daily stats card (daily_card.json, built by daily_card_build.py) — pentagon + P&L through the day =====
+  function dcard(d){
+    var c=window.DCARD&&window.DCARD[d]; if(!c) return '';
+    var K=[['wins','WINS CASHED'],['move','WITH THE MOVE'],['disc','DISCOUNT BUYS'],['cash','CASH TRIES'],['time','TIMELINE']];
+    var cx=150,cy=128,R=84,pt=function(i,v){var a=-Math.PI/2+i*2*Math.PI/5,r=R*Math.max(0,Math.min(10,v||0))/10;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+    var poly=function(o){return K.map(function(k,i){return pt(i,o[k[0]]).map(function(x){return x.toFixed(1);}).join(',');}).join(' ');};
+    var grid=[2.5,5,7.5,10].map(function(g){return '<polygon points="'+K.map(function(k,i){return pt(i,g).join(',');}).join(' ')+'" fill="none" stroke="#ffffff1f" stroke-dasharray="'+(g<10?'3 3':'0')+'"/>';}).join('')
+      +K.map(function(k,i){var q=pt(i,10);return '<line x1="'+cx+'" y1="'+cy+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke="#ffffff14" stroke-dasharray="3 3"/>';}).join('');
+    var lab=K.map(function(k,i){var q=pt(i,i===1||i===4?10.8:12.4),v=c.axes[k[0]],an=i===1?'start':i===4?'end':'middle';q[0]+=i===1?6:i===4?-6:0;return '<text x="'+q[0].toFixed(0)+'" y="'+(q[1]+(i===0?-2:i>2?8:4)).toFixed(0)+'" text-anchor="'+an+'" font-size="9.5" fill="#d9d4ee" letter-spacing=".5">'+k[1]+'</text><text x="'+q[0].toFixed(0)+'" y="'+(q[1]+(i===0?11:i>2?20:16)).toFixed(0)+'" text-anchor="'+an+'" font-size="11" font-weight="700" fill="#9fd0ff">'+(v==null?'–':v)+'</text>';}).join('');
+    var dots=K.map(function(k,i){var q=pt(i,c.axes[k[0]]);return '<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3" fill="#0f1230" stroke="#cfe6ff" stroke-width="1.5"/>';}).join('');
+    var pent='<svg viewBox="-34 0 368 262" style="width:100%;max-width:380px;display:block;margin:auto">'+grid
+      +(c.avg&&c.avg.wins!=null?'<polygon points="'+poly(c.avg)+'" fill="none" stroke="#ffffffaa" stroke-width="1.2"/>':'')
+      +'<polygon points="'+poly(c.axes)+'" fill="#6b6fd655" stroke="#cfe6ff" stroke-width="1.6"/>'+dots+lab+'</svg>';
+    // P&L through the day
+    var cu=[[23400,0]].concat(c.curve),W=330,H=230,L=46,Rr=16,T=26,B=30,t0=23400,t1=Math.max(32400,cu[cu.length-1][0]);
+    var vs=cu.map(function(p){return p[1];}),hi=Math.max(0,Math.max.apply(null,vs)),lo=Math.min(0,Math.min.apply(null,vs)),pad=Math.max(20,(hi-lo)*.15);hi+=pad;lo-=pad;
+    var X=function(t){return L+(t-t0)/(t1-t0)*(W-L-Rr);},Y=function(v){return T+(hi-v)/(hi-lo)*(H-T-B);};
+    var step=(hi-lo)>600?200:(hi-lo)>300?100:50,ticks=[];for(var g=Math.ceil(lo/step)*step;g<=hi;g+=step)ticks.push(g);
+    var path=cu.map(function(p,i){return i?'H'+X(p[0]).toFixed(1)+'V'+Y(p[1]).toFixed(1):'M'+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1);}).join(''),last=cu[cu.length-1],low=c.low,f=function(v){return (v<0?'−$':v>0?'+$':'$')+Math.abs(Math.round(v));};
+    var hm=function(t){var h=Math.floor(t/3600),m=Math.floor(t%3600/60);return h+':'+(m<10?'0':'')+m;};
+    var line='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:400px;display:block;margin:auto"><defs><linearGradient id="dg'+d+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6fd6" stop-opacity=".45"/><stop offset="1" stop-color="#6b6fd6" stop-opacity="0"/></linearGradient></defs>'
+      +ticks.map(function(g){return '<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="#ffffff'+(g===0?'55':'1a')+'" stroke-dasharray="'+(g===0?'0':'3 4')+'"/><text x="'+(L-6)+'" y="'+(Y(g)+3)+'" text-anchor="end" font-size="9.5" fill="#d9d4ee">'+f(g)+'</text>';}).join('')
+      +[23400,27000,30600,34200].filter(function(t){return t<=t1;}).map(function(t){return '<line x1="'+X(t)+'" x2="'+X(t)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="#ffffff12" stroke-dasharray="3 4"/><text x="'+X(t)+'" y="'+(H-B+14)+'" text-anchor="middle" font-size="9.5" fill="#d9d4ee">'+hm(t)+'</text>';}).join('')
+      +'<path d="'+path+'L'+X(last[0]).toFixed(1)+','+Y(0).toFixed(1)+'L'+X(t0)+','+Y(0).toFixed(1)+'Z" fill="url(#dg'+d+')"/><path d="'+path+'" fill="none" stroke="#cfe6ff" stroke-width="1.8"/>'
+      +c.curve.map(function(p){return '<circle cx="'+X(p[0]).toFixed(1)+'" cy="'+Y(p[1]).toFixed(1)+'" r="3" fill="#0f1230" stroke="#cfe6ff" stroke-width="1.3"><title>'+hm(p[0])+' '+f(p[1])+'</title></circle>';}).join('')
+      +(low[1]<0&&(low[0]!==last[0]||low[1]!==last[1])?'<text x="'+X(low[0])+'" y="'+(Y(low[1])+16)+'" text-anchor="middle" font-size="10.5" fill="#fff">'+f(low[1])+' low</text>':'')
+      +'<circle cx="'+X(last[0])+'" cy="'+Y(last[1])+'" r="9" fill="#9fd0ff33"/><circle cx="'+X(last[0])+'" cy="'+Y(last[1])+'" r="5" fill="#cfe6ff" stroke="#6fb8ff" stroke-width="2"/>'
+      +'<text x="'+Math.min(X(last[0]),W-Rr-4)+'" y="'+(Y(last[1])-12)+'" text-anchor="end" font-size="11" font-weight="700" fill="#fff">'+f(last[1])+'</text></svg>';
+    return '<div style="background:radial-gradient(120% 140% at 0% 100%,#4a2340 0%,#1a1838 45%,#0d0f24 100%);border-radius:10px;padding:12px 10px 8px;margin:8px 0 10px;color:#fff">'
+      +'<div style="display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:1px;color:#d9d4ee;margin:0 6px 4px"><span>DAILY STATS</span><span>'+c.wins+' / '+c.n+' wins · '+f(c.pnl)+'</span></div>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center"><div style="flex:1 1 260px">'+pent+'</div><div style="flex:1 1 300px">'+line+'</div></div>'
+      +'<div style="font-size:9.5px;color:#b9b3d6;margin:4px 6px 0;line-height:1.45">Filled = this day · outline = your last 20 days. Wins cashed: winning $ vs a typical good-day win ($242). With the move: contracts where QQQ went your way in the next 10 min. Discount buys: bought after QQQ moved against the option in the 3 min before. Cash tries: premium kept for after 7:00 (half = 10). Timeline: contracts out by 9:00.</div></div>';
+  }
   function card(e,open){
     var sc=e.score, c=col(sc), pnl=(e.pnl>=0?'+$':'−$')+Math.abs(Math.round(e.pnl));
     var checks=e.checks.map(function(k){var ic=k.ok===true?'✓':k.ok===false?'✗':'–',kc=k.ok===true?'#A8D8B4':k.ok===false?'#FF5A2E':'#8E9C8F';
       return '<div style="display:flex;gap:8px;font-size:11px;padding:2px 0"><span style="color:'+kc+';width:12px">'+ic+'</span><span style="flex:1;color:'+(k.ok===null?'#8E9C8F':'var(--txt)')+'">'+E({'No chasing ($0.10+ past entry)':'Didn\'t buy after price ran $0.10+ past the entry','Waited for a setup (no open whiplash)':'Waited for a setup (no calls and puts both in 6:30–6:45)','Sat out on time (+$60 on a flipping tape)':'Sat out on time (+$60 while price kept switching direction)'}[k.rule]||k.rule)+'</span><span style="color:var(--dim)">'+E(k.why)+'</span></div>';}).join('');
-    var txt=e.ramble?'<div style="font-size:12px;line-height:1.5;margin:8px 0">'+E(e.summary)+'</div>'
+    var txt=dcard(e.date)+(e.ramble?'<div style="font-size:12px;line-height:1.5;margin:8px 0">'+E(e.summary)+'</div>'
       +'<div style="font-size:11px;margin:4px 0"><span style="color:#A8D8B4">RIGHT</span> '+E(e.right)+'</div>'
       +'<div style="font-size:11px;margin:4px 0 8px"><span style="color:#FF5A2E">FIX</span> '+E(e.fix)+'</div>'
-      :'<div style="font-size:11px;color:var(--dim);margin:8px 0">No ramble — scored from trades only'+(e.best?' · best: '+E(e.best):'')+'</div>';
+      :'<div style="font-size:11px;color:var(--dim);margin:8px 0">No ramble — scored from trades only'+(e.best?' · best: '+E(e.best):'')+'</div>');
     return '<details'+(open?' open':'')+' style="border:1px solid var(--line);border-left:3px solid '+c+';border-radius:6px;padding:8px 12px;margin-bottom:8px;background:var(--panel)">'
       +'<summary style="cursor:pointer;display:flex;align-items:center;gap:12px;list-style:none">'
       +'<span style="font:700 18px var(--font);color:'+c+';min-width:42px">'+(sc==null?'–':sc.toFixed(1))+'</span>'
@@ -382,6 +415,7 @@ renderPastEntries();
   new Promise(function(res){if(window.MARKET_DASH_HISTORY&&window.MARKET_DASH_HISTORY.length)return res();var sc=document.createElement('script');sc.src='history.js?t='+Math.floor(Date.now()/600000);sc.onload=sc.onerror=function(){res();};document.head.appendChild(sc);})
   .then(function(){return fetch('you_agent.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(y){window.YA=y;}).catch(function(){});})   // Nov 29: YOU AGENT
   .then(function(){return fetch('hard_days.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(y){window.HD=y;}).catch(function(){});})   // Dec 4: HARD DAYS
+  .then(function(){return fetch('daily_card.json?t='+Date.now()).then(function(r){return r.ok?r.json():{};}).then(function(x){window.DCARD=x;}).catch(function(){});})
   .then(function(){return fetch('journal_log.json?t='+Date.now());}).then(function(r){return r.ok?r.json():null;}).then(function(j){
     var el=document.getElementById('jlog'); if(!el||!j||!j.entries||!j.entries.length) return;
     window.JEXIT=j.exit_rule||null;   // Nov 25: ladder + 2.00 exit rule
