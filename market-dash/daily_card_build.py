@@ -2,7 +2,7 @@
 Writes daily_card.json: {date: {axes:{...0-10}, avg:{...0-10 over the 20 prior days}, curve:[[t1 secs PT, cum $],...], n, wins, pnl, low:[t,$]}}
 Shown on Journal -> Daily Log cards from SHOW_FROM on. Inputs: journal_fills.json (+ QQQ 1-min bars via journal_score.qqq_bars).
 Axes (their words):
-  wins    Wins cashed   - $ of winning trades vs his typical good-day win ($242 = median biggest win on +$100 days, Dec 22)
+  wins    Wins cashed   - $ of winning trades vs their typical good-day win ($242 = median biggest win on +$100 days, Dec 22)
   move    With the move - share of contracts where QQQ went the trade's way in the 10 min after entry
   disc    Discount buys - share of contracts bought after QQQ moved AGAINST the option in the 3 min before (cheaper, not chasing)
   cash    Cash tries    - share of the day's premium spent after 7:00 (half kept for after 7:00 = 10)
@@ -59,7 +59,11 @@ def day_card(date, fills):
           "time": r1(sum(f["ct"] for f in F if f.get("t1") is not None and f["t1"] <= 32400) / ct * 10)}
     cur, cum = [], 0.0
     for f in sorted(F, key=lambda f: f.get("t1") or f["t0"]):
-        cum += f["pnl"]; cur.append([f.get("t1") or f["t0"], round(cum, 2)])
+        cum += f["pnl"]; t = f.get("t1") or f["t0"]
+        if cur and cur[-1][0] == t:   # exits in the same second = one point (no fake low)
+            cur[-1][1] = round(cum, 2)
+        else:
+            cur.append([t, round(cum, 2)])
     lo = min(cur, key=lambda p: p[1])
     return {"axes": ax, "curve": cur, "n": len(F), "wins": sum(f["pnl"] > 0 for f in F), "pnl": round(cum, 2), "low": lo}
 
