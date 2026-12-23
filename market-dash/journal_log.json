@@ -15,9 +15,9 @@
    "first": "6:31",
    "last": "7:26",
    "best": "6:31 C 671.0 +208",
-   "score": 6.4,
-   "kept": 7,
-   "of": 11,
+   "score": 6.7,
+   "kept": 8,
+   "of": 12,
    "checks": [
     {
      "rule": "8 trades or fewer",
@@ -76,14 +76,14 @@
     },
     {
      "rule": "Logged the day",
-     "ok": null,
-     "why": "logging started Nov 17"
+     "ok": true,
+     "why": "ramble logged"
     }
    ],
-   "summary": null,
-   "right": null,
-   "fix": null,
-   "ramble": false,
+   "summary": "Wednesday. 6:31\u20137:19 entries (last exit 7:26): 10 entries, 13 contracts, +$466 (Webull day +$465.42). Open 668.22, flushed to 666.55 in the first minute, then ripped to 672.93 by 6:50; chopped 672\u2013673 until 7:15, then dropped to 669.76 by 7:20. In my words: \"I knew we were going to pop because I saw the dip buy for 1 DTEs from yesterday! And I rode it until it hit my stops! I sold one in case it kept going, but I know the way these options interact so I sold them at the high, and for the continuation I bought some calls $3 away for a quick scalp. And then I knew we were going to dump, but I messed up my entries and then second-guessed myself and bought calls, and that's on me \u2014 those puts would have paid so sweet too! There were also some moments where I knew I should wait and I did, but a couple of those I kinda wish I sat out. I also didn't like giving back $164; that was too much, the $60 should have been enough. But for not being a momentum day and what looks like a reversal chop, not too bad.\"",
+   "right": "The open: C671 \u00d73 bought at the flush 6:31\u20136:32 (0.74 / 0.94 / 1.06) and sold near the top 6:45\u20136:48 (2.82 / 2.51 / 3.09): +$568. Buy the low, sell the high \u2014 and you cashed it. C674 \u00d72 continuation scalp +$62. After 7:00 every loser was cut by your stops: 6 trades, \u2212$164, no hole.",
+   "fix": "Your dump read was right. P670 at 7:06 was bought at the pop (1.08, the 7:06 high was 1.10) and stopped 0.87 / 0.69. Then the discount came: P670 0.61 at 7:12 \u2192 2.02 at 7:19 (about 3\u00d7). That discount was the moment you flipped to calls (C674 7:12, 7:14, 7:17: \u2212$94). Same as your bomb: pop \u2192 discount \u2192 run. The second put entry is the one after the discount, not at the pop.",
+   "ramble": true,
    "sized": {
     "n": 2,
     "pnl": 6.0,
@@ -3206,9 +3206,9 @@
    "pnl": -160.0,
    "trades": 47,
    "wins": 10,
-   "score": 4.8,
-   "kept": 16,
-   "of": 33,
+   "score": 4.9,
+   "kept": 17,
+   "of": 34,
    "best2": 411.0,
    "rest": -571.0,
    "first20": 228.0,
@@ -3231,7 +3231,7 @@
     {
      "date": "2026-12-23",
      "pnl": 466.0,
-     "score": 6.4,
+     "score": 6.7,
      "trades": 10
     }
    ],
@@ -3277,8 +3277,8 @@
      3
     ],
     "Logged the day": [
-     2,
-     2
+     3,
+     3
     ],
     "Sat out on time (+$60 on a flipping tape)": [
      1,
