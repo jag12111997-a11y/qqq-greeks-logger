@@ -12,8 +12,8 @@
   "close_source": "nightly spot (close), gex.spot of the 2026-12-22 07:25 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-23T03:26:55Z",
-  "pt": "Tue Dec 22 7:26 PM PT"
+  "utc": "2026-12-23T14:26:05Z",
+  "pt": "Wed Dec 23 6:26 AM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -35,6 +35,14 @@
    "date": "2026-12-21",
    "stale": true,
    "note": "2 sessions old on Wed Dec 23 · source occ_series_search"
+  },
+  {
+   "key": "oi_preopen",
+   "label": "Open interest (6:15 AM re-pull)",
+   "as_of": "2026-12-22",
+   "date": "2026-12-22",
+   "stale": false,
+   "note": "1 sessions old on Wed Dec 23 · source occ_series_search"
   },
   {
    "key": "vix",
@@ -85,6 +93,14 @@
    "note": ""
   },
   {
+   "key": "overnight",
+   "label": "Overnight QQQ",
+   "as_of": "2026-12-23 06:25 AM PT",
+   "date": "2026-12-23",
+   "stale": false,
+   "note": ""
+  },
+  {
    "key": "my_levels",
    "label": "Your levels (my_levels.json)",
    "as_of": "2026-11-23",
@@ -94,7 +110,7 @@
   }
  ],
  "stale": [
-  "OI Mon Dec 21 (2 sessions old)",
+  "OI Mon Dec 21 (2 sessions old); 6:15 re-pull has Tue Dec 22",
   "VIX = Tue close"
  ],
  "regime": {
@@ -232,6 +248,15 @@
    "source": "all-exp · OI 2026-12-21",
    "also": [
     {
+     "kind": "on_high",
+     "short": "ON HIGH",
+     "price": 669.87,
+     "name": "Overnight high",
+     "meaning": "Overnight session high.",
+     "test": "Untested.",
+     "tag": "untested"
+    },
+    {
      "kind": "prior_high",
      "short": "TUE HIGH",
      "price": 670.27,
@@ -241,7 +266,7 @@
      "tag": "description only"
     }
    ],
-   "title": "FLIP·HIGH 669.87",
+   "title": "FLIP·ON HIGH·HIGH 669.87",
    "merged": true,
    "room": 0.68
   },
@@ -259,17 +284,28 @@
    "room": -0.44
   },
   {
-   "kind": "pivot",
-   "price": 667.61,
-   "short": "P",
-   "name": "Pivot P",
-   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
-   "test": "Untested on this site.",
+   "kind": "on_low",
+   "price": 667.65,
+   "short": "ON LOW",
+   "name": "Overnight low",
+   "meaning": "Overnight session low.",
+   "test": "Untested.",
    "tag": "untested",
-   "source": "pivot · 2026-12-22",
-   "title": "P 667.61",
-   "merged": false,
-   "room": -1.58
+   "source": "overnight",
+   "also": [
+    {
+     "kind": "pivot",
+     "short": "P",
+     "price": 667.61,
+     "name": "Pivot P",
+     "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
+     "test": "Untested on this site.",
+     "tag": "untested"
+    }
+   ],
+   "title": "ON LOW·P 667.65",
+   "merged": true,
+   "room": -1.54
   },
   {
    "kind": "val",
@@ -394,8 +430,14 @@
   "R3": 678.76,
   "S3": 658.03
  },
- "overnight": null,
- "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
+ "overnight": {
+  "high": 669.87,
+  "low": 667.65,
+  "feed": "iex",
+  "as_of": "2026-12-23 06:25 AM PT",
+  "source": "overnight_snapshot.json (pre-market, iex feed: partial tape)"
+ },
+ "overnight_reason": null,
  "scenarios": [
   {
    "key": "open_above_value",
