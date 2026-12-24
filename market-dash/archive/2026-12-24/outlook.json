@@ -12,8 +12,8 @@
   "close_source": "nightly spot (close), gex.spot of the 2026-12-23 07:29 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-24T03:30:52Z",
-  "pt": "Wed Dec 23 7:30 PM PT"
+  "utc": "2026-12-24T14:26:06Z",
+  "pt": "Thu Dec 24 6:26 AM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -35,6 +35,14 @@
    "date": "2026-12-22",
    "stale": true,
    "note": "2 sessions old on Thu Dec 24 · source occ_series_search"
+  },
+  {
+   "key": "oi_preopen",
+   "label": "Open interest (6:15 AM re-pull)",
+   "as_of": "2026-12-23",
+   "date": "2026-12-23",
+   "stale": false,
+   "note": "1 sessions old on Thu Dec 24 · source occ_series_search"
   },
   {
    "key": "vix",
@@ -85,6 +93,14 @@
    "note": ""
   },
   {
+   "key": "overnight",
+   "label": "Overnight QQQ",
+   "as_of": "2026-12-24 06:25 AM PT",
+   "date": "2026-12-24",
+   "stale": false,
+   "note": ""
+  },
+  {
    "key": "my_levels",
    "label": "Your levels (my_levels.json)",
    "as_of": "2026-11-23",
@@ -94,7 +110,7 @@
   }
  ],
  "stale": [
-  "OI Tue Dec 22 (2 sessions old)",
+  "OI Tue Dec 22 (2 sessions old); 6:15 re-pull has Wed Dec 23",
   "VIX = Wed close"
  ],
  "regime": {
@@ -215,9 +231,27 @@
      "meaning": "Pin candidate, mostly late in the day.",
      "test": "The pin test failed (gex #8).",
      "tag": "failed"
+    },
+    {
+     "kind": "on_high",
+     "short": "ON HIGH",
+     "price": 679.13,
+     "name": "Overnight high",
+     "meaning": "Overnight session high.",
+     "test": "Untested.",
+     "tag": "untested"
+    },
+    {
+     "kind": "on_low",
+     "short": "ON LOW",
+     "price": 679.12,
+     "name": "Overnight low",
+     "meaning": "Overnight session low.",
+     "test": "Untested.",
+     "tag": "untested"
     }
    ],
-   "title": "CALL WALL (all-exp)·OI MAGNET 680",
+   "title": "CALL WALL (all-exp)·OI MAGNET·ON HIGH+ 680",
    "merged": true,
    "room": 2.74
   },
@@ -398,8 +432,14 @@
   "R3": 692.55,
   "S3": 658.5
  },
- "overnight": null,
- "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
+ "overnight": {
+  "high": 679.13,
+  "low": 679.12,
+  "feed": "iex",
+  "as_of": "2026-12-24 06:25 AM PT",
+  "source": "overnight_snapshot.json (pre-market, iex feed: partial tape)"
+ },
+ "overnight_reason": null,
  "scenarios": [
   {
    "key": "open_above_value",
