@@ -12,8 +12,8 @@
   "close_source": "last 1-min candle close (history/2026-12-24.json)"
  },
  "built_at": {
-  "utc": "2026-12-25T03:03:02Z",
-  "pt": "Thu Dec 24 7:03 PM PT"
+  "utc": "2026-12-25T03:15:57Z",
+  "pt": "Thu Dec 24 7:15 PM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -23,7 +23,7 @@
   {
    "key": "nightly",
    "label": "Nightly options entry (history.js)",
-   "as_of": "2026-12-24 06:54 PM PT",
+   "as_of": "2026-12-24 07:14 PM PT",
    "date": "2026-12-24",
    "stale": false,
    "note": ""
@@ -102,13 +102,13 @@
   "zone": "calm",
   "short": "Calm zone (above flip)",
   "label": "Calm zone (above flip): dealers long gamma",
-  "flip": 674.66,
+  "flip": 674.65,
   "close": 680.77,
-  "distance": 6.11,
+  "distance": 6.12,
   "days_in_zone": 2,
   "nights_of_sweep_data": 19,
-  "net_gex": 2281737583.94,
-  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-24 06:54 PM PT entry",
+  "net_gex": 2287939698.48,
+  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-24 07:14 PM PT entry",
   "tag": "description only",
   "note": "Map, not a forecast. Describes dealer positioning (all expiries <= 30 days, OI 2026-12-23). In tests the gamma sign added nothing to range size beyond 'big yesterday / coming off a drop' (gex #3, #4) and fade/follow by sign lost (gex #10). The sweep line itself has only 19 nights of data: untested."
  },
@@ -160,6 +160,19 @@
  },
  "levels": [
   {
+   "kind": "call_wall",
+   "price": 700.0,
+   "short": "CALL WALL (all-exp)",
+   "name": "Call wall · all-expiry (big map)",
+   "meaning": "Range edge, not a target. Not the 0DTE call wall the live map shows from 6:31.",
+   "test": "As a ceiling or magnet it failed: the all-expiry call wall was reached less often than its mirror (7 of 62 vs 14 of 62, optpos F1). Held 57% of 228 touches vs 60% for random lines (levels_log, since Jul).",
+   "tag": "failed (as a target)",
+   "source": "all-exp · OI 2026-12-23",
+   "title": "CALL WALL (all-exp) 700",
+   "merged": false,
+   "room": 19.23
+  },
+  {
    "kind": "pivot",
    "price": 688.27,
    "short": "R3",
@@ -173,28 +186,17 @@
    "room": 7.5
   },
   {
-   "kind": "call_wall",
-   "price": 685.0,
-   "short": "CALL WALL (all-exp)",
-   "name": "Call wall · all-expiry (big map)",
-   "meaning": "Range edge, not a target. Not the 0DTE call wall the live map shows from 6:31.",
-   "test": "As a ceiling or magnet it failed: the all-expiry call wall was reached less often than its mirror (7 of 62 vs 14 of 62, optpos F1). Held 57% of 228 touches vs 60% for random lines (levels_log, since Jul).",
-   "tag": "failed (as a target)",
-   "source": "all-exp · OI 2026-12-23",
-   "also": [
-    {
-     "kind": "pivot",
-     "short": "R2",
-     "price": 685.88,
-     "name": "Pivot R2",
-     "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
-     "test": "Untested on this site.",
-     "tag": "untested"
-    }
-   ],
-   "title": "CALL WALL (all-exp)·R2 685",
-   "merged": true,
-   "room": 4.23
+   "kind": "pivot",
+   "price": 685.88,
+   "short": "R2",
+   "name": "Pivot R2",
+   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
+   "test": "Untested on this site.",
+   "tag": "untested",
+   "source": "pivot · 2026-12-24",
+   "title": "R2 685.88",
+   "merged": false,
+   "room": 5.11
   },
   {
    "kind": "prior_high",
@@ -283,16 +285,16 @@
   },
   {
    "kind": "flip",
-   "price": 674.66,
+   "price": 674.65,
    "short": "FLIP",
    "name": "Regime line (all-expiry gamma flip)",
    "meaning": "Below = dealers short gamma; above = dealers long gamma. In tests this added nothing to size or direction beyond 'big yesterday'. Map, not a forecast.",
    "test": "Untested as a line (19 nights of sweep data).",
    "tag": "untested",
    "source": "all-exp · OI 2026-12-23",
-   "title": "FLIP 674.66",
+   "title": "FLIP 674.65",
    "merged": false,
-   "room": -6.11,
+   "room": -6.12,
    "near_band": "68% low 674.41"
   },
   {
@@ -342,14 +344,14 @@
  "context": [
   {
    "name": "Net GEX (all-expiry)",
-   "value": "$2.28B",
+   "value": "$2.29B",
    "describes": "Dealers long gamma. True after drops: it mostly restates 'price fell'.",
    "tag": "description only",
    "test": "optpos A1 (description holds); fails for size (optpos B1, checker2) and direction (optpos C2)"
   },
   {
    "name": "Gamma by expiry",
-   "value": "0-1DTE $194.0M · this week $834.5M · later $588.6M · monthly $664.7M",
+   "value": "0-1DTE $195.7M · this week $834.5M · later $589.3M · monthly $668.5M",
    "describes": "Where the net gamma sits by expiry bucket.",
    "tag": "untested",
    "test": "no test found"
@@ -398,14 +400,14 @@
   },
   {
    "name": "Net DEX",
-   "value": "$18.48B",
+   "value": "$18.50B",
    "describes": "Dealer delta; tracks distance from the 20-day high.",
    "tag": "failed",
    "test": "optpos C2"
   },
   {
    "name": "Vanna / charm",
-   "value": "-$16.0M / $193.6M",
+   "value": "-$16.0M / $193.7M",
    "describes": "Second-order dealer flows. History mixes definitions before Nov 29.",
    "tag": "failed",
    "test": "optpos C3, D1"
