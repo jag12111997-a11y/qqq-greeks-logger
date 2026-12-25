@@ -12,8 +12,8 @@
   "close_source": "last 1-min candle close (history/2026-12-24.json)"
  },
  "built_at": {
-  "utc": "2026-12-24T20:45:36Z",
-  "pt": "Thu Dec 24 12:45 PM PT"
+  "utc": "2026-12-25T02:57:49Z",
+  "pt": "Thu Dec 24 6:57 PM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -23,7 +23,7 @@
   {
    "key": "nightly",
    "label": "Nightly options entry (history.js)",
-   "as_of": "2026-12-24 12:14 PM PT",
+   "as_of": "2026-12-24 06:54 PM PT",
    "date": "2026-12-24",
    "stale": false,
    "note": ""
@@ -103,13 +103,13 @@
   "zone": "calm",
   "short": "Calm zone (above flip)",
   "label": "Calm zone (above flip): dealers long gamma",
-  "flip": 670.25,
+  "flip": 674.66,
   "close": 680.77,
-  "distance": 10.52,
+  "distance": 6.11,
   "days_in_zone": 2,
   "nights_of_sweep_data": 19,
-  "net_gex": 2862185731.3,
-  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-24 12:14 PM PT entry",
+  "net_gex": 2281737583.94,
+  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-24 06:54 PM PT entry",
   "tag": "description only",
   "note": "Map, not a forecast. Describes dealer positioning (all expiries <= 30 days, OI 2026-12-23). In tests the gamma sign added nothing to range size beyond 'big yesterday / coming off a drop' (gex #3, #4) and fade/follow by sign lost (gex #10). The sweep line itself has only 19 nights of data: untested."
  },
@@ -161,19 +161,6 @@
  },
  "levels": [
   {
-   "kind": "call_wall",
-   "price": 700.0,
-   "short": "CALL WALL (all-exp)",
-   "name": "Call wall · all-expiry (big map)",
-   "meaning": "Range edge, not a target. Not the 0DTE call wall the live map shows from 6:31.",
-   "test": "As a ceiling or magnet it failed: the all-expiry call wall was reached less often than its mirror (7 of 62 vs 14 of 62, optpos F1). Held 57% of 228 touches vs 60% for random lines (levels_log, since Jul).",
-   "tag": "failed (as a target)",
-   "source": "all-exp · OI 2026-12-23",
-   "title": "CALL WALL (all-exp) 700",
-   "merged": false,
-   "room": 19.23
-  },
-  {
    "kind": "pivot",
    "price": 688.27,
    "short": "R3",
@@ -187,17 +174,28 @@
    "room": 7.5
   },
   {
-   "kind": "pivot",
-   "price": 685.88,
-   "short": "R2",
-   "name": "Pivot R2",
-   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
-   "test": "Untested on this site.",
-   "tag": "untested",
-   "source": "pivot · 2026-12-24",
-   "title": "R2 685.88",
-   "merged": false,
-   "room": 5.11
+   "kind": "call_wall",
+   "price": 685.0,
+   "short": "CALL WALL (all-exp)",
+   "name": "Call wall · all-expiry (big map)",
+   "meaning": "Range edge, not a target. Not the 0DTE call wall the live map shows from 6:31.",
+   "test": "As a ceiling or magnet it failed: the all-expiry call wall was reached less often than its mirror (7 of 62 vs 14 of 62, optpos F1). Held 57% of 228 touches vs 60% for random lines (levels_log, since Jul).",
+   "tag": "failed (as a target)",
+   "source": "all-exp · OI 2026-12-23",
+   "also": [
+    {
+     "kind": "pivot",
+     "short": "R2",
+     "price": 685.88,
+     "name": "Pivot R2",
+     "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
+     "test": "Untested on this site.",
+     "tag": "untested"
+    }
+   ],
+   "title": "CALL WALL (all-exp)·R2 685",
+   "merged": true,
+   "room": 4.23
   },
   {
    "kind": "prior_high",
@@ -224,17 +222,28 @@
    "room": 2.72
   },
   {
-   "kind": "pivot",
-   "price": 680.93,
-   "short": "P",
-   "name": "Pivot P",
-   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
-   "test": "Untested on this site.",
-   "tag": "untested",
-   "source": "pivot · 2026-12-24",
-   "title": "P 680.93",
-   "merged": false,
-   "room": 0.16
+   "kind": "oi_magnet",
+   "price": 680.0,
+   "short": "OI MAGNET",
+   "name": "OI magnet (biggest open interest strike)",
+   "meaning": "Pin candidate, mostly late in the day.",
+   "test": "The pin test failed (gex #8).",
+   "tag": "failed",
+   "source": "all-exp · OI 2026-12-23",
+   "also": [
+    {
+     "kind": "pivot",
+     "short": "P",
+     "price": 680.93,
+     "name": "Pivot P",
+     "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
+     "test": "Untested on this site.",
+     "tag": "untested"
+    }
+   ],
+   "title": "OI MAGNET·P 680",
+   "merged": true,
+   "room": -0.77
   },
   {
    "kind": "prior_low",
@@ -274,6 +283,20 @@
    "room": -4.78
   },
   {
+   "kind": "flip",
+   "price": 674.66,
+   "short": "FLIP",
+   "name": "Regime line (all-expiry gamma flip)",
+   "meaning": "Below = dealers short gamma; above = dealers long gamma. In tests this added nothing to size or direction beyond 'big yesterday'. Map, not a forecast.",
+   "test": "Untested as a line (19 nights of sweep data).",
+   "tag": "untested",
+   "source": "all-exp · OI 2026-12-23",
+   "title": "FLIP 674.66",
+   "merged": false,
+   "room": -6.11,
+   "near_band": "68% low 674.41"
+  },
+  {
    "kind": "pivot",
    "price": 673.43,
    "short": "S3",
@@ -286,19 +309,6 @@
    "merged": false,
    "room": -7.34,
    "near_band": "68% low 674.41"
-  },
-  {
-   "kind": "flip",
-   "price": 670.25,
-   "short": "FLIP",
-   "name": "Regime line (all-expiry gamma flip)",
-   "meaning": "Below = dealers short gamma; above = dealers long gamma. In tests this added nothing to size or direction beyond 'big yesterday'. Map, not a forecast.",
-   "test": "Untested as a line (19 nights of sweep data).",
-   "tag": "untested",
-   "source": "all-exp · OI 2026-12-23",
-   "title": "FLIP 670.25",
-   "merged": false,
-   "room": -10.52
   },
   {
    "kind": "put_wall",
@@ -314,12 +324,7 @@
    "room": -20.77
   }
  ],
- "excluded": [
-  {
-   "name": "OI magnet 700",
-   "reason": "outside the 95% band (668.06-693.48): not in play today"
-  }
- ],
+ "excluded": [],
  "value_area": null,
  "pivots": {
   "source": "classic floor pivots from Thu Dec 24 regular session: H 683.49 (history/2026-12-24.json · 210 SIP 1-min candles, 6:30-10:00 (early close) PT), L 678.54, C 680.77 (last 1-min candle close (history/2026-12-24.json))",
@@ -338,14 +343,14 @@
  "context": [
   {
    "name": "Net GEX (all-expiry)",
-   "value": "$2.86B",
+   "value": "$2.28B",
    "describes": "Dealers long gamma. True after drops: it mostly restates 'price fell'.",
    "tag": "description only",
    "test": "optpos A1 (description holds); fails for size (optpos B1, checker2) and direction (optpos C2)"
   },
   {
    "name": "Gamma by expiry",
-   "value": "0-1DTE $397.2M · later $1.74B · monthly $722.3M",
+   "value": "0-1DTE $194.0M · this week $834.5M · later $588.6M · monthly $664.7M",
    "describes": "Where the net gamma sits by expiry bucket.",
    "tag": "untested",
    "test": "no test found"
@@ -373,49 +378,49 @@
   },
   {
    "name": "Put / call (total)",
-   "value": "0.72",
+   "value": "0.61",
    "describes": "Cboe sentiment, prior session.",
    "tag": "failed",
    "test": "optpos B2/C/H1, macro B12"
   },
   {
    "name": "Index - equity P/C",
-   "value": "0.21",
+   "value": "0.30",
    "describes": "Above 0.20 on almost every night.",
    "tag": "failed",
    "test": "optpos C1/H2"
   },
   {
    "name": "Gamma ratio",
-   "value": "0.622",
+   "value": "0.578",
    "describes": "Call gamma share of all gamma.",
    "tag": "failed",
    "test": "optpos B1, C2, H3"
   },
   {
    "name": "Net DEX",
-   "value": "$19.87B",
+   "value": "$18.48B",
    "describes": "Dealer delta; tracks distance from the 20-day high.",
    "tag": "failed",
    "test": "optpos C2"
   },
   {
    "name": "Vanna / charm",
-   "value": "-$19.0M / $189.2M",
+   "value": "-$16.0M / $193.6M",
    "describes": "Second-order dealer flows. History mixes definitions before Nov 29.",
    "tag": "failed",
    "test": "optpos C3, D1"
   },
   {
    "name": "Vega / theta",
-   "value": "$78.9M / -$45.2M",
+   "value": "$86.2M / -$49.6M",
    "describes": "Totals across the nightly chain.",
    "tag": "untested",
    "test": "no test found"
   },
   {
    "name": "√det(G) sector crowding",
-   "value": "0.020",
+   "value": "0.018",
    "describes": "1 = independent sectors, 0 = one crowded trade.",
    "tag": "failed",
    "test": "macro B1, optpos G5"
