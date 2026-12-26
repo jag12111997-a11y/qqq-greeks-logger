@@ -303,8 +303,8 @@ function pullQuote() { if (!inSession() || document.hidden) return Promise.resol
   return getJ("https://finnhub.io/api/v1/quote?symbol=QQQ&token=" + FINNHUB_KEY).then(function (q) { if (q && typeof q.c === "number" && q.c > 0) { q.at = Date.now(); D.q = q; } }); }
 function pullSlow() {
   var t = Math.floor(Date.now() / 600e3);
-  return Promise.all([getJ("size_gauge.json?t=" + t), getJ("my_levels.json?t=" + Date.now()), getJ("my_trades_list.json?t=" + Date.now()), getJ("perf_alerts.json?t=" + Date.now()), getJ("journal_log.json?t=" + Date.now()), getJ("why_today.json?t=" + Date.now())])
-    .then(function (r) { if (r[0]) D.sg = r[0]; if (r[1]) D.ml = r[1]; if (Array.isArray(r[2])) D.tl = r[2]; if (r[3]) D.al = r[3]; if (r[4]) D.jl = r[4]; if (r[5]) D.wt = r[5]; });
+  return Promise.all([getJ("size_gauge.json?t=" + t), getJ("my_levels.json?t=" + Date.now()), getJ("my_trades_list.json?t=" + Date.now()), getJ("perf_alerts.json?t=" + Date.now()), getJ("journal_log.json?t=" + Date.now()), getJ("why_today.json?t=" + Date.now()), getJ("volume_norm.json?t=" + t)])
+    .then(function (r) { if (r[0]) D.sg = r[0]; if (r[1]) D.ml = r[1]; if (Array.isArray(r[2])) D.tl = r[2]; if (r[3]) D.al = r[3]; if (r[4]) D.jl = r[4]; if (r[5]) D.wt = r[5]; if (r[6]) D.vn = r[6]; });
 }
 var LIVE_ON = false;
 function loadLive() {
@@ -449,8 +449,34 @@ function paintTrade() {
   var first = items.length > 1 ? items[1] : items[0], op = ls("d2:fold:alerts") === "1";
   var strip = '<details class="alert"' + (op ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'d2:fold:alerts\',this.open?\'1\':\'0\')}catch(e){}"><summary><span class="lb" style="color:var(--a);flex:none">⚠ Right now · ' + items.length + '</span><span class="one">' + first + '</span><span aria-hidden="true" style="color:var(--mut)">▸</span></summary><div class="all">' + items.map(function (x) { return "<div>" + x + "</div>"; }).join("") + "</div></details>";
   box.innerHTML = '<div class="grid2"><div class="card">' + symHtml + rb + near + "</div>" + risk + "</div>" +
-    '<div class="tiles">' + T.join("") + "</div>" + strip +
+    '<div class="tiles">' + T.join("") + "</div>" + volCard() + strip +
     '<div class="fnote" style="margin-top:14px"><span class="lb">Chart · GEX column · replay</span><span>classic module, unchanged</span></div>';
+}
+/* ---------- VOLUME card (Dec 26): full-market volume vs the usual for the same minutes (volume_norm.json, nightly), read from
+   auction_live.json vol_full (free full-market data, 16 min old), with the trader's own record at each reading. ---------- */
+function volCard() {
+  var N = D.vn; if (!N || !N.cum) return "";
+  var A = D.a, p = pt(), today = todayPT(), X = A && A.session_date === today ? A.vol_full : null, half = (N.half_days || []).indexOf(today) >= 0;
+  var M = function (v) { return (v / 1e6).toFixed(v >= 1e7 ? 1 : 2) + "M"; }, hm = function (m) { m += 390; return Math.floor(m / 60) + ":" + ("0" + m % 60).slice(-2); };
+  var B = N.bands, w = function (r) { return r < B.dead ? "dead" : r < B.low ? "low" : r <= B.high ? "normal" : "high"; };
+  var W = { dead: ["DEAD", "var(--a)"], low: ["LOW", "var(--a)"], normal: ["NORMAL", "var(--g)"], high: ["HIGH", "var(--r)"] };
+  var sum = function (a, b) { var t = 0; for (var i = a; i < b; i++) t += X.v[i] || 0; return t; };
+  var box = function (right, body) { return '<div class="card" id="volCard" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span class="lb">Volume' + (half ? " · half day" : "") + '</span><span class="sub">' + right + "</span></div>" + body + "</div>"; };
+  var usual = "Usual first 15 min: <b>" + M(N.cum[15]) + "</b> shares. Low is under " + M(N.cum[15] * B.low) + ", high is over " + M(N.cum[15] * B.high) + ".";
+  var th = X ? X.through : 0;
+  if (!X || th < 5) {
+    var L = N.last || {}, open = p.wk && p.min >= 390 && p.min < 780;
+    return box(open ? (p.min < 412 ? "first reading about 6:52" : "no reading yet") : "updates from about 6:52 on trading days", '<div style="font-size:13px;line-height:20px;margin-top:4px">' + usual +
+      (!open && L.day ? '<br><span class="sub">Last session (' + esc(mdLabel(L.day)) + (L.half_day ? ", half day" : "") + "): " + Number(L.ratio).toFixed(2) + "× normal.</span>" : "") + "</div>");
+  }
+  var a = Math.max(0, th - 15), v = sum(a, th), n = N.win15[th] || 1, r = v / n, k = w(r), R = (N.record || {})[k], c = sum(0, th), cn = N.cum[th] || 1, end = N.cum[Math.max(150, th)] || 1;
+  var P = function (x) { return Math.max(0, Math.min(100, x / Math.max(end, c) * 100)).toFixed(1) + "%"; };
+  var f1 = ""; if (th >= 15) { var fr = sum(0, 15) / N.cum[15], fk = fr < B.low ? "low" : fr <= B.high ? "normal" : "high", F = (N.first15 || {})[fk];
+    f1 = "<br>First 15 min: <b>" + M(sum(0, 15)) + "</b>, " + fr.toFixed(2) + "× normal." + (F && F.days ? " Mornings that open " + (fk === "normal" ? "normal" : "this " + fk) + " chopped " + F.chop + " of " + F.days + " times." : ""); }
+  var rec = R && R.n ? "<br>Your entries at this reading: <b class=\"n " + (R.pnl < 0 ? "neg" : "pos") + "\">" + smoney(R.pnl) + "</b> on " + R.n + " trades, " + R.won + " won." : "";
+  return box("as of " + hm(th) + " · full market, 16 min behind", '<div class="row" style="gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:4px"><span style="font-size:24px;font-weight:800;color:' + W[k][1] + '">' + W[k][0] + '</span><span class="n" style="font-size:15px;font-weight:600">' + r.toFixed(2) + "× normal</span></div>" +
+    '<div style="position:relative;height:10px;border-radius:5px;background:var(--card2);border:1px solid var(--line);margin:8px 0 4px" role="img" aria-label="Volume so far ' + M(c) + ", usual by now " + M(cn) + '"><span style="position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:' + W[k][1] + ";opacity:.55;width:" + P(c) + '"></span><span style="position:absolute;top:-4px;height:16px;width:2px;background:var(--txt);left:' + P(cn) + '"></span></div>' +
+    '<div class="sub n">so far ' + M(c) + " · the line is the usual by now, " + M(cn) + '</div><div style="font-size:13px;line-height:20px;margin-top:4px">' + hm(a) + "–" + hm(th) + ": <b>" + M(v) + "</b>, usual is " + M(n) + "." + f1 + rec + '</div><div class="sub">Your record since ' + esc(mdLabel(N.record_from)) + ". A lead, not a rule.</div>");
 }
 function tile(lab, word, col, line, age, staleMs) {
   return '<div class="card tile"><div class="row" style="justify-content:space-between;gap:6px"><span class="lb">' + lab + "</span>" + ageStamp(age, staleMs) + '</div><div class="w" style="color:' + col + '">' + word + '</div><div class="s">' + minus(line) + "</div></div>";

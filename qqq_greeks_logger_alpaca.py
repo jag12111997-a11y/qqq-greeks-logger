@@ -964,6 +964,33 @@ def get_qqq_minute_bars():
     return bars, session_open.strftime("%Y-%m-%d")
 
 
+def get_qqq_full_volume(now=None):
+    """Dec 26: today's FULL-MARKET (SIP) volume per minute, 16+ minutes old, for the volume card.
+    The free plan allows SIP bars once they are 15 minutes old. IEX can't be used for this: its share of the real
+    volume swings from about 0.6% to 3.5%, so an IEX reading matched the real one only 47% of the time (150 windows).
+    Returns {"through": minutes after the open covered, "v": [shares per minute from 6:30 PT]} or None."""
+    ny = ZoneInfo("America/New_York")
+    now_ny = (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(ny)
+    session_open = now_ny.replace(hour=9, minute=30, second=0, microsecond=0)
+    through = int((now_ny - session_open).total_seconds() // 60) - 16
+    through = min(through, MC.close_min_et(now_ny.date()) - MC.OPEN_MIN_ET)
+    if through < 1:
+        return None
+    iso_z = lambda t: t.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    r = requests.get(f"{DATA_BASE}/v2/stocks/{SYMBOL}/bars", headers=HEADERS, timeout=10,
+                     params={"timeframe": "1Min", "start": iso_z(session_open),
+                             "end": iso_z(session_open + datetime.timedelta(minutes=through - 1)),
+                             "feed": "sip", "limit": 1000, "adjustment": "raw", "sort": "asc"})
+    r.raise_for_status()
+    v = [0] * through
+    for b in r.json().get("bars") or []:
+        t = datetime.datetime.fromisoformat(str(b["t"]).replace("Z", "+00:00"))
+        i = int((t - session_open).total_seconds() // 60)
+        if 0 <= i < through:
+            v[i] = int(b["v"])
+    return {"through": through, "v": v} if sum(v) > 0 else None
+
+
 def compute_auction(bars, session_date, spot):
     """VWAP, Accumulation/Distribution line + z, opening range, volume pace.
     Returns None if there aren't enough bars to say anything real."""
@@ -1224,6 +1251,10 @@ def snapshot_and_write(spot):
         bars, sess_date = get_qqq_minute_bars()
         a = compute_auction(bars, sess_date, spot)
         if a:
+            try:
+                a["vol_full"] = get_qqq_full_volume()   # Dec 26: volume card (LIVE > TRADE); never blocks the rest
+            except Exception as e:
+                print(f"full volume skipped (continuing): {e.__class__.__name__}")
             write_auction_live(a)
     except Exception as e:
         print(f"auction metrics skipped (continuing): {e}")
