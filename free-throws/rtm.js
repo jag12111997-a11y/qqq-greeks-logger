@@ -120,7 +120,7 @@
     const K = c.like;
     if (K && K.n >= 8 && K.n12) {
       const f = K.n12, dead = ['atm', 'n12', 'n35'].every((t) => !K[t] || K[t].mean < 0), what = 'VIX ' + (c.vix_rose ? 'rose more than 0.5' : 'didn\u2019t jump') + ', gap ' + (Math.abs(c.gap_s) > 0.5 ? 'over' : 'under') + ' 0.5\u03c3';
-      h += row('How far, how long, how much', dead ? 'Small or sit out' : '$1\u20132 OTM', dead ? 'lost at every distance' : '', what + ' ' + nTxt(K.n) + '. Buying $1\u20132 OTM at the first ride and selling when it ended averaged <b class="' + cls(f.mean) + '">' + per100(f.mean) + '</b> and won ' + pct(f.win) + ' of mornings' + (f.mean > 0 && f.win < 0.5 ? ' (a few big ones carry the average)' : '') + '.'
+      h += row('How far, how long, how much', dead ? 'Small or sit out' : f.mean > 0 ? '$1\u20132 OTM' : 'No clear edge', dead ? 'lost at every distance' : '', what + ' ' + nTxt(K.n) + '. Buying $1\u20132 OTM at the first ride and selling when it ended averaged <b class="' + cls(f.mean) + '">' + per100(f.mean) + '</b> and won ' + pct(f.win) + ' of mornings' + (f.mean > 0 && f.win < 0.5 ? ' (a few big ones carry the average)' : '') + '.'
         + '<br>How long: it peaked about <b>' + f.pk + ' min</b> in. Room: one contract dipped about <b>' + usd(f.dip) + '</b> first, so $100 of dip room is about ' + Math.max(1, Math.floor(100 / Math.max(1, f.dip))) + ' contracts.'
         + (K.n35 && !dead ? '<br>$3\u20135 OTM: ' + per100(K.n35.mean) + ', won ' + pct(K.n35.win) + '.' : ''), dead ? 'warn' : '');
     }

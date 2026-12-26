@@ -38,15 +38,25 @@ def main():
             return float(v['last'])
         nxt = [x for x in hist if x > d]
         n = vix.get(nxt[0]) if nxt else None
-        return float(n['prev_close']) if n and n.get('prev_close') else None
+        if not nxt:
+            return None                                     # newest day: wait for the next session
+        last, pc = (v or {}).get('last'), (n or {}).get('prev_close')
+        before = [x for x in hist if x < d]
+        old = (vix.get(before[-1]) or {}).get('last') if before else None
+        if pc and not (last and old and abs(pc - old) < 0.005 and abs(last - old) >= 0.005):
+            return float(pc)
+        return float(last) if last else (float(pc) if pc else None)   # stale prev_close (Dec 23 repeated Dec 21's): use the day's own value
 
     start, added = last_date(DAILY), []
     for d in [x for x in hist if x > start]:
         C = (jload(os.path.join(MD, 'history', d + '.json')) or {}).get('candles') or []
         v = vix_close(d)
-        if v is None or len(C) < 200:
-            print('waiting on', d, '(no VIX close yet)' if v is None else '(short session file)')
+        if v is None and d == hist[-1]:
+            print('waiting on', d, '(no VIX close yet)')
             break
+        if v is None or len(C) < 200:
+            print('SKIPPED', d, '(no VIX saved)' if v is None else '(short session file)')   # one bad day never stalls the rest
+            continue
         with open(DAILY, 'a') as f:
             f.write('%s,%.4f,%.4f,%.4f,%.4f,%.2f\n' % (d, C[0]['open'], max(c['high'] for c in C), min(c['low'] for c in C), C[-1]['close'], v))
         if d > last_date(MORN):
