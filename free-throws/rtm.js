@@ -116,6 +116,14 @@
       'Mornings ran <b>' + p2(t[c.trend].rng) + '\u03c3</b> in this state ' + nTxt(t[c.trend].n) + (c.trend === 'up' ? '' : ' vs ' + p2(t.up.rng) + '\u03c3 above both ' + nTxt(t.up.n)) + '. Range only, not a side. Daily ROC and MACD were tested over 5 years: neither picked the side. They only line up with how big the morning runs, so use them as a size clue.', c.trend === 'down' ? 'warn' : '');
     if (c.prior_wide) h += row('Yesterday\u2019s range', p2(c.prng_s) + '\u03c3', 'wide', 'After days wider than 2.5\u03c3, mornings ran ' + p2(B.by_wide.rng) + '\u03c3 ' + nTxt(B.by_wide.n) + ' vs ' + p2(B.all.rng) + '\u03c3 overall ' + nTxt(B.all.n) + '.', 'warn');
     if (c.monday) { const w = B.weekday; h += row('Monday', '', pct(w.Monday.up) + ' up', pct(w.Monday.up) + ' of Mondays closed above the open (5 yr) ' + nTxt(w.Monday.n) + ' vs ' + pct(w.all.up) + ' for all days. The only side tilt that held up.'); }
+    // Dec 26: how far out, how long, how much room, from past mornings that looked like this at 6:25 (this one left out)
+    const K = c.like;
+    if (K && K.n >= 8 && K.n12) {
+      const f = K.n12, dead = ['atm', 'n12', 'n35'].every((t) => !K[t] || K[t].mean < 0), what = 'VIX ' + (c.vix_rose ? 'rose more than 0.5' : 'didn\u2019t jump') + ', gap ' + (Math.abs(c.gap_s) > 0.5 ? 'over' : 'under') + ' 0.5\u03c3';
+      h += row('How far, how long, how much', dead ? 'Small or sit out' : '$1\u20132 OTM', dead ? 'lost at every distance' : '', what + ' ' + nTxt(K.n) + '. Buying $1\u20132 OTM at the first ride and selling when it ended averaged <b class="' + cls(f.mean) + '">' + per100(f.mean) + '</b> and won ' + pct(f.win) + ' of mornings' + (f.mean > 0 && f.win < 0.5 ? ' (a few big ones carry the average)' : '') + '.'
+        + '<br>How long: it peaked about <b>' + f.pk + ' min</b> in. Room: one contract dipped about <b>' + usd(f.dip) + '</b> first, so $100 of dip room is about ' + Math.max(1, Math.floor(100 / Math.max(1, f.dip))) + ' contracts.'
+        + (K.n35 && !dead ? '<br>$3\u20135 OTM: ' + per100(K.n35.mean) + ', won ' + pct(K.n35.win) + '.' : ''), dead ? 'warn' : '');
+    }
     h += '<div class="rc-foot">No side call here: before the open, direction is about a coin flip. The side comes from the first ride after 6:30.</div>';
     $('rtmCard').innerHTML = h;
   }
@@ -263,8 +271,9 @@
       + ', sold ' + HOLD_SELL[read.hold] + ' min later' + (op.em + HOLD_SELL[read.hold] > 150 ? ' (9:00)' : '') + ' at ' + p2(exit) + ' \u2192 <b class="' + cls(r.usd) + '">' + usd2(r.usd, true) + '</b>.';
     // hold vs peak (ride side, his distance)
     const fr = op.ride[read.dist];
-    if (fr) { r.pk = fr.pk_min; r.holdOK = read.hold === 'h1' ? fr.pk_min < 10 : read.hold === 'h2' ? fr.pk_min >= 10 && fr.pk_min < 30 : fr.pk_min >= 30; }
-    r.distOK = r.best ? read.dist === r.best.t : null;
+    if (fr && side !== op.side) { r.pk = fr.pk_min; r.wrongSide = true; r.holdOK = null; }
+    else if (fr) { r.pk = fr.pk_min; r.holdOK = read.hold === 'h1' ? fr.pk_min < 10 : read.hold === 'h2' ? fr.pk_min >= 10 && fr.pk_min < 30 : fr.pk_min >= 30; }
+    r.distOK = r.best && side === op.side ? read.dist === r.best.t : null;   // Dec 26: bought the other side = not scored
     // dip vs risk
     const dipPct = f.mae / (f.ask * 100);
     r.riskTxt = 'At ' + usd(risk) + ' risk: ' + n + ' contract' + (n > 1 ? 's' : '') + '. Before its peak each one dipped <b>' + usd(f.mae) + '</b> (' + usd(f.mae * n) + ' total, ' + pct(f.mae * n / risk) + ' of your risk). '
@@ -298,6 +307,7 @@
     h += line(ev.rangeOK, 'Range vs expected', read.range === 'bigger' ? 'Bigger' : 'Smaller', 'Range ' + usd2(o.rng) + ' vs expected ' + usd2(c.sig) + ': ' + (o.bigger ? 'bigger' : 'smaller') + '.');
     h += line(ev.planOK, 'Plan', read.plan === 'sit' ? 'Sit out' : (read.plan === 'C' ? 'Calls' : 'Puts') + ' \u00b7 ' + TIER_NAME[read.dist] + ' \u00b7 ' + HOLD_NAME[read.hold] + ' \u00b7 ' + usd(Number(read.risk)), ev.planTxt);
     if (read.plan !== 'sit' && ev.best) {
+      if (ev.wrongSide) h += '<div class="rv-row"><div class="rc-mute">You bought the other side, so Distance and Hold aren\u2019t scored. What the ' + (op.side === 1 ? 'calls' : 'puts') + ' did is shown for next time.</div></div>';
       h += line(ev.distOK, 'Distance', TIER_NAME[read.dist], (ev.best.ret > 0 ? 'Best distance this morning: <b>' : 'No distance made money held to the ride\u2019s end. Lost least: <b>') + TIER_NAME[ev.best.t] + '</b> (' + contractName(ev.best.f, op.side) + ' ' + p2(ev.best.f.ask) + ' \u2192 ' + p2(ev.best.f.rx) + ', ' + per100(ev.best.ret) + ').');
       if (ev.pk != null) h += line(ev.holdOK, 'Hold', HOLD_NAME[read.hold], 'On the ride side, ' + TIER_NAME[read.dist] + ' peaked <b>' + ev.pk + ' min</b> after entry.');
     }

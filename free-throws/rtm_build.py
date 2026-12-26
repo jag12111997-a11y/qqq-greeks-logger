@@ -302,6 +302,19 @@ def main():
                           pk_min=r2(med([r['pk_min'] for r in rows]), 0), mae=r2(med([r['mae_c'] for r in rows]), 0))
         B4[key] = c
 
+    # --- Dec 26: option guidance for the 6:25 card = the same 2x2, first-ride side, sold when the ride ends, WITHOUT the day itself
+    def like(date):
+        ds = [x for x in X if x != date and x in P and cell(x) == cell(date)]
+        o = dict(n=0)
+        for tid, _, offs, _ in TIERS[:3]:
+            by = [[P[x][X[x]['ride'][1]][k] for k in offs if k in P[x][X[x]['ride'][1]]] for x in ds]
+            by = [b for b in by if b]
+            if not by: continue
+            o['n'] = max(o['n'], len(by))
+            o[tid] = dict(mean=r2(mean([mean([r['rx'] for r in b]) for b in by]), 3), win=r2(sum(mean([r['rx'] for r in b]) > 0 for b in by) / len(by), 3),
+                          pk=r2(med([med([r['pk_min'] for r in b]) for b in by]), 0), dip=r2(med([med([r['mae_c'] for r in b]) for b in by]), 0))
+        return o
+
     # --- per pack day
     days = {}
     for date in hist:
@@ -318,7 +331,7 @@ def main():
                     sig=r2(d['sig']), atr5=r2(d['atr5']), trend=d['trend'], above50=d['above50'], macd_pos=d['macd_pos'],
                     sma50=r2(d['sma50']), macd=r2(d['macd'], 3), prng_s=r2(d['prng_s']), prior_wide=d['prng_s'] > 2.5,
                     pret_s=r2(d['pret_s']), monday=d['wd'] == 0, b10=f"{gc}{int(d['vix_chg'] > 0.5)}",
-                    b4=f"{int(d['vix_chg'] > 0.5)}{int(abs(gs) > 0.5)}", strip=strip)
+                    b4=f"{int(d['vix_chg'] > 0.5)}{int(abs(gs) > 0.5)}", strip=strip, like=like(date))
         dump_setup = d['pret_s'] < -0.3 and gs < -0.3
         label = 'chop' if mo['t3'] == 'chop' else ('dump' if mo['t3'] == 'trend down' and dump_setup else 'trend')
         out = dict(t3=mo['t3'], label=label, dump_setup=dump_setup, dir='up' if mo['up'] else 'down',

@@ -62,7 +62,7 @@ def publish(repo, paths, attempts=5):
     captures = {}
     for name in paths:
         path = Path(name)
-        if path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0] not in ('data', 'market-dash'):
+        if path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0] not in ('data', 'market-dash', 'free-throws'):   # Dec 26: free-throws was skipped, so no new practice mornings since Dec 20
             # a stray print in a written-paths list must not block the whole publish: skip it, never publish it
             print(f'publish: skipped non-path line {str(name)[:80]!r}', file=sys.stderr)
             continue
