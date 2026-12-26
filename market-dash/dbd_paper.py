@@ -1,13 +1,16 @@
 """Down -> boom up -> down again: PAPER bot, both sides (Dec 26). Paper only, no orders, separate from every bot file.
 
-Their shape (Dec 22, 7:10-7:35 PT): price drops, BOOMS up fast, then drops again. The mirror for calls:
-price rises, drops fast, then rises again. Every saved morning is replayed with only what was visible
+Their shape (Dec 22, 7:10-7:35 PT): price drops, BOOMS up fast, then drops again. Every saved morning is replayed with only what was visible
 at each minute (no peeking):
   1. DOWN:  a new 20-minute low at least $1.50 under the 30-minute high (by 9:15 PT)
   2. BOOM:  within 12 minutes, +$3.00 or more off that low without a new low (a real boom, not a pullback:
             $1.20 happens from 41% of random minutes; their Dec 22 boom was +$4.31 in 10 minutes)
   3. TURN:  price closes back down 30% of the pop (within 25 min of the pop's last new high) -> pretend PUT
-  Calls = the same rules on the mirrored chart -> pretend CALL.
+CALLS = THEIR "switch" read (Dec 26): "down up down and then up" / "people are realizing the confirmation is over
+so time to switch". Same setup with a +$2.00 boom; then the 2nd drop must give back at least 50% of the boom,
+last 3+ minutes after the peak and never trade at or under the first low; when price closes back up 50% of that
+2nd drop (within 45 min of the peak) -> pretend CALL. Study Dec 26: about +$25 at 15 min / +$50 at 30 min per
+call on 52 trades vs -$4 random; positive Aug-Oct, Nov, Dec; t about 2 = promising, NOT proven.
 Pretend trade: $1 out of the money, bought at the ask on the quote after the turn bar closes, valued at the
 bid 10 / 15 / 30 minutes after that fill, $ per contract. One trade at a time per side; setups start at least 20 min apart.
 After the turn it also logs whether the second leg broke the first low (or high) within 40 min, or held.
@@ -26,6 +29,7 @@ MD = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(MD)
 OUT = os.path.join(MD, "dbd_paper.json")
 DOWN, BOOM, BOOM_MIN, TURN, BREAK_MIN, SPIKE = 1.50, 3.00, 12, 0.30, 40, 2.50
+CALL_BOOM, CALL_RETRACE, CALL_BOUNCE, CALL_MINLEN, CALL_WIN = 2.00, 0.50, 0.50, 3, 45
 
 
 def hm(m):
@@ -89,8 +93,29 @@ def trade(B, q, m, S):
     return out
 
 
-def scan(d, B, sg):
-    """B = bars as seen by this side (puts: real chart, calls: mirrored). sg = -1 puts / +1 calls."""
+def tmin(s):
+    return int(s.split(":")[0]) * 60 + int(s.split(":")[1]) - 390
+
+
+def switch(B, s):
+    """Calls: after a down-boom-down setup, a real 2nd drop that holds above the first low, then a 50% turn up."""
+    L, pk, p = s["start"], s["peak"], tmin(s["peak_t"])
+    low2 = lm = None
+    for k in range(p + 1, min(p + CALL_WIN + 1, 389)):
+        if k not in B:
+            continue
+        c = B[k]
+        if c["low"] <= L:
+            return None, None, "broke the first low " + hm(k)
+        if low2 is None or c["low"] < low2:
+            low2, lm = c["low"], k
+        if pk - low2 >= CALL_RETRACE * (pk - L) and lm - p >= CALL_MINLEN and c["close"] >= low2 + CALL_BOUNCE * (pk - low2):
+            return k, (lm, low2), "held a higher low, turned up"
+    return None, None, "no real 2nd drop + turn"
+
+
+def scan(d, B, sg, boom=None):
+    """Down-boom-down setups on the real chart (sg = -1). boom = minimum pop ($3.00 puts, $2.00 for the calls' switch)."""
     if any(i not in B for i in range(200)):
         return []
     pv = v = 0.0
@@ -112,7 +137,7 @@ def scan(d, B, sg):
         for k in range(i + 1, i + BOOM_MIN + 1):
             if B[k]["low"] < L:
                 break
-            if B[k]["high"] - L >= BOOM:
+            if B[k]["high"] - L >= (boom or BOOM):
                 bt = k
                 break
         if bt is None or i - last < 20:
@@ -161,17 +186,39 @@ def main():
         if not B:
             continue
         seen.append(d)
-        for S, sg, BB in (("P", -1, B), ("C", 1, flip(B))):
-            q = quotes(d, t0utc, S)
-            busy = -1  # one trade at a time per side: next fill only after the last one's 30-min mark
-            for s in sorted(scan(d, BB, sg), key=lambda r: r.get("_turn", 999)):  # by turn time, so one-at-a-time is fair
-                m = s.pop("_turn", None)
-                if m is not None and q and m > busy:
-                    t = trade(B, q, m, S)
-                    if t:
-                        s["trade"] = t
-                        busy = m + 31
-                rows.append(s)
+        q = quotes(d, t0utc, "P")
+        busy = -1  # one trade at a time per side: next fill only after the last one's 30-min mark
+        for s in sorted(scan(d, B, -1), key=lambda r: r.get("_turn", 999)):  # by turn time, so one-at-a-time is fair
+            m = s.pop("_turn", None)
+            if m is not None and q and m > busy:
+                t = trade(B, q, m, "P")
+                if t:
+                    s["trade"] = t
+                    busy = m + 31
+            rows.append(s)
+        q = quotes(d, t0utc, "C")
+        cands = []
+        for s in scan(d, B, -1, boom=CALL_BOOM):
+            s.pop("_turn", None)
+            if "turn_t" not in s:
+                continue
+            k, low2, why = switch(B, s)
+            if k is not None and k <= tmin(s["turn_t"]):  # a call only after its setup's turn exists (never happens in history)
+                k, low2, why = None, None, "no real 2nd drop + turn"
+            c = {"day": d, "side": "call", "start_t": s["start_t"], "start": s["start"], "boom_t": s["boom_t"], "peak_t": s["peak_t"],
+                 "peak": s["peak"], "boom": s["boom"], "vwap": s["vwap"], "status": why}
+            if k is not None:
+                c["low2_t"], c["low2"], c["turn_t"], c["_k"] = hm(low2[0]), round(low2[1], 2), hm(k), k
+            cands.append(c)
+        busy = -1
+        for c in sorted(cands, key=lambda r: r.get("_k", 999)):
+            k = c.pop("_k", None)
+            if k is not None and q and k > busy:
+                t = trade(B, q, k, "C")
+                if t:
+                    c["trade"] = t
+                    busy = k + 31
+            rows.append(c)
     try:
         marks = json.load(open(os.path.join(MD, "dbd_marks.json")))
     except (OSError, ValueError):
@@ -181,9 +228,10 @@ def main():
     out = {
         "built": seen[-1] if seen else None,
         "rule": "Puts: new 20-min low ($1.50+ off the 30-min high), BOOM +$3.00 within 12 min, then a close giving back 30% "
-                "-> pretend put. Calls: the mirror (new high, drop -$3.00 within 12 min, 30% back up) -> pretend call. "
+                "-> pretend put. Calls (your switch read): same setup with a +$2.00 boom, a 2nd drop giving back 50%+ of the boom "
+                "for 3+ min that never touches the first low, then a close back up 50% of that drop -> pretend call. "
                 "$1 out, ask in on the quote after the turn bar, bid out 10/15/30 min later, $ per contract, one at a time per side.",
-        "note": "Paper only. Checked Dec 26: the older $1.20 version did no better than random on either side. Your live calls are the real test.",
+        "note": "Paper only. Puts: random-level so far. Calls (your switch read): promising in the Dec 26 study (+$25 at 15 min, +$50 at 30, vs -$4 random), not proven. Your live calls are the real test.",
         "sessions": len(seen),
         "puts": {"setups": len(side("put")), "all": summ(side("put")), "last20": summ([r for r in side("put") if r["day"] in last20])},
         "calls": {"setups": len(side("call")), "all": summ(side("call")), "last20": summ([r for r in side("call") if r["day"] in last20])},
