@@ -99,7 +99,23 @@ function render(ix,D,fwdFrom){
   }
   h+='<h2>LIVE MORNINGS · EVERY TRADE</h2><p class="sub">Newest first. Day totals are per layer (v9.5 already includes the card trades, so they do not add up). v10 = opening-range break · new-extreme break · pop with the 20-min candle (high-vol only). combo lines repeat the old-bot and v11 trades plus their ADD and LOTTO legs. Each line: layer · fill → exit time (PT) · contract · paid → sold · setup / why it closed · $.</p>'+LV.slice().reverse().map(dayBox).join('');
   h+='<details><summary>Backtested mornings ('+BT.length+') · every trade</summary>'+BT.slice().reverse().map(dayBox).join('')+'</details>';
-  document.getElementById('app').innerHTML=h+'<div id="lv"></div>'; tellHeight();
+  document.getElementById('app').innerHTML=h+'<div id="lv"></div><div id="dbd"></div>'; tellHeight();
+  // Dec 26: DOWN-BOOM-DOWN paper bot, both sides (dbd_paper.py, nightly). Paper only, separate from every layer above.
+  fetch('dbd_paper.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(J){if(!J||!J.rows)return;
+    var usd=function(v){return v==null?'<span class="dim">–</span>':'<span class="'+cl(v)+'">'+(v>0?'+$':v<0?'−$':'$')+Math.abs(v)+'</span>';};
+    var box=function(nm,S){var a=S&&S.all,b=S&&S.last20;var one=function(lbl,o){return o&&o.n?lbl+': '+o.n+' trades · 15 min '+usd(o.p15&&o.p15.total)+' <span class="dim">(avg '+usd(o.p15&&o.p15.avg)+', won '+(o.p15?o.p15.won:0)+'%)</span> · 10 min '+usd(o.p10&&o.p10.total)+' · 30 min '+usd(o.p30&&o.p30.total):lbl+': <span class="dim">no trades</span>';};
+      return '<div class="verdict"><b>'+nm+'</b> <span class="dim">· '+(S?S.setups:0)+' setups</span><br>'+one('All '+J.sessions+' mornings',a)+'<br>'+one('Last 20 mornings',b)+'</div>';};
+    var x='<h2>DOWN → BOOM → DOWN AGAIN · PAPER BOT (BOTH SIDES)</h2><p class="sub">'+esc(J.rule)+' Through '+esc(day(J.built))+'. '+esc(J.note)+'</p>'+
+      box('Puts · down, boom up, turn down',J.puts)+box('Calls · up, boom down, turn up',J.calls);
+    var M=J.marks||[];
+    x+='<h2>YOUR LIVE CALLS · DOWN-BOOM-DOWN</h2>'+(M.length?'<div class="scroll"><table><tr><th>Day</th><th>Time</th><th>Your call</th><th>Your words</th></tr>'+M.slice().reverse().map(function(m){return '<tr><td>'+esc(m.day)+'</td><td>'+esc(m.time)+'</td><td>'+esc(m.call)+'</td><td style="text-align:left;white-space:normal">'+esc(m.words)+'</td></tr>';}).join('')+'</table></div>':'<p class="sub">None yet. When you see one live, tell Claude the time and \u201creal\u201d or \u201cfake\u201d.</p>');
+    var row=function(r){var t=r.trade;return '<tr><td>'+esc(day(r.day))+'</td><td>'+esc(r.side)+'</td><td>'+esc(r.start_t)+' · '+Number(r.start).toFixed(2)+'</td><td>$'+Number(r.boom).toFixed(2)+' <span class="dim">by '+esc(r.peak_t)+'</span></td><td class="dim">'+esc(r.vwap)+'</td><td>'+esc(r.turn_t||'–')+'</td><td class="dim">'+esc(r.status)+'</td>'+
+      (t?'<td>'+t.strike+(t.side==='C'?'C':'P')+' @ '+Number(t.ask).toFixed(2)+' <span class="dim">'+esc(t.fill_t)+'</span></td><td>'+usd(t.p10)+'</td><td>'+usd(t.p15)+'</td><td>'+usd(t.p30)+'</td>':'<td class="dim">no trade</td><td></td><td></td><td></td>')+'</tr>';};
+    var hd='<tr><th>Day</th><th>Side</th><th>Start</th><th>Boom</th><th>VWAP</th><th>Turn</th><th>Then</th><th>Pretend trade</th><th>10 min</th><th>15 min</th><th>30 min</th></tr>';
+    x+='<h2>DOWN-BOOM-DOWN · LAST 25 SETUPS</h2><div class="scroll"><table>'+hd+J.rows.slice(0,25).map(row).join('')+'</table></div>';
+    if(J.rows.length>25)x+='<details><summary>Every setup ('+J.rows.length+')</summary><div class="scroll"><table>'+hd+J.rows.slice(25).map(row).join('')+'</table></div></details>';
+    var el=document.getElementById('dbd');el.innerHTML=x;el.querySelectorAll('details').forEach(function(q){q.addEventListener('toggle',tellHeight);});tellHeight();
+  }).catch(function(){});
   // Nov 22: YOUR LEVELS — the user's weekly volume-profile lines scored nightly vs the site's levels and random lines (paper only)
   fetch('levels_log.json?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).then(function(L){if(!L||!L.weeks||!L.weeks.length)return;
     var w=L.weeks[L.weeks.length-1],pct=function(o){return o&&o.touches?o.held_pct+'% held <span class="dim">('+o.held+' of '+o.touches+' · avg move $'+o.avg_move.toFixed(2)+')</span>':'<span class="dim">not reached yet</span>';};
