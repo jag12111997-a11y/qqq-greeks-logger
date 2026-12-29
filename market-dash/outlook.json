@@ -12,8 +12,8 @@
   "close_source": "nightly spot (close), gex.spot of the 2026-12-28 08:43 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-29T04:44:48Z",
-  "pt": "Mon Dec 28 8:44 PM PT"
+  "utc": "2026-12-29T14:26:23Z",
+  "pt": "Tue Dec 29 6:26 AM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -35,6 +35,14 @@
    "date": "2026-12-24",
    "stale": true,
    "note": "2 sessions old on Tue Dec 29 · source occ_series_search"
+  },
+  {
+   "key": "oi_preopen",
+   "label": "Open interest (6:15 AM re-pull)",
+   "as_of": "2026-12-28",
+   "date": "2026-12-28",
+   "stale": false,
+   "note": "1 sessions old on Tue Dec 29 · source occ_series_search"
   },
   {
    "key": "vix",
@@ -85,6 +93,14 @@
    "note": ""
   },
   {
+   "key": "overnight",
+   "label": "Overnight QQQ",
+   "as_of": "2026-12-29 06:26 AM PT",
+   "date": "2026-12-29",
+   "stale": false,
+   "note": ""
+  },
+  {
    "key": "my_levels",
    "label": "Your levels (my_levels.json)",
    "as_of": "2026-11-23",
@@ -94,7 +110,7 @@
   }
  ],
  "stale": [
-  "OI Thu Dec 24 (2 sessions old)",
+  "OI Thu Dec 24 (2 sessions old); 6:15 re-pull has Mon Dec 28",
   "VIX = Mon close"
  ],
  "regime": {
@@ -239,20 +255,40 @@
    "test": "Held 60% of 224 touches vs 60% for random lines (levels_log, since Jul).",
    "tag": "description only",
    "source": "value · 2026-12-28",
-   "title": "MON VAH 678.25",
-   "merged": false,
+   "also": [
+    {
+     "kind": "on_high",
+     "short": "ON HIGH",
+     "price": 677.79,
+     "name": "Overnight high",
+     "meaning": "Overnight session high.",
+     "test": "Untested.",
+     "tag": "untested"
+    }
+   ],
+   "title": "MON VAH·ON HIGH 678.25",
+   "merged": true,
    "room": -0.42
   },
   {
-   "kind": "poc",
-   "price": 676.25,
-   "short": "MON POC",
-   "name": "Point of control (Mon Dec 28)",
-   "meaning": "Yesterday's busiest price.",
-   "test": "Untested as a daily level.",
+   "kind": "on_low",
+   "price": 677.09,
+   "short": "ON LOW",
+   "name": "Overnight low",
+   "meaning": "Overnight session low.",
+   "test": "Untested.",
    "tag": "untested",
-   "source": "value · 2026-12-28",
+   "source": "overnight",
    "also": [
+    {
+     "kind": "poc",
+     "short": "MON POC",
+     "price": 676.25,
+     "name": "Point of control (Mon Dec 28)",
+     "meaning": "Yesterday's busiest price.",
+     "test": "Untested as a daily level.",
+     "tag": "untested"
+    },
     {
      "kind": "pivot",
      "short": "P",
@@ -263,9 +299,9 @@
      "tag": "untested"
     }
    ],
-   "title": "MON POC·P 676.25",
+   "title": "ON LOW·POC·P 677.09",
    "merged": true,
-   "room": -2.42
+   "room": -1.58
   },
   {
    "kind": "flip",
@@ -389,8 +425,14 @@
   "R3": 688.49,
   "S3": 666.92
  },
- "overnight": null,
- "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
+ "overnight": {
+  "high": 677.79,
+  "low": 677.09,
+  "feed": "iex",
+  "as_of": "2026-12-29 06:26 AM PT",
+  "source": "overnight_snapshot.json (pre-market, iex feed: partial tape)"
+ },
+ "overnight_reason": null,
  "scenarios": [
   {
    "key": "open_above_value",
