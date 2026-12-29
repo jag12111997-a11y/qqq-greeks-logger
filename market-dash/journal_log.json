@@ -15,9 +15,9 @@
    "first": "6:30",
    "last": "7:46",
    "best": "7:13 C 678.0 +14",
-   "score": 5.0,
-   "kept": 5,
-   "of": 10,
+   "score": 5.5,
+   "kept": 6,
+   "of": 11,
    "checks": [
     {
      "rule": "8 trades or fewer",
@@ -76,14 +76,14 @@
     },
     {
      "rule": "Logged the day",
-     "ok": null,
-     "why": "logging started Nov 17"
+     "ok": true,
+     "why": "ramble logged"
     }
    ],
-   "summary": null,
-   "right": null,
-   "fix": null,
-   "ramble": false,
+   "summary": "Tuesday. 6:30\u20137:24 entries (last exit 7:46): 16 entries, all calls, \u2212$157. Open 676.55, ran to 679.31 by 6:42, then sat in a ~$1 box (677.6\u2013678.6) for over an hour; 10 VWAP crosses by 7:49 and net move \u00f7 path 0.11 \u2014 one of the choppiest mornings on record. In my words: \"It was chop city. Every trade I took was round trips. It was really frustrating \u2014 not on me, but that price was just doing that for hours. I literally sat through 3 separate round trips; puts and calls did not make more than a 1.00. I know I could have taken my .30 profit, but I was okay risking it for the continuation, and the loss today was within my range of dollars lost. I'm just upset about the round trips, so annoying.\"",
+   "right": "You called it right: the chart was chop, not you \u2014 after the 6:42 high price went nowhere for an hour (10 VWAP crosses, net/path 0.11). You kept size small (1\u20132 contracts a fill), the loss stayed inside your dollar range, and you were done by 7:24.",
+   "fix": "The round trips, in your words: the C679 open buys (6:30\u20136:31) went out at 1.22 at 6:43 for \u2212$1, then the 6:47\u20136:55 C679 adds (0.73\u20130.97) went out at 0.69\u20130.77 (\u2212$119), and the C678 run 7:10\u20137:21 (\u2212$56). You saw the .30 and chose the continuation \u2014 on a morning that never continued.",
+   "ramble": true,
    "sized": {
     "n": 8,
     "pnl": -88.0,
@@ -3483,9 +3483,9 @@
    "pnl": -21.0,
    "trades": 26,
    "wins": 8,
-   "score": 5.5,
-   "kept": 11,
-   "of": 20,
+   "score": 5.8,
+   "kept": 12,
+   "of": 21,
    "best2": 224.0,
    "rest": -245.0,
    "first20": -40.0,
@@ -3502,7 +3502,7 @@
     {
      "date": "2026-12-29",
      "pnl": -157.0,
-     "score": 5.0,
+     "score": 5.5,
      "trades": 16
     }
    ],
@@ -3546,6 +3546,10 @@
     "Size 2 contracts or less": [
      2,
      2
+    ],
+    "Logged the day": [
+     1,
+     1
     ]
    },
    "sized": {
