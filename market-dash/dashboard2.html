@@ -449,7 +449,7 @@ function paintTrade() {
   var first = items.length > 1 ? items[1] : items[0], op = ls("d2:fold:alerts") === "1";
   var strip = '<details class="alert"' + (op ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'d2:fold:alerts\',this.open?\'1\':\'0\')}catch(e){}"><summary><span class="lb" style="color:var(--a);flex:none">⚠ Right now · ' + items.length + '</span><span class="one">' + first + '</span><span aria-hidden="true" style="color:var(--mut)">▸</span></summary><div class="all">' + items.map(function (x) { return "<div>" + x + "</div>"; }).join("") + "</div></details>";
   box.innerHTML = '<div class="grid2"><div class="card">' + symHtml + rb + near + "</div>" + risk + "</div>" +
-    '<div class="tiles">' + T.join("") + "</div>" + volCard() + strip +
+    '<div class="tiles">' + T.join("") + "</div>" + volCard() + chopCard() + strip +
     '<div class="fnote" style="margin-top:14px"><span class="lb">Chart · GEX column · replay</span><span>classic module, unchanged</span></div>';
 }
 /* ---------- VOLUME card (Dec 26): full-market volume vs the usual for the same minutes (volume_norm.json, nightly), read from
@@ -477,6 +477,36 @@ function volCard() {
   return box("as of " + hm(th) + " · full market, 16 min behind", '<div class="row" style="gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:4px"><span style="font-size:24px;font-weight:800;color:' + W[k][1] + '">' + W[k][0] + '</span><span class="n" style="font-size:15px;font-weight:600">' + r.toFixed(2) + "× normal</span></div>" +
     '<div style="position:relative;height:10px;border-radius:5px;background:var(--card2);border:1px solid var(--line);margin:8px 0 4px" role="img" aria-label="Volume so far ' + M(c) + ", usual by now " + M(cn) + '"><span style="position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:' + W[k][1] + ";opacity:.55;width:" + P(c) + '"></span><span style="position:absolute;top:-4px;height:16px;width:2px;background:var(--txt);left:' + P(cn) + '"></span></div>' +
     '<div class="sub n">so far ' + M(c) + " · the line is the usual by now, " + M(cn) + '</div><div style="font-size:13px;line-height:20px;margin-top:4px">' + hm(a) + "–" + hm(th) + ": <b>" + M(v) + "</b>, usual is " + M(n) + "." + f1 + rec + '</div><div class="sub">Your record since ' + esc(mdLabel(N.record_from)) + ", entries 6:51–9:00. A lead, not a rule.</div>");
+}
+/* ---------- CHOP METER (Dec 29, CHOP3 research: claude/3v3_chop3_results_2026-12-29.md). From today's 1-min bars in auction_live.json.
+   Score 0-6: distance to VWAP in 1-min ATR14 (<1 → 3, <2 → 2, <3.5 → 1) + VWAP crosses in the last 30 bars (≥4 → 2, 2-3 → 1)
+   + 1 if the last 30 min's range is under 0.7× the usual (volume_norm.json rng30, from 7:00). It predicts VWAP WHIPSAW (3+ flips in the
+   next 30 min: 13% / 29% / 49% on mornings it never saw), not "chop" in general (nothing predicts that). POC = most-traded price since 6:30. ---------- */
+function chopCard() {
+  var A = D.a, today = todayPT(); if (!A || !Array.isArray(A.candles) || A.session_date !== today) return "";
+  var c = [];
+  A.candles.forEach(function (k) { var p = pt(new Date(k.time * 1000)); if (p.day !== today) return; var m = p.min - 390; if (m >= 0 && m < 390) c.push({ m: m, h: k.high, l: k.low, c: k.close, v: k.volume || 0 }); });
+  c.sort(function (a, b) { return a.m - b.m; }); var n = c.length; if (n < 15 || !c.some(function (k) { return k.v > 0; })) return "";
+  var pv = 0, vv = 0, side = [], vw = 0, bins = {};
+  c.forEach(function (k, i) { pv += (k.h + k.l + k.c) / 3 * k.v; vv += k.v; vw = vv ? pv / vv : k.c; side.push(k.c > vw);
+    var lo = Math.round(k.l * 4), hi = Math.round(k.h * 4); for (var b = lo; b <= hi; b++) bins[b] = (bins[b] || 0) + k.v / (hi - lo + 1); });
+  var tr = 0; for (var i = n - 14; i < n; i++) { var k = c[i], pc = c[i - 1] ? c[i - 1].c : k.c; tr += Math.max(k.h - k.l, Math.abs(k.h - pc), Math.abs(k.l - pc)); }
+  var atr = tr / 14 || 0.01, last = c[n - 1], d = Math.abs(last.c - vw) / atr, x = 0;
+  for (var j = Math.max(1, n - 30); j < n; j++) if (side[j] !== side[j - 1]) x++;
+  var q = 0, N = D.vn, th = last.m + 1;
+  if (n >= 30 && th >= 30 && N && N.rng30 && N.rng30[th]) { var hi30 = -1e9, lo30 = 1e9; for (var j2 = n - 30; j2 < n; j2++) { hi30 = Math.max(hi30, c[j2].h); lo30 = Math.min(lo30, c[j2].l); } q = (hi30 - lo30) < 0.7 * N.rng30[th] ? 1 : 0; }
+  var s = (d < 1 ? 3 : d < 2 ? 2 : d < 3.5 ? 1 : 0) + (x >= 4 ? 2 : x >= 2 ? 1 : 0) + q;
+  var S = s >= 4 ? ["CHOP", "var(--r)", "about 1 in 2"] : s === 3 ? ["MIXED", "var(--a)", "about 3 in 10"] : ["TRENDING", "var(--g)", "about 1 in 8"];
+  var pb = null, best = -1; Object.keys(bins).forEach(function (b) { if (bins[b] > best) { best = bins[b]; pb = +b; } }); var poc = pb / 4;
+  var hm = function (m) { m += 390; return Math.floor(m / 60) + ":" + ("0" + m % 60).slice(-2); }, f2 = function (v) { return Number(v).toFixed(2); };
+  var near = last.m >= 15 && Math.abs(last.c - poc) <= 1;
+  var pocLine = near ? '<div style="font-size:13px;line-height:20px;margin-top:6px;color:var(--r)"><b>Near POC ' + f2(poc) + "</b> ($" + f2(Math.abs(last.c - poc)) + " away). Your entries after 6:45 within $1 of POC: <b>−$1,375</b> on 209 trades, 22% won (Sep–Dec). Away from it: +$1,144.</div>"
+    : '<div class="sub" style="margin-top:6px">POC ' + f2(poc) + " · $" + f2(Math.abs(last.c - poc)) + " away" + (last.m < 15 ? " (POC warning starts 6:45)" : "") + "</div>";
+  return '<div class="card" id="chopCard" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span class="lb">Chop meter</span><span class="sub">as of ' + hm(last.m + 1) + " · IEX 1-min bars · score " + s + "/6</span></div>" +
+    '<div class="row" style="gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:4px"><span style="font-size:24px;font-weight:800;color:' + S[1] + '">' + S[0] + '</span><span class="n" style="font-size:15px;font-weight:600">VWAP crossed ' + x + "× in 30 min · price " + d.toFixed(1) + " ATR from VWAP</span></div>" +
+    '<div style="font-size:13px;line-height:20px;margin-top:4px">Chance of 3+ more VWAP flips in the next 30 min: <b>' + S[2] + "</b>." + (s >= 4 ? " Your VWAP side will flip-flop — don't re-buy on every cross." : "") +
+    "<br>Move size: 1-min ATR <b>$" + f2(atr) + "</b>, so a typical 30-min range is about <b>$" + f2(atr * 4.8) + "</b>. In the next 5 min, +0.5 ATR is hit ~70%, +1 ATR ~45%, +2 ATR ~15% — same in every state.</div>" + pocLine +
+    '<div class="sub" style="margin-top:6px">From your own trades: re-buy only if the last candle closed beyond where QQQ was 5 min ago, your way · up +$0.30 → sell if you give back half. Leads, not proven.</div></div>';
 }
 function tile(lab, word, col, line, age, staleMs) {
   return '<div class="card tile"><div class="row" style="justify-content:space-between;gap:6px"><span class="lb">' + lab + "</span>" + ageStamp(age, staleMs) + '</div><div class="w" style="color:' + col + '">' + word + '</div><div class="s">' + minus(line) + "</div></div>";

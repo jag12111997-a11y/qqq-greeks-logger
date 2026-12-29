@@ -74,6 +74,10 @@ def main():
            "from": base[0], "to": base[-1], "lag_min": LAG, "bands": BANDS,
            "cum": [med(0, e) for e in range(391)], "win15": [med(max(0, e - WIN), e) for e in range(391)],
            "half_days": sorted(x for x in MC.MARKET_EARLY_CLOSE)}
+    # chop meter (Dec 29): usual 30-min high-low range ending at each minute, median of the last 14 full sessions
+    r14 = base[-14:]
+    rng = lambda d, a, b: (max(D[d][i]["high"] for i in range(a, b) if i in D[d]) - min(D[d][i]["low"] for i in range(a, b) if i in D[d]))
+    out["rng30"] = [None] * 30 + [round(st.median(rng(p, e - 30, e) for p in r14), 3) for e in range(30, 391)]
 
     # their record: volume reading they would have seen at each entry
     T = json.load(open(os.path.join(MD, "my_trades_list.json")))
