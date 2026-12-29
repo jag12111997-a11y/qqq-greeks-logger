@@ -1,20 +1,20 @@
 {
-  "generated_utc": "2026-12-29 14:43:02",
+  "generated_utc": "2026-12-29 14:49:02",
   "session_date": "2026-12-29",
   "feed": "iex",
-  "bars": 13,
-  "spot": 679.13,
-  "vwap": 678.01,
-  "vwap_dist_pct": 0.17,
-  "ad_z": -1.54,
-  "ad_last": 4854.0,
+  "bars": 19,
+  "spot": 678.01,
+  "vwap": 678.09,
+  "vwap_dist_pct": -0.01,
+  "ad_z": -0.97,
+  "ad_last": 2762.0,
   "or15_high": 679.31,
   "or15_low": 676.46,
   "or30_high": 679.31,
   "or30_low": 676.46,
   "spot_vs_or": "inside",
-  "vol_total": 16636.0,
-  "vol_pace": 0.68,
+  "vol_total": 23217.0,
+  "vol_pace": 0.6,
   "candles": [
     {
       "time": 1798554600,
@@ -119,7 +119,62 @@
       "low": 678.925,
       "close": 679.2,
       "volume": 1365.0
+    },
+    {
+      "time": 1798555380,
+      "open": 679.13,
+      "high": 679.13,
+      "low": 678.61,
+      "close": 678.61,
+      "volume": 2933.0
+    },
+    {
+      "time": 1798555440,
+      "open": 678.47,
+      "high": 678.47,
+      "low": 678.34,
+      "close": 678.34,
+      "volume": 129.0
+    },
+    {
+      "time": 1798555500,
+      "open": 678.47,
+      "high": 678.47,
+      "low": 678.47,
+      "close": 678.47,
+      "volume": 84.0
+    },
+    {
+      "time": 1798555560,
+      "open": 678.48,
+      "high": 678.48,
+      "low": 677.78,
+      "close": 677.78,
+      "volume": 1116.0
+    },
+    {
+      "time": 1798555620,
+      "open": 677.83,
+      "high": 677.85,
+      "low": 677.58,
+      "close": 677.83,
+      "volume": 1576.0
+    },
+    {
+      "time": 1798555680,
+      "open": 677.88,
+      "high": 678.03,
+      "low": 677.78,
+      "close": 678.03,
+      "volume": 743.0
     }
   ],
-  "vol_full": null
+  "vol_full": {
+    "through": 3,
+    "v": [
+      296082,
+      103485,
+      62253
+    ]
+  }
 }
