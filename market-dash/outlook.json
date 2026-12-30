@@ -9,11 +9,11 @@
   "low": 673.29,
   "close": 674.72,
   "hl_source": "history/2026-12-29.json · 390 SIP 1-min candles, 6:30-1:00 PT",
-  "close_source": "nightly spot (close), gex.spot of the 2026-12-29 01:32 PM PT entry"
+  "close_source": "nightly spot (close), gex.spot of the 2026-12-29 07:16 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-29T21:53:01Z",
-  "pt": "Tue Dec 29 1:53 PM PT"
+  "utc": "2026-12-30T03:19:51Z",
+  "pt": "Tue Dec 29 7:19 PM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -23,7 +23,7 @@
   {
    "key": "nightly",
    "label": "Nightly options entry (history.js)",
-   "as_of": "2026-12-29 01:32 PM PT",
+   "as_of": "2026-12-29 07:16 PM PT",
    "date": "2026-12-29",
    "stale": false,
    "note": ""
@@ -50,7 +50,7 @@
    "as_of": "2026-12-29",
    "date": "2026-12-29",
    "stale": false,
-   "note": "history/2026-12-29.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-29 01:32 PM PT entry"
+   "note": "history/2026-12-29.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-29 07:16 PM PT entry"
   },
   {
    "key": "value_area",
@@ -103,13 +103,13 @@
   "zone": "calm",
   "short": "Calm zone (above flip)",
   "label": "Calm zone (above flip): dealers long gamma",
-  "flip": 670.68,
+  "flip": 670.62,
   "close": 674.72,
-  "distance": 4.04,
+  "distance": 4.1,
   "days_in_zone": 4,
   "nights_of_sweep_data": 21,
-  "net_gex": 1433214685.33,
-  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-29 01:32 PM PT entry",
+  "net_gex": 4409955124.36,
+  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-29 07:16 PM PT entry",
   "tag": "description only",
   "note": "Map, not a forecast. Describes dealer positioning (all expiries <= 30 days, OI 2026-12-28). In tests the gamma sign added nothing to range size beyond 'big yesterday / coming off a drop' (gex #3, #4) and fade/follow by sign lost (gex #10). The sweep line itself has only 21 nights of data: untested."
  },
@@ -274,7 +274,7 @@
   },
   {
    "kind": "flip",
-   "price": 670.68,
+   "price": 670.62,
    "short": "FLIP",
    "name": "Regime line (all-expiry gamma flip)",
    "meaning": "Below = dealers short gamma; above = dealers long gamma. In tests this added nothing to size or direction beyond 'big yesterday'. Map, not a forecast.",
@@ -292,9 +292,9 @@
      "tag": "untested"
     }
    ],
-   "title": "FLIP·S2 670.68",
+   "title": "FLIP·S2 670.62",
    "merged": true,
-   "room": -4.04
+   "room": -4.1
   },
   {
    "kind": "pivot",
@@ -326,7 +326,7 @@
  "excluded": [],
  "value_area": null,
  "pivots": {
-  "source": "classic floor pivots from Tue Dec 29 regular session: H 679.33 (history/2026-12-29.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 673.29, C 674.72 (nightly spot (close), gex.spot of the 2026-12-29 01:32 PM PT entry)",
+  "source": "classic floor pivots from Tue Dec 29 regular session: H 679.33 (history/2026-12-29.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 673.29, C 674.72 (nightly spot (close), gex.spot of the 2026-12-29 07:16 PM PT entry)",
   "formula": "P=(H+L+C)/3 · R1=2P-L · S1=2P-H · R2=P+(H-L) · S2=P-(H-L) · R3=H+2(P-L) · S3=L-2(H-P)",
   "P": 675.78,
   "R1": 678.27,
@@ -342,14 +342,14 @@
  "context": [
   {
    "name": "Net GEX (all-expiry)",
-   "value": "$1.43B",
+   "value": "$4.41B",
    "describes": "Dealers long gamma. True after drops: it mostly restates 'price fell'.",
    "tag": "description only",
    "test": "optpos A1 (description holds); fails for size (optpos B1, checker2) and direction (optpos C2)"
   },
   {
    "name": "Gamma by expiry",
-   "value": "0-1DTE $309.4M · later $772.9M · monthly $350.9M",
+   "value": "0-1DTE $2.44B · later $1.11B · monthly $864.5M",
    "describes": "Where the net gamma sits by expiry bucket.",
    "tag": "untested",
    "test": "no test found"
@@ -370,56 +370,56 @@
   },
   {
    "name": "GARCH vol",
-   "value": "25.1% · HIGH VOL",
+   "value": "24.4% · HIGH VOL",
    "describes": "Conditional vol; its 68% band runs wide (85-86% inside).",
    "tag": "failed",
    "test": "optpos G4; C1 (worst of 4 daily models)"
   },
   {
    "name": "Put / call (total)",
-   "value": "0.85",
+   "value": "0.83",
    "describes": "Cboe sentiment, prior session.",
    "tag": "failed",
    "test": "optpos B2/C/H1, macro B12"
   },
   {
    "name": "Index - equity P/C",
-   "value": "0.33",
+   "value": "0.34",
    "describes": "Above 0.20 on almost every night.",
    "tag": "failed",
    "test": "optpos C1/H2"
   },
   {
    "name": "Gamma ratio",
-   "value": "0.553",
+   "value": "0.630",
    "describes": "Call gamma share of all gamma.",
    "tag": "failed",
    "test": "optpos B1, C2, H3"
   },
   {
    "name": "Net DEX",
-   "value": "$9.25B",
+   "value": "$14.83B",
    "describes": "Dealer delta; tracks distance from the 20-day high.",
    "tag": "failed",
    "test": "optpos C2"
   },
   {
    "name": "Vanna / charm",
-   "value": "$24.4M / $163.4M",
+   "value": "$23.9M / $227.8M",
    "describes": "Second-order dealer flows. History mixes definitions before Nov 29.",
    "tag": "failed",
    "test": "optpos C3, D1"
   },
   {
    "name": "Vega / theta",
-   "value": "$77.6M / -$71.4M",
+   "value": "$82.5M / -$79.7M",
    "describes": "Totals across the nightly chain.",
    "tag": "untested",
    "test": "no test found"
   },
   {
    "name": "√det(G) sector crowding",
-   "value": "0.018",
+   "value": "0.017",
    "describes": "1 = independent sectors, 0 = one crowded trade.",
    "tag": "failed",
    "test": "macro B1, optpos G5"
