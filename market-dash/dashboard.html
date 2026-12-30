@@ -4230,7 +4230,7 @@
       '#gx-odds-pane .gxo .gxs{display:none}' +
       '#gx-odds-pane .gxo-t{background:#0c0c14;color:#8b8ba6;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;padding:7px 12px;border-top:1px solid #1c1c28;pointer-events:none}' +
       '@media (max-width:640px){#gx-odds-pane .gxo{height:90px;font-size:8.5px}#gx-odds-pane .gxo span{line-height:11px}#gx-odds-pane .gxo-t{font-size:10px;padding:5px 10px}#gx-odds-pane .gxo .gxl{display:none}#gx-odds-pane .gxo .gxs{display:inline}}</style>';
-    var quiet = function (t) { return css + '<div class="gxo-t"' + (G ? ' style="padding-left:' + (G + 12) + 'px"' : '') + '>' + esc(t) + '</div>'; };
+    var quiet = function (t) { return GX_CLEAN ? "" : css + '<div class="gxo-t"' + (G ? ' style="padding-left:' + (G + 12) + 'px"' : '') + '>' + esc(t) + '</div>'; };   // CLEAN: no empty pane before a ride
     if (!v || !v.phases || !v.phases.length) return sv.live || sv.cut != null ? quiet("odds start when phase 1 starts") : "";
     var ride = null;
     v.phases.forEach(function (p) { if (!ride && p.phase === "RIDE") ride = p; });
@@ -4359,6 +4359,18 @@
     var sname = function (p) { return p.phase === "RIDE" ? "P1" : (p.phase === "WATCH" || p.phase === "CHOP" ? "P1 ✓" : (p.phase === "LEG2" ? "P2" : p.phase)); };
     var segs = [];
     v.phases.forEach(function (p) { var q = segs[segs.length - 1]; if (q && q.phase === p.phase) return; segs.push(p); });
+    if (GX_CLEAN) {   // Dec 30: CLEAN trade chart -> one small chip, same engine/state, no paragraph / odds / strip (spot picked by gxDynamic)
+      var cs = segs[segs.length - 1], ar = function (sd) { return sd < 0 ? "↓" : "↑"; };
+      var ct = cs.phase === "BOX" ? "BOX since " + cs.at : cs.phase === "RIDE" ? ar(cs.side) + " since " + cs.at
+        : cs.phase === "WATCH" ? "P1 done · VWAP " + cs.at : cs.phase === "CHOP" ? "CHOP since " + cs.at
+        : cs.phase === "LEG2" ? "P2 " + ar(cs.side) + " since " + cs.at : cs.phase === "FLIP" ? "FLIP " + ar(-cs.side) + " since " + cs.at
+        : cs.phase === "TREND" ? "TREND " + ar(cs.side) + " (9:00)" : name(cs) + " " + cs.at;
+      if (v.done && cs.phase !== "TREND") ct += " (9:00)";
+      var cp = window._gxChip, cc = col(cs);
+      return '<div class="qqq-story qs-chip" title="' + esc((v.now || "") + (v.why ? " · " + v.why : "")) + '" style="position:absolute;z-index:4;pointer-events:none;' +
+        (cp ? "left:" + (cp.l * 100).toFixed(2) + "%;top:" + (cp.t * 100).toFixed(2) + "%" : "left:40px;top:4px") +
+        ';background:rgba(12,12,20,.82);border:1px solid ' + cc + ';border-radius:4px;padding:1px 5px;font:700 10.5px/15px ui-monospace,SFMono-Regular,Menlo,monospace;color:' + (cs.phase === "BOX" ? "#c9cbd6" : cc) + ';white-space:nowrap">' + esc(ct) + '</div>';
+    }
     var endM = v.done ? 150 : Math.min(150, 2 * (v.end || 0));
     if (!v.live && !v.cut) endM = 150;
     var strip = segs.map(function (p, i) {
@@ -5618,17 +5630,42 @@
     GX_VIEW.vbh = null; gxSave(); gxFull();
   });
 
+  // Dec 30 (chart audit + hole study): CLEAN trade chart. Default ON in the TRADE embed (dashboard.html?embed=today), OFF on the
+  // normal page. localStorage "gxClean" = "0" / "1" overrides; settings > "Show all overlays" flips it. CLEAN hides the GEX bars,
+  // cones, zero-gamma pill, history paths, outlook lines/tags, bot labels, EMAs and the empty odds pane (nothing deleted: turn
+  // CLEAN off and they all come back) and adds VWAP, POC (+ faint ±$1.25 band after 6:45), the RE-BUY check (C/P ✓ ✗ on the
+  // price pill) and the DRIVE shade (6:34-7:00). Story box -> small corner chip; exit marks -> gray "exit C/P", latest only, 10 min.
+  var GX_CLEAN = (function () {
+    var on = EMBED === "today";
+    try { var o = localStorage.getItem("gxClean"); if (o === "0" || o === "1") on = o === "1"; } catch (eGxClean) {}
+    return on;
+  })();
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest("[data-gx-clean]") : null;
+    if (!t) return;
+    GX_CLEAN = !GX_CLEAN;
+    try { if (GX_CLEAN === (EMBED === "today")) localStorage.removeItem("gxClean"); else localStorage.setItem("gxClean", GX_CLEAN ? "1" : "0"); } catch (eGxClean2) {}
+    gxFull();
+  });
+
   function gxDynamic(e, M) {
     var day = QQQ_SESSION.date, tf = window._gxTf || "1m", step = { "1m": 1, "5m": 5, "15m": 15 }[tf] || 1;
     if (window._gxDay !== day) { if (window._gxDay) { GX_VIEW.tview = "fit"; GX_VIEW.yv = null; GX_VIEW.at = null; } window._gxDay = day; }
     var S = GX_VIEW.show, T0 = gxSessionStart(day), SESSION = 23400;
     var paneOn = false;   // Dec 16 (user): lower pane (Volume / RSI / ADL) removed from this chart; the odds pane lives under it always
     var VBH = GX_VIEW.vbh ? Math.max(paneOn ? 520 : 400, Math.min(1600, GX_VIEW.vbh)) : (paneOn ? 750 : 630);
-    var PX0 = 72, PX1 = 1192, PY0 = 34, PY1 = VBH - (paneOn ? 150 : 30), LY0 = PY1 + 40, LY1 = PY1 + 120;
+    // CLEAN: sizes in SVG units that read ~10 px (labels) / ~8.5 px (axis) on screen; the phone draws the 1200-wide SVG at ~314 px
+    var CL = !!GX_CLEAN, cBoxEl = CL ? document.getElementById("gx-chart-box") : null;
+    var cBoxW = cBoxEl && cBoxEl.clientWidth ? cBoxEl.clientWidth : Math.max(300, (window.innerWidth || 1200) - 24);
+    var kU = 1200 / Math.max(300, cBoxW), fsL = CL ? Math.max(12, 10 * kU) : 12, fsA = CL ? Math.max(12, 8.5 * kU) : 12;
+    var tbU = 54 * kU;   // the floating toolbar (right:8px, ~42 px wide) in SVG units: CLEAN labels stay left of it
+    var PX0 = CL ? Math.max(72, Math.round(fsA * 3.3 + 8)) : 72, PX1 = 1192, PY0 = CL ? 10 : 34,
+        PY1 = VBH - (paneOn ? 150 : (CL ? Math.max(30, Math.round(fsA * 1.5)) : 30)), LY0 = PY1 + 40, LY1 = PY1 + 120;
     var PW_ = PX1 - PX0, PC = PX0 + PW_ * 0.55, PH = PW_ * 0.33;
     var V0 = 0, V1 = SESSION;
     function X(rel) { return PX0 + ((rel - V0) / (V1 - V0)) * PW_; }
-    var sty = "font-family:" + GX_FONT + ";font-size:12px";
+    var sty = "font-family:" + GX_FONT + ";font-size:12px", styA = CL ? "font-family:" + GX_FONT + ";font-size:" + fsA.toFixed(1) + "px" : sty;
+    function ptc(rel) { var m = Math.floor(rel / 60) + 390, h = Math.floor(m / 60), mm = m % 60; return h + ":" + (mm < 10 ? "0" : "") + mm; }   // PT clock
 
     // ---- candles (same sources and live merge as the original chart) ----
     var raw = M.latest && LIVE_AUCTION && Array.isArray(LIVE_AUCTION.candles) ? LIVE_AUCTION.candles.slice() : [];
@@ -5660,14 +5697,52 @@
     window._gxCut = GX_VIEW.at === null ? null : Math.max(0, Math.floor(tNow / 120));
     if (ci === candles.length - 1 && minute.length) tNow = Math.min(tNow, minute[minute.length - 1].time - T0 + 60);
     var clock = gxClock(Math.max(0, Math.min(tNow, SESSION) - 1));
-    window._gxClockText = clock + " ET" + (GX_VIEW.at === null ? "" : " · replay");
+    window._gxClockText = (CL ? ptc(Math.max(0, Math.min(tNow, SESSION) - 1)) + " PT" : clock + " ET") + (GX_VIEW.at === null ? "" : " · replay");
     var lastT = candles[candles.length - 1].time - T0 + step * 60;
     if (GX_VIEW.tview === "day") { V0 = 0; V1 = SESSION; }
     else if (GX_VIEW.tview && typeof GX_VIEW.tview === "object") { V0 = GX_VIEW.tview.v0; V1 = GX_VIEW.tview.v1; }
     else { V0 = 0; V1 = Math.min(SESSION, Math.max(3600, lastT + Math.max(1800, lastT * 0.15))); }
+    // CLEAN fit view: keep a right column clear of candles for the price / VWAP / POC labels and the toolbar
+    var cRes = tbU + 12 * kU + (4 * 0.62 + 0.7) * fsL * 0.85 + (6 * 0.62 + 0.7) * fsL;   // toolbar + "VWAP" + "676.88" + gaps
+    if (CL && GX_VIEW.tview !== "day" && !(GX_VIEW.tview && typeof GX_VIEW.tview === "object") && PW_ > cRes + 100) V1 = Math.max(V1, lastT * PW_ / (PW_ - cRes));
     var shown = candles.slice(0, ci + 1);
     var disp = QQQ_CHART_VIEW.mode === "ha" ? qqqHaCandles(candles) : candles;
     var spot = (GX_VIEW.at === null && M.latest && isFinite(M.spot)) ? M.spot : shown[shown.length - 1].close;
+
+    // ---- CLEAN: VWAP, POC, RE-BUY check, DRIVE flag. 1-min bars of the session, COMPLETED only (live: bar end <= now;
+    // replay: up to the replay candle). Same math as the hole study (/tmp/holes) and dashboard2 chopCard. ----
+    var CX = null;
+    if (CL) {
+      CX = { vw: [], vwap: null, poc: null, rb: null, drive: null };
+      var cNow = GX_VIEW.at === null ? Date.now() / 1000 : times[ci] + step * 60;
+      var cDone = minute.filter(function (b) { return b.time >= T0 && b.time < T0 + SESSION && b.time + 60 <= cNow; });
+      var cpv = 0, cvv = 0, cBins = {}, cByK = {};
+      cDone.forEach(function (b) {
+        cByK[Math.round((b.time - T0) / 60)] = b;
+        var v = b.volume || 0;
+        cpv += (b.high + b.low + b.close) / 3 * v; cvv += v;
+        if (cvv > 0) CX.vw.push([b.time - T0 + 30, cpv / cvv]);
+        var blo = Math.round(b.low * 4), bhi = Math.round(b.high * 4);
+        if (v > 0 && bhi >= blo && bhi - blo < 400) for (var bq = blo; bq <= bhi; bq++) cBins[bq] = (cBins[bq] || 0) + v / (bhi - blo + 1);
+      });
+      if (CX.vw.length) CX.vwap = CX.vw[CX.vw.length - 1][1];
+      var cBest = -1; Object.keys(cBins).forEach(function (bq) { if (cBins[bq] > cBest) { cBest = cBins[bq]; CX.poc = +bq / 4; } });
+      CX.pocBand = CX.poc != null && cNow >= T0 + 15 * 60;   // ±$1.25 band only after 6:45 PT
+      if (cDone.length) {
+        var cOpen = (cByK[0] || cDone[0]).open, cLast = cDone[cDone.length - 1], cK = Math.round((cLast.time - T0) / 60);
+        var cCloseAt = function (k) { while (k >= 0 && !cByK[k]) k--; return k >= 0 ? cByK[k].close : cOpen; };
+        var cRef = cK - 5 < 0 ? cOpen : cCloseAt(cK - 5);   // before 6:35 there are < 5 bars: compare with the 6:30 open
+        CX.rb = { c: cLast.close, ref: cRef, call: cLast.close > cRef, put: cLast.close < cRef, at: cLast.time };
+        // DRIVE: decided once at 6:34 PT from the 6:33 close vs the 6:30 open, then frozen for the day
+        var cDC = window._gxDriveC || (window._gxDriveC = {});
+        if (cDC[day]) CX.drive = cDC[day];
+        else if (cNow >= T0 + 240 && cK >= 3) {
+          var c33 = cCloseAt(3), cPct = (c33 - cOpen) / cOpen * 100;
+          CX.drive = cDC[day] = { lit: Math.abs(cPct) >= 0.15, pct: cPct };
+        }
+      }
+      CX.showDrive = !!(CX.drive && CX.drive.lit && cNow >= T0 + 240);
+    }
 
     // ---- GEX source: per-minute frames when present, else snapshot + logger history ----
     var FR = gxFramesFor(day), g = QQQ_SESSION.noGex ? {} : (M.g || {}), frames = null, fi = -1;
@@ -5722,11 +5797,13 @@
     shown.forEach(function (b) { var rt = b.time - T0; if (rt + step * 60 < V0 || rt > V1) return; lo = Math.min(lo, b.low); hi = Math.max(hi, b.high); });
     if (lo > hi) shown.forEach(function (b) { lo = Math.min(lo, b.low); hi = Math.max(hi, b.high); });
     lo = Math.min(lo, spot); hi = Math.max(hi, spot);
+    if (CX) [CX.vwap, CX.poc].forEach(function (k) { if (k != null && isFinite(k) && Math.abs(k - spot) / spot < 0.025) { lo = Math.min(lo, k); hi = Math.max(hi, k); } });
     var pad = Math.max(0.6, (hi - lo) * 0.15);
     if (GX_VIEW.zoom === "wide") {
       var _olB = QQQ_LAYERS.outlook && !QQQ_SESSION.noGex ? (outlookForView() || {}).range : null;   // Dec 14: keep the outlook's fixed 68% band in view
+      (CL ? [callWall, putWall, magnet] :   // CLEAN: no zero gamma / cones / outlook band drawn, so they don't stretch the scale
       [zgNow, callWall, putWall, magnet, QQQ_LAYERS.ranges && sigLeft ? spot * (1 + sigLeft) : null, QQQ_LAYERS.ranges && sigLeft ? spot * (1 - sigLeft) : null,
-       _olB && _olB.band68 ? _olB.band68[0] : null, _olB && _olB.band68 ? _olB.band68[1] : null].forEach(function (k) {
+       _olB && _olB.band68 ? _olB.band68[0] : null, _olB && _olB.band68 ? _olB.band68[1] : null]).forEach(function (k) {
         k = Number(k); if (isFinite(k) && k > 0 && Math.abs(k - spot) / spot < 0.025) { lo = Math.min(lo, k); hi = Math.max(hi, k); }
       });
       pad = Math.max(0.8, (hi - lo) * 0.06);
@@ -5735,7 +5812,7 @@
     if (GX_VIEW.yv && GX_VIEW.yv.hi > GX_VIEW.yv.lo) { KB = GX_VIEW.yv.lo; KT = GX_VIEW.yv.hi; }
     function Y(k) { return PY0 + ((KT - k) / (KT - KB)) * (PY1 - PY0); }
     function inR(k) { return k != null && isFinite(k) && k >= KB && k <= KT; }
-    var gstep = [0.25, 0.5, 1, 2, 5, 10, 20].filter(function (s) { return (KT - KB) / s <= 12; })[0] || 20;
+    var gstep = [0.25, 0.5, 1, 2, 5, 10, 20].filter(function (s) { return (KT - KB) / s <= (CL ? Math.max(4, Math.min(12, (PY1 - PY0) / (fsA * 2.2))) : 12); })[0] || 20;
 
     function path(list, gapSec, stepMode) {
       var d = "", open = false, pt = null;
@@ -5767,20 +5844,20 @@
       '<clipPath id="gx-clip"><rect x="' + PX0 + '" y="' + PY0 + '" width="' + PW_ + '" height="' + (PY1 - PY0) + '"/></clipPath>' +
       '<clipPath id="gx-clip-pane"><rect x="' + PX0 + '" y="' + LY0 + '" width="' + PW_ + '" height="' + (LY1 - LY0) + '"/></clipPath></defs>';
     svg += '<rect x="0" y="0" width="1200" height="' + VBH + '" fill="' + GXC.bg + '"/>';
-    var gridBottom = paneOn ? LY1 : PY1, timeY = gridBottom + 20;
+    var gridBottom = paneOn ? LY1 : PY1, timeY = gridBottom + (CL ? Math.round(fsA * 1.15) : 20);
     for (var gk = Math.ceil(KB / gstep) * gstep; gk <= KT; gk += gstep) {
-      svg += line(Y(gk), GXC.grid) + '<text x="' + (PX0 - 8) + '" y="' + (Y(gk) + 4).toFixed(1) + '" fill="#bdc1c6" text-anchor="end" style="' + sty + '">' +
-        (gstep < 1 ? gk.toFixed(2) : gk.toFixed(0)) + '</text>';
+      svg += line(Y(gk), GXC.grid) + '<text x="' + (PX0 - 8) + '" y="' + (Y(gk) + (CL ? fsA * 0.35 : 4)).toFixed(1) + '" fill="#bdc1c6" text-anchor="end" style="' + styA + '">' +
+        (gstep < 1 ? (CL && gstep >= 0.5 ? gk.toFixed(1) : gk.toFixed(2)) : gk.toFixed(0)) + '</text>';
     }
     var span = V1 - V0, tick = span <= 2400 ? 300 : span <= 5400 ? 600 : span <= 12000 ? 1800 : 3600;
     for (var tt0 = Math.ceil((V0 + 1800) / tick) * tick - 1800; tt0 <= V1; tt0 += tick) {
-      if (tt0 < V0) continue;
+      if (tt0 < V0 || (CL && tt0 > SESSION)) continue;
       svg += '<line x1="' + X(tt0).toFixed(1) + '" x2="' + X(tt0).toFixed(1) + '" y1="' + PY0 + '" y2="' + gridBottom + '" stroke="' + GXC.grid + '"/>' +
-        '<text x="' + X(tt0).toFixed(1) + '" y="' + timeY + '" fill="' + GXC.time + '" text-anchor="' + (X(tt0) > PX1 - 24 ? "end" : X(tt0) < PX0 + 24 ? "start" : "middle") + '" style="' + sty + ';font-weight:600">' + gxClock(tt0) + '</text>';
+        '<text x="' + X(tt0).toFixed(1) + '" y="' + timeY + '" fill="' + GXC.time + '" text-anchor="' + (X(tt0) > PX1 - 24 ? "end" : X(tt0) < PX0 + 24 ? "start" : "middle") + '" style="' + styA + ';font-weight:600">' + (CL ? ptc(tt0) : gxClock(tt0)) + '</text>';
     }
 
     svg += '<g clip-path="url(#gx-clip)">';
-    var gapSrc = frames ? frames.map(function (f) { return f.t; }) : pts.map(function (p) { return p.t; }), gapMax = frames ? 180 : 720;
+    var gapSrc = CL ? [] : frames ? frames.map(function (f) { return f.t; }) : pts.map(function (p) { return p.t; }), gapMax = frames ? 180 : 720;
     for (var gi = 1; gi < gapSrc.length; gi++) if (gapSrc[gi] - gapSrc[gi - 1] > gapMax) {
       var gx0 = X(gapSrc[gi - 1]), gw = X(gapSrc[gi]) - gx0;
       svg += '<rect x="' + gx0.toFixed(1) + '" y="' + PY0 + '" width="' + gw.toFixed(1) + '" height="' + (PY1 - PY0) + '" fill="url(#gx-hatch)"/>';
@@ -5788,11 +5865,11 @@
     }
     // Dec 14: today's outlook (fixed for the day): regime tint, value-area box and lines under the candles; tags drawn last
     var olSvg = { back: "", tags: "" };
-    try { olSvg = outlookSvg({ Y: Y, inR: inR, KB: KB, KT: KT, PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, sty: sty }); } catch (eOlSvg) {}
+    if (!CL) try { olSvg = outlookSvg({ Y: Y, inR: inR, KB: KB, KT: KT, PX0: PX0, PX1: PX1, PY0: PY0, PY1: PY1, sty: sty }); } catch (eOlSvg) {}   // CLEAN: no outlook lines / tints / tags
     svg += olSvg.back;
     // rebuilt minutes (saved days): a thin band on top, lines dimmed underneath
     var rbSpans = [];
-    if (frames) frames.forEach(function (f) {
+    if (frames && !CL) frames.forEach(function (f) {
       if (!f.b) return;
       var last = rbSpans[rbSpans.length - 1];
       if (last && f.t - 30 - last[1] <= 90) last[1] = f.t + 30; else rbSpans.push([f.t - 30, f.t + 30]);
@@ -5816,6 +5893,16 @@
     function lineByKind(markup) {
       return rbDefs ? '<g clip-path="url(#gx-lg)">' + markup + '</g><g clip-path="url(#gx-rb)" opacity=".45">' + markup + '</g>' : markup;
     }
+    // CLEAN: DRIVE shade (6:34-7:00 PT, light gray) and the faint ±$1.25 POC band (after 6:45), both under the candles
+    var cSw = Math.max(1.2, 1.3 * kU);   // CLEAN line width (~1.3 px on screen)
+    if (CX && CX.showDrive) {
+      var dX0 = Math.max(PX0, X(240)), dX1 = Math.min(PX1, X(1800));
+      if (dX1 > dX0) svg += '<rect x="' + dX0.toFixed(1) + '" y="' + PY0 + '" width="' + (dX1 - dX0).toFixed(1) + '" height="' + (PY1 - PY0) + '" fill="#9aa0a6" opacity="' + (tNow < 1800 ? ".13" : ".07") + '"/>';
+    }
+    if (CX && CX.pocBand && CX.poc != null) {
+      var pbT = Y(Math.min(KT, CX.poc + 1.25)), pbB = Y(Math.max(KB, CX.poc - 1.25));
+      if (pbB > pbT) svg += '<rect x="' + PX0 + '" y="' + pbT.toFixed(1) + '" width="' + PW_ + '" height="' + (pbB - pbT).toFixed(1) + '" fill="#ff80ab" opacity=".06"/>';
+    }
     // price
     var cw = PW_ * step * 60 / (V1 - V0), bw = Math.max(1, cw * 0.62);
     var upC = S.scheme === "gexbot" ? GXC.up : GXC.up2, dnC = S.scheme === "gexbot" ? GXC.down : GXC.down2;
@@ -5834,12 +5921,14 @@
     var e9 = qqqEma(candles, 9), e20 = qqqEma(candles, 20);
     window._qqqEma9Last = e9.length ? e9[ci].value : null;
     window._qqqEma20Last = e20.length ? e20[ci].value : null;
-    if (QQQ_CHART_VIEW.ema) {
+    if (QQQ_CHART_VIEW.ema && !CL) {   // CLEAN: no EMA 9/20 (VWAP instead)
       svg += '<path d="' + path(e9.slice(0, ci + 1).map(function (p) { return [p.time - T0 + step * 30, p.value]; }), 1e9) + '" fill="none" stroke="#29b6f6" stroke-width="1.2" opacity=".8"/>';
       svg += '<path d="' + path(e20.slice(0, ci + 1).map(function (p) { return [p.time - T0 + step * 30, p.value]; }), 1e9) + '" fill="none" stroke="#ff9f0a" stroke-width="1.2" opacity=".8"/>';
     }
+    // CLEAN: session VWAP (solid) and POC (dashed); their labels go in the right column with the price pill
+    if (CX && CX.vw.length > 1) svg += '<path d="' + path(CX.vw, 1e9) + '" fill="none" stroke="#ffca28" stroke-width="' + cSw.toFixed(1) + '" opacity=".95"/>';
     // Nov 18: the bot's paper trades on the chart — ▲ where it bought (under the candle), ▼ where it sold (over it)
-    try {
+    if (!CL) try {   // CLEAN: no bot labels
       var BT = botTradesFor(day);
       if (BT && BT.length) {
         var BCOL = { bot: "#fcb103", hiv: "#ff7ac8", "big fish": "#7cff6b", opt: "#3fd3ff" }, bLimit = times[ci] + step * 60;
@@ -5865,7 +5954,7 @@
     // "½↓"/"OUT↓" (red) = 2-min close 2σ under VWAP / ROC back over its MA; "½↑"/"OUT↑" (green) = the mirror. One ½ per stretch.
     // StoryEngine.exitMarks on completed 2-min bars of the shown day; replay = same cut as the story box (no future marks).
     // Drawn last (xMarks, appended at the end of the SVG) so level labels never cover them; never under the story box.
-    var xMarks = "";
+    var xMarks = "", cExit = null;
     try {
       var XSE = window.StoryEngine;
       if (XSE && XSE.exitMarks && minute.length) {
@@ -5877,14 +5966,20 @@
         var XM = xS ? XSE.exitMarks(xS, storyCut()) : null;
         var xFs = Math.max(11, 10 * 1200 / Math.max(300, (document.getElementById("gx-chart-box") || {}).clientWidth || 1200));
         var xBox = PY0 + 90, xBoxR = PX0 + 420, xPlaced = [];
-        try {   // the story box (HTML over the chart) in SVG units, from the last render
+        if (!CL) try {   // the story box (HTML over the chart) in SVG units, from the last render
           var xSt = document.querySelector("#gx-chart-box .qqq-story"), xSv = document.querySelector('#gx-chart-box svg[viewBox^="0 0 1200 "]');
           if (xSt && xSv) {
             var rS = xSt.getBoundingClientRect(), rV = xSv.getBoundingClientRect();
             if (rV.width > 0 && rV.height > 0 && rS.height > 0) { xBox = (rS.bottom - rV.top) * VBH / rV.height + 4; xBoxR = (rS.right - rV.left) * 1200 / rV.width + 8; }
           }
         } catch (eBx) {}
-        if (XM) XM.marks.forEach(function (b) {
+        if (XM && CL) {   // CLEAN: no ½ marks; only the latest OUT, as gray "exit C" / "exit P", gone 10 min after it printed
+          var xOut = null;
+          XM.marks.forEach(function (b) { if (b.kind !== "half" && (!xOut || b.t > xOut.t)) xOut = b; });
+          var xAge = xOut ? (T0 + tNow) - (xOut.t + 120) : -1;
+          if (xOut && xAge >= 0 && xAge < 600) cExit = { b: xOut, op: 1 - 0.6 * xAge / 600 };
+        }
+        if (XM && !CL) XM.marks.forEach(function (b) {
           var dn = b.dir < 0, half = b.kind === "half", x = X(b.t - T0 + 90);
           if (x < PX0 || x > PX1) return;
           var col = dn ? (half ? "#ff8a80" : "#ff453a") : (half ? "#69f0ae" : "#00e676");
@@ -5908,7 +6003,7 @@
       }
     } catch (exitErr) {}
     // level history: thin solid lines (raw = dots)
-    if (QQQ_LAYERS.core) {
+    if (QQQ_LAYERS.core && !CL) {
       var hz, hp, hn;
       if (frames) {
         var fNow = frames.slice(0, fi + 1);
@@ -5928,12 +6023,12 @@
       });
       if (S.mag) svg += '<path d="' + path(ptsNow.map(function (p) { return [p.t, p.mag]; }), 720, true) + '" fill="none" stroke="' + GXC.mag + '" stroke-width="1.2" stroke-dasharray="2 3"/>';
     }
-    if (QQQ_LAYERS.flow) [["van", GXC.van], ["chm", GXC.chm], ["tht", GXC.tht]].forEach(function (s) {
+    if (QQQ_LAYERS.flow && !CL) [["van", GXC.van], ["chm", GXC.chm], ["tht", GXC.tht]].forEach(function (s) {
       svg += '<path d="' + path(ptsNow.map(function (p) { return [p.t, p[s[0]]]; }), 720, true) + '" fill="none" stroke="' + s[1] + '" stroke-width="1.2" stroke-dasharray="2 3"/>';
     });
     // expected-move cone: opens from the current price toward the close ("<")
     var coneTags = [];
-    if (QQQ_LAYERS.ranges && left > 0 && sig && S.emStyle === "cone") {
+    if (QQQ_LAYERS.ranges && left > 0 && sig && S.emStyle === "cone" && !CL) {
       var tEnd = Math.min(V1, SESSION);
       var cone = function (mult, sday, col, dash, wdt, label) {
         var d = "";
@@ -5963,7 +6058,7 @@
     var mV = mx("vol"), mO = mx("oi"), ppk = kin.length > 1 ? Math.abs(Y(kin[1]) - Y(kin[0])) : 30;
     var hBig = Math.max(3, Math.min(14, ppk * 0.55)), hSmall = Math.max(2, Math.min(7, ppk * 0.28));
     var scaleMax = w === "oi" ? mO : mV;
-    if (S.bars) {
+    if (S.bars && !CL) {   // CLEAN: no GEX bars / dots / $ scale
       svg += '<line x1="' + PC.toFixed(1) + '" x2="' + PC.toFixed(1) + '" y1="' + PY0 + '" y2="' + PY1 + '" stroke="#2e7d32" stroke-dasharray="6 5" stroke-width="1.5"/>';
       var bar = function (k, val, max, h, cp, cn) {
         var xv = PC + (val / max) * PH;
@@ -5982,14 +6077,14 @@
       for (var j = fi; j >= 0; j--) if (frames[j].t <= target + 20) return (target - frames[j].t) <= 120 ? j : null;
       return null;
     }
-    if (frames && S.bars && S.dots && w !== "oi") {
+    if (frames && S.bars && S.dots && w !== "oi" && !CL) {
       [[30, GXC.d30], [15, GXC.d15], [10, GXC.d10], [5, GXC.d5], [1, GXC.d1]].forEach(function (p) {
         var j = backIdx(p[0]); if (j === null) return;
         kin.forEach(function (k) { var o = frames[j].map[k]; if (o) svg += '<circle cx="' + (PC + (o.vol / mV) * PH).toFixed(1) + '" cy="' + Y(k).toFixed(1) + '" r="3.2" fill="' + p[1] + '"/>'; });
       });
     }
     // X2 (GEX) axis labels at the top
-    if (S.bars) svg += '<text x="' + PC.toFixed(1) + '" y="' + (PY0 - 12) + '" fill="#e8eaed" text-anchor="middle" style="' + sty + ';font-weight:700">0</text>' +
+    if (S.bars && !CL) svg += '<text x="' + PC.toFixed(1) + '" y="' + (PY0 - 12) + '" fill="#e8eaed" text-anchor="middle" style="' + sty + ';font-weight:700">0</text>' +
       '<text x="' + (PC + PH).toFixed(1) + '" y="' + (PY0 - 12) + '" fill="#f6ae2d" text-anchor="middle" style="' + sty + '">' + gxMoney(scaleMax) + '</text>' +
       '<text x="' + (PC - PH).toFixed(1) + '" y="' + (PY0 - 12) + '" fill="#f6ae2d" text-anchor="middle" style="' + sty + '">' + gxMoney(-scaleMax) + '</text>';
 
@@ -6007,7 +6102,7 @@
       var off = !inR(c.v);
       rightPills.push({ y: off ? (c.v > KT ? PY0 + 9 : PY1 - 9) : Y(c.v), col: c.col, txt: c.col === "#5c6bc0" ? "#fff" : "#000", label: (off ? (c.v > KT ? "↑ " : "↓ ") : "") + c.label });
     });
-    if (QQQ_LAYERS.ranges && sigLeft && left > 0 && S.emStyle !== "cone") {
+    if (QQQ_LAYERS.ranges && sigLeft && left > 0 && S.emStyle !== "cone" && !CL) {
       if (S.sigma) {
         lvl(spot * (1 + 2 * sigLeft), "#5f6368", "3 5", "+2σ " + (spot * (1 + 2 * sigLeft)).toFixed(2), rightPills, "#fff");
         lvl(spot * (1 - 2 * sigLeft), "#5f6368", "3 5", "−2σ " + (spot * (1 - 2 * sigLeft)).toFixed(2), rightPills, "#fff");
@@ -6020,17 +6115,17 @@
       }
     }
     if (QQQ_LAYERS.core) {
-      if (S.zg) lvl(zgNow, GXC.zg, "7 5", (zgNow == null ? "" : Number(zgNow).toFixed(2)), rightPills);
+      if (S.zg && !CL) lvl(zgNow, GXC.zg, "7 5", (zgNow == null ? "" : Number(zgNow).toFixed(2)), rightPills);
       if (S.cw) lvl(callWall, GXC.cw, "7 5", Number(callWall).toFixed(2), leftPills);
       if (S.pw) lvl(putWall, GXC.pw, "7 5", Number(putWall).toFixed(2), leftPills, "#fff");
       if (S.mag) lvl(magnet, GXC.mag, "2 4", Number(magnet).toFixed(2), leftPills);
     }
-    if (QQQ_LAYERS.flow && lastP) {
+    if (QQQ_LAYERS.flow && lastP && !CL) {
       lvl(lastP.van, GXC.van, "2 4", "VAN " + lastP.van, rightPills);
       lvl(lastP.chm, GXC.chm, "2 4", "CHM " + lastP.chm, rightPills);
       lvl(lastP.tht, GXC.tht, "2 4", "THT " + lastP.tht, rightPills);
     }
-    if (S.spot) { svg += line(Y(spot), GXC.spot, "", 1); leftPills.push({ y: Y(spot), col: GXC.spot, txt: "#000", label: spot.toFixed(2), bold: true }); }
+    if (S.spot) { svg += line(Y(spot), GXC.spot, "", CL ? cSw * 0.8 : 1); if (!CL) leftPills.push({ y: Y(spot), col: GXC.spot, txt: "#000", label: spot.toFixed(2), bold: true }); }   // CLEAN: price pill on the right
     function pills(arr, xLeft, wdt, anchorRight) {
       arr.sort(function (a, b) { return a.y - b.y; });
       // spread overlapping pills apart, then pull the stack back inside the plot
@@ -6046,6 +6141,108 @@
     pills(leftPills, 2, 66, false);
     pills(rightPills, PX1 - 4, 60, true);
     svg += olSvg.tags;
+
+    // ---- CLEAN labels: right column (price pill + RE-BUY letters, VWAP, POC), DRIVE note, the story chip spot, the exit note.
+    // Rule (phone): no label on top of the latest 30 min of candles; labels prefer the right column left of the toolbar. ----
+    window._gxChip = null;
+    if (CX) {
+      var cRects = [], cOcc = [], cPad = 2 * kU;
+      shown.forEach(function (b) {
+        var rt = b.time - T0; if (rt + step * 60 <= tNow - 1800) return;
+        var x = X(rt + step * 30), hw = Math.max(bw / 2, 1.5 * kU) + cPad;
+        cRects.push([x - hw, Y(b.high) - cPad, x + hw, Y(b.low) + cPad]);
+      });
+      var cOv = function (r, a) { return r[0] < a[2] && a[0] < r[2] && r[1] < a[3] && a[1] < r[3]; };
+      var cHit = function (r) { return cRects.some(function (a) { return cOv(r, a); }) || cOcc.some(function (a) { return cOv(r, a); }); };
+      var cTw = function (t, fs) { return t.length * fs * 0.62 + fs * 0.7; };
+      var cTxt = function (x, y, t, fs, col, anchor, extra) {
+        return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" fill="' + col + '" stroke="#111" stroke-width="' + (fs / 4).toFixed(1) + '" paint-order="stroke" text-anchor="' + (anchor || "start") +
+          '" style="font-family:' + GX_FONT + ';font-size:' + fs.toFixed(1) + 'px;font-weight:700"' + (extra || "") + '>' + t + '</text>';
+      };
+      var cXr = Math.min(PX1 - 2, 1200 - tbU - 4), cItems = [], cH = fsL * 1.35;
+      var cClampY = function (v) { return inR(v) ? Y(v) : (v > KT ? PY0 + cH / 2 : PY1 - cH / 2); };
+      // price pill (+ re-buy letters under it)
+      var cRb = CX.rb, cPw = cTw(spot.toFixed(2), fsL), cLs = fsL * 0.95;
+      cItems.push({ y: Y(spot), a: cH / 2, h: cH + (cRb ? cLs * 1.3 : 0), w: Math.max(cPw, cTw("C✓ P✗", cLs)), price: true, draw: function (top) {
+        var o = '<rect x="' + (cXr - cPw).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + cPw.toFixed(1) + '" height="' + cH.toFixed(1) + '" rx="' + (fsL * 0.3).toFixed(1) + '" fill="' + GXC.spot + '"/>' +
+          '<text x="' + (cXr - cPw / 2).toFixed(1) + '" y="' + (top + cH / 2 + fsL * 0.36).toFixed(1) + '" fill="#000" text-anchor="middle" style="font-family:' + GX_FONT + ';font-size:' + fsL.toFixed(1) + 'px;font-weight:800">' + spot.toFixed(2) + '</text>';
+        if (cRb) {
+          var ok = function (v) { return '<tspan fill="' + (v ? "#00e676" : "#ff453a") + '">' + (v ? "✓" : "✗") + '</tspan>'; };
+          o += '<g><title>' + esc("RE-BUY check · last completed 1-min close " + cRb.c.toFixed(2) + " vs " + cRb.ref.toFixed(2) + " 5 bars earlier (before 6:35: the 6:30 open). " +
+            "C ✓ = it closed higher, P ✓ = it closed lower. Just got stopped? Buy the same side again only on ✓.") + '</title>' +
+            cTxt(cXr, top + cH + cLs * 1.05, "C" + ok(cRb.call) + " P" + ok(cRb.put), cLs, "#e8eaed", "end") + '</g>';
+        }
+        return o;
+      } });
+      if (CX.vwap != null) cItems.push({ y: cClampY(CX.vwap), a: cH / 2, h: cH, w: cTw((inR(CX.vwap) ? "" : "↓ ") + "VWAP", fsL * 0.85), draw: function (top, x0) {
+        return cTxt(x0, top + cH / 2 + fsL * 0.3, (inR(CX.vwap) ? "" : CX.vwap > KT ? "↑ " : "↓ ") + "VWAP", fsL * 0.85, "#ffca28");
+      } });
+      if (CX.poc != null) cItems.push({ y: cClampY(CX.poc), a: cH / 2, h: cH, w: cTw((inR(CX.poc) ? "" : "↓ ") + "POC", fsL * 0.85), poc: true, draw: function (top, x0) {
+        return cTxt(x0, top + cH / 2 + fsL * 0.3, (inR(CX.poc) ? "" : CX.poc > KT ? "↑ " : "↓ ") + "POC", fsL * 0.85, "#ff80ab");
+      } });
+      // two columns when there is room: VWAP / POC labels right after the latest candle (next to their lines), the price pill at the right
+      var cStack = function (arr) {
+        arr.forEach(function (it) { it.top = it.y - it.a; });
+        arr.sort(function (a, b) { return a.top - b.top; });
+        for (var i = 1; i < arr.length; i++) if (arr[i].top < arr[i - 1].top + arr[i - 1].h + kU) arr[i].top = arr[i - 1].top + arr[i - 1].h + kU;
+        if (!arr.length) return;
+        var over = arr[arr.length - 1].top + arr[arr.length - 1].h - (PY1 - kU);
+        if (over > 0) arr.forEach(function (it) { it.top -= over; });
+        for (i = arr.length - 2; i >= 0; i--) if (arr[i].top + arr[i].h + kU > arr[i + 1].top) arr[i].top = arr[i + 1].top - arr[i].h - kU;
+        if (arr[0].top < PY0 + kU) { var sh = PY0 + kU - arr[0].top; arr.forEach(function (it) { it.top += sh; }); }
+      };
+      var cLines = cItems.filter(function (it) { return !it.price; }), cPx = cItems.filter(function (it) { return it.price; });
+      var cAx0 = X(Math.max(tNow, lastT)) + 5 * kU, cAw = 0;
+      cLines.forEach(function (it) { cAw = Math.max(cAw, it.w); });
+      var cTwo = cAx0 >= PX0 && cPx.length && cAx0 + cAw + 3 * kU < cXr - cPx[0].w;
+      if (cTwo) { cStack(cLines); cStack(cPx); cLines.forEach(function (it) { it.x0 = cAx0; }); }
+      else { cStack(cItems); cItems.forEach(function (it) { it.x0 = cXr - it.w; }); }
+      var cLab = "", cPocL = cXr;
+      cItems.forEach(function (it) {
+        cLab += it.draw(it.top, it.x0);
+        cOcc.push([it.x0 - cPad, it.top - cPad, it.x0 + it.w + cPad, it.top + it.h + cPad]);
+        if (it.poc) cPocL = it.x0 - 2 * kU;
+      });
+      // POC: thin dashed line across the plot up to its label
+      if (inR(CX.poc)) svg += '<line x1="' + PX0 + '" x2="' + Math.max(PX0, cPocL).toFixed(1) + '" y1="' + Y(CX.poc).toFixed(1) + '" y2="' + Y(CX.poc).toFixed(1) + '" stroke="#ff80ab" stroke-width="' + cSw.toFixed(1) +
+        '" stroke-dasharray="' + (5 * kU).toFixed(1) + " " + (3.5 * kU).toFixed(1) + '" opacity=".9"/>';
+      svg += cLab;
+      // DRIVE note (only 6:34-7:00 PT, while the window is live)
+      if (CX.showDrive && tNow < 1800) {
+        var dFs = fsL * 0.82, dT = "DRIVE · hold only, no new till 7:00", dW = cTw(dT, dFs) * 0.92, dH = dFs * 1.3, dPick = null;
+        [Math.max(PX0 + 3 * kU, X(240) + 3 * kU), X(Math.min(tNow, lastT)) + 4 * kU].forEach(function (x0) {
+          [PY0 + kU, PY1 - dH - kU].forEach(function (y0) { if (!dPick && x0 + dW <= cXr && !cHit([x0, y0, x0 + dW, y0 + dH])) dPick = [x0, y0]; });
+        });
+        if (!dPick) dPick = [Math.max(PX0 + 3 * kU, X(240) + 3 * kU), PY0 + kU];
+        cOcc.push([dPick[0], dPick[1], dPick[0] + dW, dPick[1] + dH]);
+        svg += '<g><title>DRIVE morning: the 6:33 close was ' + Math.abs(CX.drive.pct).toFixed(2) + '% from the 6:30 open (0.15%+). The 6:30 trade was the trade: manage what you hold, no new calls or puts until 7:00.</title>' +
+          cTxt(dPick[0], dPick[1] + dH * 0.78, dT, dFs, "#c9cbd6") + '</g>';
+      }
+      // story chip spot (HTML, painted by storyHtml): a corner free of the latest 30 min of candles and of the labels above
+      var chW = 128 * kU, chH = 19 * kU, chPick = null, chBest = null;
+      [[PX0 + 3 * kU, PY0 + kU], [cXr - chW, PY0 + kU], [PX0 + 3 * kU, PY1 - chH - kU], [cXr - chW, PY1 - chH - kU]].forEach(function (p) {
+        if (chPick) return;
+        var r = [p[0], p[1], p[0] + chW, p[1] + chH];
+        if (!cHit(r)) chPick = p;
+        else { var n = cRects.filter(function (a) { return cOv(r, a); }).length; if (!chBest || n < chBest.n) chBest = { p: p, n: n }; }
+      });
+      chPick = chPick || chBest.p;
+      cOcc.push([chPick[0], chPick[1], chPick[0] + chW, chPick[1] + chH]);
+      window._gxChip = { l: chPick[0] / 1200, t: chPick[1] / VBH, fs: kU > 1.6 };
+      // exit note: gray "exit C" / "exit P", the latest OUT only, fades out over 10 min
+      if (cExit) {
+        var eb = cExit.b, ex = X(eb.t - T0 + 90), eFs = fsL * 0.85, eT = "exit " + (eb.dir < 0 ? "P" : "C"), eW = cTw(eT, eFs), eH = eFs * 1.25, ePick = null;
+        if (ex >= PX0 && ex <= PX1) {
+          for (var eS = 0; eS < 5 && !ePick; eS++) [Y(eb.l) + cPad + eS * eH, Y(eb.h) - cPad - eH - eS * eH].forEach(function (y0) {
+            var r = [ex - eW / 2, y0, ex + eW / 2, y0 + eH];
+            if (!ePick && y0 >= PY0 && y0 + eH <= PY1 && !cHit(r)) ePick = y0;
+          });
+          if (ePick == null) ePick = Math.min(PY1 - eH, Y(eb.l) + cPad);
+          svg += '<g opacity="' + cExit.op.toFixed(2) + '"><title>' + esc("OUT " + eb.clock + ": sell the rest of the " + (eb.dir < 0 ? "puts" : "calls") + " (2-min ROC back across its average)") + '</title>' +
+            cTxt(ex, ePick + eH * 0.8, eT, eFs, "#9aa0a6", "middle") + '</g>';
+        }
+      }
+    }
 
     // ---- lower pane ----
     if (paneOn) {
@@ -6114,7 +6311,10 @@
         return '<button type="button" data-gx="' + a + '" data-gx-v="' + val + '" aria-pressed="' + (on ? "true" : "false") + '" style="flex:1;padding:6px 4px;border:1px solid #333;background:' + (on ? "#2b2f36" : "transparent") + ';color:' + (on ? "#8ab4f8" : "#e8eaed") + ';cursor:pointer;font:12px ' + GX_FONT + ';border-radius:5px">' + label + '</button>';
       };
       var rowOf = function (title, inner) { return '<div style="font-size:11.5px;color:#9aa0a6;margin:10px 0 4px">' + title + '</div><div style="display:flex;gap:4px">' + inner + '</div>'; };
+      var cleanTog = false;
+      try { cleanTog = EMBED === "today" || localStorage.getItem("gxClean") !== null; } catch (eCt) {}
       setHtml = '<div style="margin-top:4px">' +
+        (cleanTog ? tog("", '<b>Show all overlays</b> <span style="color:#5f6368">(off = clean trade chart: VWAP, POC, re-buy, drive)</span>', !CL, 'data-gx-clean="1"') : "") +
         tog("xhair", "Cursor crosshair", S.xhair) +
         tog("", '<span style="color:#f5c542">Morning story</span> <span style="color:#5f6368">(6:30–9:00 box / ride / back at VWAP / chop)</span>', QQQ_LAYERS.story, 'data-qqq-layer="story"') +
         tog("", '<span style="color:#f5c542">Today\'s outlook</span> <span style="color:#5f6368">(fixed map: regime, 68/95%, walls, box, pivots)</span>', QQQ_LAYERS.outlook, 'data-qqq-layer="outlook"') +
@@ -6255,10 +6455,10 @@
         '<rect x="2" y="' + (sy - 10).toFixed(1) + '" width="66" height="20" rx="4" fill="#000" stroke="#5f6368"/>' +
         '<text x="35" y="' + (sy + 4.5).toFixed(1) + '" fill="#fff" text-anchor="middle" style="' + sty + ';font-weight:700">' + price.toFixed(2) + '</text>';
     }
-    var tl = gxClock(Math.max(0, t));
+    var tl = GX_CLEAN ? gxClock(Math.max(0, t) - 10800) : gxClock(Math.max(0, t));   // CLEAN: PT
     h += '<rect x="' + (sx - 32).toFixed(1) + '" y="' + (Mp.LY1 + 6) + '" width="64" height="20" rx="4" fill="#000" stroke="#5f6368"/>' +
       '<text x="' + sx.toFixed(1) + '" y="' + (Mp.LY1 + 20.5) + '" fill="#fff" text-anchor="middle" style="' + sty + ';font-weight:700">' + tl + '</text>';
-    if (GX_VIEW.show.bars) {
+    if (GX_VIEW.show.bars && !GX_CLEAN) {   // CLEAN: no GEX $ readout
       var gv = (sx - Mp.PC) / Mp.PH * Mp.scaleMax;
       h += '<rect x="' + (sx - 40).toFixed(1) + '" y="2" width="80" height="18" rx="4" fill="#000" stroke="#5f6368"/>' +
         '<text x="' + sx.toFixed(1) + '" y="15" fill="#f6ae2d" text-anchor="middle" style="' + sty + ';font-weight:700">' + gxMoney(gv) + '</text>';
@@ -6268,7 +6468,7 @@
     var near = null, nd = 1e9;
     if (inPrice) (Mp.ks || []).forEach(function (k) { var d = Math.abs(k - price); if (d < nd) { nd = d; near = k; } });
     var txt = (c ? "O " + c[1].toFixed(2) + "  H " + c[2].toFixed(2) + "  L " + c[3].toFixed(2) + "  C " + c[4].toFixed(2) : "") +
-      (near !== null && nd <= 0.6 ? "   ·   " + near + " GEX " + gxMoney(Mp.prof[near]) : "");
+      (near !== null && nd <= 0.6 && !GX_CLEAN ? "   ·   " + near + " GEX " + gxMoney(Mp.prof[near]) : "");
     if (txt) h += '<rect x="' + (Mp.PX0 + 6) + '" y="' + (Mp.PY0 + 4) + '" width="' + (txt.length * 7 + 16) + '" height="20" rx="4" fill="rgba(0,0,0,.75)"/>' +
       '<text x="' + (Mp.PX0 + 14) + '" y="' + (Mp.PY0 + 18) + '" fill="#e8eaed" style="' + sty + '">' + esc(txt) + '</text>';
     g.innerHTML = h;
