@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-28",
- "mornings": 117,
+ "updated": "2026-12-29",
+ "mornings": 118,
  "first": "2026-07-14",
  "normal_per20": {
   "reverse": 6.8,
@@ -19,35 +19,35 @@
  "rolling": {
   "5": {
    "reverse": 0,
-   "one-way then box": 3,
-   "continue": 0,
-   "no move": 2,
-   "late move": 0
-  },
-  "10": {
-   "reverse": 2,
-   "one-way then box": 5,
+   "one-way then box": 2,
    "continue": 0,
    "no move": 3,
    "late move": 0
   },
+  "10": {
+   "reverse": 1,
+   "one-way then box": 5,
+   "continue": 0,
+   "no move": 4,
+   "late move": 0
+  },
   "20": {
    "reverse": 3,
-   "one-way then box": 12,
+   "one-way then box": 11,
    "continue": 0,
-   "no move": 5,
+   "no move": 6,
    "late move": 0
   }
  },
  "streak": {
   "type": "no move",
-  "length": 2
+  "length": 3
  },
  "all_counts": {
   "reverse": 35,
   "one-way then box": 33,
   "continue": 11,
-  "no move": 16,
+  "no move": 17,
   "late move": 2
  },
  "warmup_note": "The first 20 saved mornings (Jul 14 on) have no full 20-day range yet, so their labels are rough; all_counts skips them.",
@@ -541,6 +541,11 @@
    "date": "2026-12-28",
    "reverse": 3,
    "oneway": 12
+  },
+  {
+   "date": "2026-12-29",
+   "reverse": 3,
+   "oneway": 11
   }
  ],
  "days": [
@@ -1905,6 +1910,15 @@
    "scenario": "NO MOVE",
    "big": 5.28,
    "range": 5.11,
+   "moves": []
+  },
+  {
+   "date": "2026-12-29",
+   "warmup": false,
+   "type": "no move",
+   "scenario": "NO MOVE",
+   "big": 5.18,
+   "range": 3.56,
    "moves": []
   }
  ],
