@@ -6116,9 +6116,10 @@
     }
     if (QQQ_LAYERS.core) {
       if (S.zg && !CL) lvl(zgNow, GXC.zg, "7 5", (zgNow == null ? "" : Number(zgNow).toFixed(2)), rightPills);
-      if (S.cw) lvl(callWall, GXC.cw, "7 5", Number(callWall).toFixed(2), leftPills);
-      if (S.pw) lvl(putWall, GXC.pw, "7 5", Number(putWall).toFixed(2), leftPills, "#fff");
-      if (S.mag) lvl(magnet, GXC.mag, "2 4", Number(magnet).toFixed(2), leftPills);
+      var wallPills = CL ? [] : leftPills;   // CLEAN: wall/magnet lines stay, their pills (unreadable on a phone, over the axis) go
+      if (S.cw) lvl(callWall, GXC.cw, "7 5", Number(callWall).toFixed(2), wallPills);
+      if (S.pw) lvl(putWall, GXC.pw, "7 5", Number(putWall).toFixed(2), wallPills, "#fff");
+      if (S.mag) lvl(magnet, GXC.mag, "2 4", Number(magnet).toFixed(2), wallPills);
     }
     if (QQQ_LAYERS.flow && lastP && !CL) {
       lvl(lastP.van, GXC.van, "2 4", "VAN " + lastP.van, rightPills);
@@ -6192,7 +6193,7 @@
         if (arr[0].top < PY0 + kU) { var sh = PY0 + kU - arr[0].top; arr.forEach(function (it) { it.top += sh; }); }
       };
       var cLines = cItems.filter(function (it) { return !it.price; }), cPx = cItems.filter(function (it) { return it.price; });
-      var cAx0 = X(Math.max(tNow, lastT)) + 5 * kU, cAw = 0;
+      var cAx0 = X(GX_VIEW.at !== null ? tNow : Math.max(tNow, lastT)) + 5 * kU, cAw = 0;
       cLines.forEach(function (it) { cAw = Math.max(cAw, it.w); });
       var cTwo = cAx0 >= PX0 && cPx.length && cAx0 + cAw + 3 * kU < cXr - cPx[0].w;
       if (cTwo) { cStack(cLines); cStack(cPx); cLines.forEach(function (it) { it.x0 = cAx0; }); }
@@ -10623,12 +10624,11 @@
           tail = '<b style="color:var(--accent)">candle #' + (k + 1) + '</b> of 8 · ' + _dur(end - dayMs) + " left" + (window.__ccStreak || "") + (window.__ccRange || ""); }
         return clock + "  ·  " + tail;
       };
-      // Dec 30 (lag): once a second (just after each second turns), not every frame; never in an embed (the header is hidden there)
-      // and skipped while the clock is not on screen.
+      // Dec 30 (lag): never runs in an embed (the header is hidden there), and skips its write while the clock is not on screen.
       if (!EMBED) (function tick() {
         var el = document.getElementById("cclock");
         if (el && !document.hidden && el.getClientRects().length) el.innerHTML = window.__cclockTxt();
-        setTimeout(tick, 1000 - Date.now() % 1000 + 5);
+        requestAnimationFrame(tick);   // normal page keeps its per-frame ms clock (skips while hidden/off-screen)
       })();
       // move streak: today's 1-min QQQ bars (relay, ~15 s old) → 20-min candles from 6:30 PT → how many in a row the same colour
       var _ccPT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: false, year: "numeric", month: "2-digit", day: "2-digit" });
