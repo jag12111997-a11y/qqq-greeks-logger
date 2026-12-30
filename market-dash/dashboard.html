@@ -3910,13 +3910,38 @@
     var d = el.getBoundingClientRect().top - A.top;
     if (Math.abs(d) > 1) window.scrollBy(0, d);
   }
+  // Dec 30 (lag): in the LIVE › TRADE embed (dashboard.html?embed=today) a data change redraws the chart in place (gxRefresh)
+  // instead of rebuilding the whole page (0.5-1.9 s on a phone). The cards around the chart still rebuild, at most every 5 min.
+  // Clicks (now = true) and the classic page are unchanged.
+  var _embT = 0, _embFullAt = 0;
+  function _embSoftOk() {
+    return EMBED === "today" && idx === FULL.length - 1 && !!window._gxLast && !!document.getElementById("gx-dyn") && Date.now() - _embFullAt < 300000;
+  }
   function renderAllWidgets(now, clicked) {
     if (TAB === "journal" || TAB === "perf" || TAB === "strategy" || TAB === "replay") return;
+    if (!now && _embSoftOk()) {
+      clearTimeout(_embT);
+      _embT = setTimeout(function () {
+        var a = document.activeElement;
+        if (a && a.matches && a.matches("input,select,textarea")) return;
+        if (Date.now() - _lastUserScroll < 1500) { renderAllWidgets(false); return; }
+        if (!_embSoftOk()) { renderAllWidgets(false); return; }
+        try { window._gxLast.M = qqqChartModel(window._gxLast.e); gxRefresh(); } catch (eEmb) {}
+      }, 250);
+      return;
+    }
     clearTimeout(_raT);
     _raT = setTimeout(function () {
       var a = document.activeElement;
       if (!now && a && a.matches && a.matches("input,select,textarea")) return;
       if (!now && Date.now() - _lastUserScroll < 1500) { renderAllWidgets(false); return; }   // you're scrolling: try again shortly
+      if (EMBED === "today") {   // the embed has no scroll of its own (the parent sizes the iframe to fit), so no re-anchoring
+        var appE = document.getElementById("app");
+        if (appE) appE.style.minHeight = appE.offsetHeight + "px";
+        _embFullAt = Date.now(); render();
+        setTimeout(function () { if (appE) appE.style.minHeight = ""; }, 500);
+        return;
+      }
       var app = document.getElementById("app"), y = window.scrollY, A = _anchorTake(clicked), t0 = Date.now();
       if (app) app.style.minHeight = app.offsetHeight + "px";
       render(); window.scrollTo(0, y); _anchorPut(A);
@@ -3993,16 +4018,21 @@
         return pullMerge(j.candles);
       });
   }
+  // Dec 30 (lag): the GEX chart's day table (_sdLoad) reuses this pull of qqq_candle_history.json (1.1 MB) instead of its own.
+  // CH_PAGES keeps the file as loaded (pullMerge below adds live bars to LIVE_CANDLE_HISTORY.minute, not to this copy).
+  var CH_PAGES = null, CH_BUSY = null;
   function loadCandleHistory() {
-    return fetch(LIVE_DATA_BASE + 'qqq_candle_history.json?t=' + Date.now())
+    return (CH_BUSY = fetch(LIVE_DATA_BASE + 'qqq_candle_history.json?t=' + Date.now())
       .then(function(response) { return response.ok ? response.json() : null; })
       .then(function(history) {
         if (!history || !Array.isArray(history.daily) || !Array.isArray(history.minute)) return;
+        CH_PAGES = { at: Date.now(), j: Object.assign({}, history, { minute: history.minute.slice() }) };
         var changed = !LIVE_CANDLE_HISTORY || LIVE_CANDLE_HISTORY.generated_utc !== history.generated_utc;
         LIVE_CANDLE_HISTORY = history; BARS_AT.pages = utcS(history.generated_utc);
         if (changed && PULL_LAST) pullMerge(PULL_LAST.candles);
         if (changed) renderAllWidgets();
-      }).catch(function() { /* Keep existing bars and retry next cycle. */ });
+      }).catch(function() { /* Keep existing bars and retry next cycle. */ })
+      .then(function () { CH_BUSY = null; }));
   }
 
   function loadLiveGex(quiet) {
@@ -4074,12 +4104,22 @@
   var QQQ_LAYERS = { core: true, ranges: true, flow: true, mylv: true, vp: true, outlook: true, story: true };
   // Session mode (GEX Chart day picker). date=null means all history, as before.
   var QQQ_SESSION = { date: null, past: false, noGex: false };
-  var QQQ_SESS_FMT = null;
+  var QQQ_SESS_FMT = null, QQQ_SESS_DAY = {};
+  // Dec 30 (lag): same answer as before (ET date if 9:30 <= ET time < 16:00, else null), but Intl runs once per UTC day
+  // instead of once per candle (it ran ~11,000 times per chart redraw). 9:30 EDT = 13:30 UTC and 16:00 EST = 21:00 UTC, so a
+  // time outside 13:30-21:00 UTC is never in the session; inside it the ET offset is the one at 17:00 UTC that day (DST
+  // switches at 06:00-07:00 UTC) and the ET date equals the UTC date.
   function qqqSessionDay(t) {
-    QQQ_SESS_FMT = QQQ_SESS_FMT || new Intl.DateTimeFormat('en-CA', { timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
-    var p = {}; QQQ_SESS_FMT.formatToParts(new Date(t * 1000)).forEach(function (x) { p[x.type] = x.value; });
-    var m = Number(p.hour) * 60 + Number(p.minute);
-    return (m >= 570 && m < 960) ? p.year + '-' + p.month + '-' + p.day : null;
+    var s = t * 1, d = Math.floor(s / 86400), sod = s - d * 86400;
+    if (!isFinite(s) || sod < 48600 || sod >= 75600) return null;
+    var o = QQQ_SESS_DAY[d];
+    if (!o) {
+      QQQ_SESS_FMT = QQQ_SESS_FMT || new Intl.DateTimeFormat('en-CA', { timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+      var p = {}; QQQ_SESS_FMT.formatToParts(new Date((d * 86400 + 61200) * 1000)).forEach(function (x) { p[x.type] = x.value; });
+      o = QQQ_SESS_DAY[d] = { off: (Number(p.hour) * 60 + Number(p.minute) - 1020) * 60, day: p.year + '-' + p.month + '-' + p.day };
+    }
+    var L = sod + o.off;   // seconds after ET midnight
+    return (L >= 34200 && L < 57600) ? o.day : null;
   }
 
   // Dec 15: morning story line (6:30-9:00 PT) from the momentum-to-chop research (story_engine.js).
@@ -5600,7 +5640,7 @@
       if (good) seen[b.time] = 1;
       return good;
     }).sort(function (a, b) { return a.time - b.time; });
-    var minute = qqqMergeLiveCandle(base, M).filter(function (b) { return qqqSessionDay(b.time) === day; });
+    var minute = qqqMergeLiveCandle(base, M).filter(function (b) { return b.time >= T0 && b.time < T0 + SESSION; });   // = qqqSessionDay(b.time) === day
     if (!minute.length) {
       var HD = gxFramesFor(day);
       if (HD && Array.isArray(HD.candles)) minute = HD.candles.map(function (b) {
@@ -8171,11 +8211,14 @@
   function _sdLoad(){
     if(SD.loading||(SD.at&&Date.now()-SD.at<300000))return;
     SD.loading=true;
-    fetch(LIVE_DATA_BASE+'qqq_candle_history.json?t='+Date.now())
-      .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
-      .then(function(j){SD.candles=j;SD.err=null;})
-      .catch(function(e){SD.err='Candle data could not load ('+e.message+').';})
-      .then(function(){SD.loading=false;SD.at=Date.now();_sdRedrawAll();});
+    // Dec 30 (lag): use the copy loadCandleHistory() pulled in the last 5 min (waits for a pull in flight); own fetch only without one
+    Promise.resolve().then(function(){return CH_BUSY;}).then(function(){
+      if(CH_PAGES&&Date.now()-CH_PAGES.at<300000){SD.candles=CH_PAGES.j;SD.err=null;return;}
+      return fetch(LIVE_DATA_BASE+'qqq_candle_history.json?t='+Date.now())
+        .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
+        .then(function(j){SD.candles=j;SD.err=null;})
+        .catch(function(e){SD.err='Candle data could not load ('+e.message+').';});
+    }).then(function(){SD.loading=false;SD.at=Date.now();_sdRedrawAll();});
   }
   function _sdBuild(){
     var days={};function day(d){return days[d]||(days[d]={date:d});}
@@ -10380,7 +10423,13 @@
           tail = '<b style="color:var(--accent)">candle #' + (k + 1) + '</b> of 8 · ' + _dur(end - dayMs) + " left" + (window.__ccStreak || "") + (window.__ccRange || ""); }
         return clock + "  ·  " + tail;
       };
-      (function tick() { var el = document.getElementById("cclock"); if (el) el.innerHTML = window.__cclockTxt(); requestAnimationFrame(tick); })();
+      // Dec 30 (lag): once a second (just after each second turns), not every frame; never in an embed (the header is hidden there)
+      // and skipped while the clock is not on screen.
+      if (!EMBED) (function tick() {
+        var el = document.getElementById("cclock");
+        if (el && !document.hidden && el.getClientRects().length) el.innerHTML = window.__cclockTxt();
+        setTimeout(tick, 1000 - Date.now() % 1000 + 5);
+      })();
       // move streak: today's 1-min QQQ bars (relay, ~15 s old) → 20-min candles from 6:30 PT → how many in a row the same colour
       var _ccPT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit", hour12: false, year: "numeric", month: "2-digit", day: "2-digit" });
       // Nov 29 size agent: nightly size numbers (size_gauge.py) for the header's size chip
@@ -10742,6 +10791,8 @@
     }
 
     function fetchAll() {
+      // Dec 30 (lag): the TRADE embed shows no watchlist, so it asks Finnhub for QQQ only (TQQQ / SQQQ come every 15 s from cycleQqq)
+      if (EMBED === "today") return Promise.all([fetchVix(), fetchOne("QQQ")]);
       return Promise.all([fetchVix()].concat(wantedSymbols().map(fetchOne)));
     }
 
