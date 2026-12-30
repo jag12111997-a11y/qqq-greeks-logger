@@ -256,7 +256,13 @@ function paintClock() {
   c.title = "LIVE = market open and data under 3 min old · DELAYED = older · SNAPSHOT = before 6:30 PT · CLOSED = after 1:00 PT or weekend. Age = newest live file.";
 }
 function ageTxt(ms) { if (ms == null || !isFinite(ms)) return "—"; ms = Math.max(0, ms); var s = Math.round(ms / 1000); return s < 60 ? s + "s" : s < 3600 ? Math.round(s / 60) + "m" : s < 172800 ? Math.round(s / 3600) + "h" : Math.round(s / 86400) + "d"; }
-function ageStamp(ms, staleMs) { var st = ms == null || ms > staleMs; return '<span class="age' + (st ? " stale" : "") + '" title="' + (st ? "stale: older than " + Math.round(staleMs / 60000) + " min, last good value kept" : "data age") + '">● ' + ageTxt(ms) + (st && ms != null ? " stale" : "") + "</span>"; }
+function ageParts(ms, staleMs) { var st = ms == null || ms > staleMs;
+  return ["age" + (st ? " stale" : ""), st ? "stale: older than " + Math.round(staleMs / 60000) + " min, last good value kept" : "data age", "● " + ageTxt(ms) + (st && ms != null ? " stale" : "")]; }
+function ageStamp(ms, staleMs) { var a = ageParts(ms, staleMs), at = ms != null && isFinite(ms) ? ' data-t="' + (Date.now() - ms) + '" data-s="' + staleMs + '"' : "";   // data-t = the moment the age is counted from
+  return '<span class="' + a[0] + '"' + at + ' title="' + a[1] + '">' + a[2] + "</span>"; }
+function tickAges(box) {   // Dec 30: the 5 s tick rewrites only the age stamps (same text a full repaint would give), not every card
+  box.querySelectorAll("span.age[data-t]").forEach(function (e) { var a = ageParts(Date.now() - Number(e.getAttribute("data-t")), Number(e.getAttribute("data-s")));
+    if (e.className !== a[0]) e.className = a[0]; if (e.title !== a[1]) e.title = a[1]; if (e.textContent !== a[2]) e.textContent = a[2]; }); }
 setInterval(paintClock, 1000);
 
 /* ======================= data (same files, same relay as dashboard.html) ======================= */
@@ -289,35 +295,48 @@ function flipRead(g, px) {   // dashboard.html _flipRead: "No flip in view (N = 
 }
 var FINNHUB_KEY = "d9l0n6hr01qoc1b3pu0gd9l0n6hr01qoc1b3pu10";   // the same public read-only key dashboard.html uses
 var D = { g: null, a: null, vix: null, q: null, sg: null, ml: null, tl: null, al: null, jl: null, dxy: null, pulse: null };
+var REV = { live: 0, slow: 0 };   // bumped when a live file comes back with a new stamp / when the nightly files are re-read
+var LAST = { live: 0, vix: 0, q: 0, slow: 0 };   // when each pull last ran (for the catch-up when the page comes back)
 function inSession() { var p = pt(); return p.wk && p.min >= 380 && p.min < 790; }
 function pullLive() {
+  LAST.live = Date.now();
   return Promise.all([liveFetch("gex_live.json"), liveFetch("auction_live.json")]).then(function (r) {
-    if (r[0] && !r[0].error) D.g = sideWalls(noFakeFlip(r[0])); if (r[1] && !r[1].error) D.a = r[1]; });
+    if (r[0] && !r[0].error) { if (!D.g || !stampOf(r[0]) || stampOf(r[0]) !== stampOf(D.g)) REV.live++; D.g = sideWalls(noFakeFlip(r[0])); }
+    if (r[1] && !r[1].error) { if (!D.a || !stampOf(r[1]) || stampOf(r[1]) !== stampOf(D.a)) REV.live++; D.a = r[1]; } });
 }
 function pullVix() {   // relay live → relay file → Pages file; over 2 h old is ignored (dashboard.html fetchVix)
+  LAST.vix = Date.now();
   return getJ(RELAY + "live/vix").then(function (j) { return j && j.last ? j : getJ(RELAY + "v1/vix_live.json", { cache: "no-cache" }); })
     .then(function (j) { return j && j.last ? j : getJ("vix_live.json?t=" + Date.now()); })
     .then(function (j) { if (j && typeof j.last === "number" && j.last > 0) D.vix = j; });
 }
-function pullQuote() { if (!inSession() || document.hidden) return Promise.resolve();
+function onTrade() { return CUR.sec === "live" && CUR.sub === "trade"; }
+function pullQuote() { if (!inSession() || document.hidden || !onTrade()) return Promise.resolve();   // the quote is only shown on TRADE
+  LAST.q = Date.now();
   return getJ("https://finnhub.io/api/v1/quote?symbol=QQQ&token=" + FINNHUB_KEY).then(function (q) { if (q && typeof q.c === "number" && q.c > 0) { q.at = Date.now(); D.q = q; } }); }
 function pullSlow() {
-  var t = Math.floor(Date.now() / 600e3);
+  var t = Math.floor(Date.now() / 600e3); LAST.slow = Date.now();
   return Promise.all([getJ("size_gauge.json?t=" + t), getJ("my_levels.json?t=" + Date.now()), getJ("my_trades_list.json?t=" + Date.now()), getJ("perf_alerts.json?t=" + Date.now()), getJ("journal_log.json?t=" + Date.now()), getJ("why_today.json?t=" + Date.now()), getJ("volume_norm.json?t=" + t)])
-    .then(function (r) { if (r[0]) D.sg = r[0]; if (r[1]) D.ml = r[1]; if (Array.isArray(r[2])) D.tl = r[2]; if (r[3]) D.al = r[3]; if (r[4]) D.jl = r[4]; if (r[5]) D.wt = r[5]; if (r[6]) D.vn = r[6]; });
+    .then(function (r) { REV.slow++; if (r[0]) D.sg = r[0]; if (r[1]) D.ml = r[1]; if (Array.isArray(r[2])) D.tl = r[2]; if (r[3]) D.al = r[3]; if (r[4]) D.jl = r[4]; if (r[5]) D.wt = r[5]; if (r[6]) D.vn = r[6]; });
 }
 var LIVE_ON = false;
 function loadLive() {
   if (LIVE_ON) { paintTrade(); return; }
   LIVE_ON = true;
   Promise.all([pullLive(), pullVix(), pullQuote(), pullSlow()]).then(paintTrade);
-  // same cadence as dashboard.html: live GEX/auction every 20 s in session (else 5 min), VIX 60 s, QQQ quote 15 s, nightly files 10 min
+  // live GEX/auction every 20 s in session (else 5 min; the relay answers 304 when the file is unchanged), VIX 60 s, nightly files
+  // 10 min, QQQ quote 30 s and only on TRADE (Dec 30: was 15 s on every tab; the chart below pulls its own quote every 15 s).
+  // Nothing is pulled while the page is hidden; coming back pulls whatever is due at once.
   setInterval(function () { if (!document.hidden && inSession()) pullLive().then(paintTrade); }, 20000);
   setInterval(function () { if (!document.hidden && !inSession()) pullLive().then(paintTrade); }, 300000);
   setInterval(function () { if (!document.hidden) pullVix().then(paintTrade); }, 60000);
-  setInterval(function () { pullQuote().then(paintTrade); }, 15000);
-  setInterval(function () { pullSlow().then(paintTrade); }, 600000);
-  setInterval(function () { if (CUR.sec === "live" && CUR.sub === "trade") paintTrade(); }, 5000);   // age stamps tick
+  setInterval(function () { pullQuote().then(paintTrade); }, 30000);
+  setInterval(function () { if (!document.hidden) pullSlow().then(paintTrade); }, 600000);
+  setInterval(function () { if (onTrade()) paintTrade(); }, 5000);   // age stamps tick (full repaint only if the data changed)
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return; var now = Date.now(), P = [];
+    if (now - LAST.live >= (inSession() ? 20000 : 300000)) P.push(pullLive()); if (now - LAST.vix >= 60000) P.push(pullVix());
+    if (now - LAST.q >= 30000) P.push(pullQuote()); if (now - LAST.slow >= 600000) P.push(pullSlow());
+    if (P.length) Promise.all(P).then(paintTrade); });
 }
 
 /* ======================= shared numbers ======================= */
@@ -364,10 +383,23 @@ function afterLoss() {   // performance.html alerts(): last 5 trading days, re-e
 }
 
 /* ======================= LIVE › TRADE header ======================= */
+// Dec 30: everything paintTradeFull reads, in one cheap string. Same string = same cards, so the 5 s tick and the pulls that brought
+// nothing new only move the age stamps. The minute is in it (pin clock, range pace, volume card read the clock by the minute).
+var TRADE_SIG = null;
+function tradeSig() {
+  var q = D.q, V = D.vix, sp = spot(), p = pt();
+  return [REV.live, REV.slow, q ? [q.c, q.pc, q.t, q.t ? "" : q.at].join(",") : "", sp ? sp.px + "|" + sp.src : "",
+    V ? [stampOf(V), V.last, V.pct, V.prev_close].join(",") : "", p.day, p.min].join("~");
+}
 function paintTrade() {
   var box = document.getElementById("tradeHead"); if (!box) return;
+  var newest = [ageOf(D.g), ageOf(D.a)].filter(function (x) { return x != null; }); DATA_AGE = newest.length ? Math.min.apply(null, newest) : null; paintClock();
+  if (!onTrade()) return;   // hidden view: painted when TRADE is opened again (its signature will differ)
+  var sig = tradeSig(); if (sig === TRADE_SIG) { tickAges(box); return; }
+  TRADE_SIG = sig; paintTradeFull(box);
+}
+function paintTradeFull(box) {
   var g = D.g, A = D.a, sp = spot(), TC = todayCandles(), C = TC.c, p = pt();
-  var newest = [ageOf(g), ageOf(A)].filter(function (x) { return x != null; }); DATA_AGE = newest.length ? Math.min.apply(null, newest) : null; paintClock();
   if (!sp) { box.innerHTML = '<div class="card"><span class="lb">QQQ</span><div class="sub" style="margin-top:6px">No live file loaded yet (gex_live.json / auction_live.json). The chart below still works.</div></div>'; return; }
   var px = sp.px, L = (g && g.levels) || {}, cw = L.call_wall, pw = L.put_wall;
   var open = C.length ? C[0].o : null, lo = C.length ? Math.min.apply(null, C.map(function (c) { return c.l; })) : null, hi = C.length ? Math.max.apply(null, C.map(function (c) { return c.h; })) : null;
@@ -516,9 +548,13 @@ function chopCard() {
    break side = the break bar's close vs the band middle at the box's last bar. Nightly check of every box: pin_log.json (pin_log_build.py). ---------- */
 function pinClock(c, nowM) {
   var k = (c || []).filter(function (x) { return x && x.c != null && isFinite(x.c) && x.m + 1 <= nowM; }), n = k.length, age = [], P = { ready: nowM >= 45, n: n };
-  for (var t = 0; t < n; t++) { var hi = -1e9, lo = 1e9, a = 0;
-    for (var i = t; i >= 0; i--) { var h = Math.max(hi, k[i].c), l = Math.min(lo, k[i].c); if (h - l > 2) break; hi = h; lo = l; a++; }
-    age.push([a, hi, lo]); }
+  // age[t] = the run of closes ending at bar t that fits in $2. Its first bar s only moves forward as t grows (a run that is over $2
+  // at t is still over $2 at t+1), so one pass with running max / min queues gives exactly what walking back from every bar gave.
+  for (var t = 0, s = 0, qh = [], ql = [], h0 = 0, l0 = 0; t < n; t++) { var v = k[t].c;
+    while (qh.length > h0 && k[qh[qh.length - 1]].c <= v) qh.pop(); qh.push(t);
+    while (ql.length > l0 && k[ql[ql.length - 1]].c >= v) ql.pop(); ql.push(t);
+    while (k[qh[h0]].c - k[ql[l0]].c > 2) { s++; if (qh[h0] < s) h0++; if (ql[l0] < s) l0++; }
+    age.push([t - s + 1, k[qh[h0]].c, k[ql[l0]].c]); }
   if (!n) return P;
   var L = age[n - 1], all = (c || []).filter(function (x) { return x && x.c != null && isFinite(x.c); });
   P.age = L[0]; P.top = L[1]; P.bot = L[2]; P.mid = (L[1] + L[2]) / 2; P.lastM = k[n - 1].m; P.px = all[all.length - 1].c;
