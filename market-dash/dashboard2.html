@@ -486,7 +486,8 @@ function chopCard() {
   var A = D.a, today = todayPT(); if (!A || !Array.isArray(A.candles) || A.session_date !== today) return "";
   var c = [];
   A.candles.forEach(function (k) { var p = pt(new Date(k.time * 1000)); if (p.day !== today) return; var m = p.min - 390; if (m >= 0 && m < 390) c.push({ m: m, h: k.high, l: k.low, c: k.close, v: k.volume || 0 }); });
-  c.sort(function (a, b) { return a.m - b.m; }); var n = c.length; if (n < 15 || !c.some(function (k) { return k.v > 0; })) return "";
+  c.sort(function (a, b) { return a.m - b.m; }); var n = c.length, pin = pinHtml(pinClock(c, pt().min - 390));
+  if (n < 15 || !c.some(function (k) { return k.v > 0; })) return n ? '<div class="card" id="chopCard" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span class="lb">Chop meter</span><span class="sub">score needs 15 bars with volume</span></div>' + pin + "</div>" : "";
   var pv = 0, vv = 0, side = [], vw = 0, bins = {};
   c.forEach(function (k, i) { pv += (k.h + k.l + k.c) / 3 * k.v; vv += k.v; vw = vv ? pv / vv : k.c; side.push(k.c > vw);
     var lo = Math.round(k.l * 4), hi = Math.round(k.h * 4); for (var b = lo; b <= hi; b++) bins[b] = (bins[b] || 0) + k.v / (hi - lo + 1); });
@@ -506,7 +507,46 @@ function chopCard() {
     '<div class="row" style="gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:4px"><span style="font-size:24px;font-weight:800;color:' + S[1] + '">' + S[0] + '</span><span class="n" style="font-size:15px;font-weight:600">VWAP crossed ' + x + "× in 30 min · price " + d.toFixed(1) + " ATR from VWAP</span></div>" +
     '<div style="font-size:13px;line-height:20px;margin-top:4px">Chance of 3+ more VWAP flips in the next 30 min: <b>' + S[2] + "</b>." + (s >= 4 ? " Your VWAP side will flip-flop — don't re-buy on every cross." : "") +
     "<br>Move size: 1-min ATR <b>$" + f2(atr) + "</b>, so a typical 30-min range is about <b>$" + f2(atr * 4.8) + "</b>. In the next 5 min, +0.5 ATR is hit ~70%, +1 ATR ~45%, +2 ATR ~15% — same in every state.</div>" + pocLine +
-    '<div class="sub" style="margin-top:6px">From your own trades: re-buy only if the last candle closed beyond where QQQ was 5 min ago, your way · up +$0.30 → sell if you give back half. Leads, not proven.</div></div>';
+    '<div class="sub" style="margin-top:6px">From your own trades: re-buy only if the last candle closed beyond where QQQ was 5 min ago, your way · up +$0.30 → sell if you give back half. Leads, not proven.</div>' + pin + "</div>";
+}
+/* ---------- PIN CLOCK (Dec 30, pin studies: claude/3v3_pin_clock_2026-12-30.md, 3v3_pin_box_creative / _scaled). Pin age = how many completed
+   1-min closes in a row, walking back from the last one, fit inside a $2.00 band (max − min ≤ $2). The band slides with price: the count stops
+   at the first close that would push it past $2. 45+ = a box. Same math as the study's box finder, except a missing IEX minute is skipped,
+   not a restart (IEX leaves out quiet minutes; the study's full-market bars have none). Previous box = the last 45+ run today that broke;
+   break side = the break bar's close vs the band middle at the box's last bar. Nightly check of every box: pin_log.json (pin_log_build.py). ---------- */
+function pinClock(c, nowM) {
+  var k = (c || []).filter(function (x) { return x && x.c != null && isFinite(x.c) && x.m + 1 <= nowM; }), n = k.length, age = [], P = { ready: nowM >= 45, n: n };
+  for (var t = 0; t < n; t++) { var hi = -1e9, lo = 1e9, a = 0;
+    for (var i = t; i >= 0; i--) { var h = Math.max(hi, k[i].c), l = Math.min(lo, k[i].c); if (h - l > 2) break; hi = h; lo = l; a++; }
+    age.push([a, hi, lo]); }
+  if (!n) return P;
+  var L = age[n - 1], all = (c || []).filter(function (x) { return x && x.c != null && isFinite(x.c); });
+  P.age = L[0]; P.top = L[1]; P.bot = L[2]; P.mid = (L[1] + L[2]) / 2; P.lastM = k[n - 1].m; P.px = all[all.length - 1].c;
+  P.state = P.age >= 90 ? "deep pin" : P.age >= 60 ? "solid pin" : P.age >= 45 ? "CHOP box" : "counting";
+  P.odds = P.age >= 120 ? [37, 80] : P.age >= 90 ? [49, 77] : P.age >= 60 ? [59, 77] : P.age >= 45 ? [69, 79] : null;
+  var w = P.top - P.bot, f = w > 0 ? (P.px - P.bot) / w : 0.5;
+  P.pos = P.px > P.top ? "above the top" : P.px < P.bot ? "below the bottom" : f > 2 / 3 ? "in the top third" : f < 1 / 3 ? "in the bottom third" : "in the middle third";
+  var bx = [], cur = null;
+  for (var j = 0; j < n; j++) { if (age[j][0] >= 45) { if (!cur) cur = { conf: j }; cur.end = j; } else if (cur) { cur.brk = j; bx.push(cur); cur = null; } }
+  for (var b = bx.length - 1; b >= 0; b--) if (bx[b].brk != null) { if ((P.lastM - P.age + 1) - k[bx[b].end].m > 120) break; var e = age[bx[b].end], em = (e[1] + e[2]) / 2, dn = !(k[bx[b].brk].c > em);
+    P.prev = { conf: k[bx[b].conf].m, end: k[bx[b].end].m, dir: dn ? "down" : "up", mid: em };
+    if (dn ? P.mid < em : P.mid > em) P.stair = P.prev.dir; break; }
+  return P;
+}
+function pinHtml(P) {
+  var f2 = function (v) { return Number(v).toFixed(2); }, hm = function (m) { m += 390; return Math.floor(m / 60) + ":" + ("0" + m % 60).slice(-2); };
+  var out = '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">';
+  if (!P.ready) return out + '<div style="font-size:13px;line-height:20px"><b>PIN CLOCK</b> · Pin clock can’t read before 7:15 — needs 45 min of closes.</div></div>';
+  if (!P.n) return out + '<div style="font-size:13px;line-height:20px"><b>PIN CLOCK</b> · no completed 1-min bars yet.</div></div>';
+  var col = P.age >= 60 ? "var(--r)" : P.age >= 45 ? "var(--a)" : "var(--mut)", box = P.age >= 45;
+  out += '<div class="row" style="gap:10px;align-items:baseline;flex-wrap:wrap"><span class="n" style="font-size:20px;font-weight:800">PIN CLOCK: ' + P.age + ' min</span><span style="font-size:15px;font-weight:700;color:' + col + '">' + P.state + '</span><span class="sub">closes inside a $2 band · as of ' + hm(P.lastM + 1) + "</span></div>" +
+    '<div style="font-size:13px;line-height:20px;margin-top:2px">' + (box ? "Box" : "Band so far") + ": top <b>" + f2(P.top) + "</b> · middle <b>" + f2(P.mid) + "</b> · bottom <b>" + f2(P.bot) + "</b>. Price " + f2(P.px) + " is <b>" + P.pos + "</b>." +
+    (P.odds ? "<br>Chance QQQ breaks $1.50 in the next hour: <b>" + P.odds[0] + "%</b> (same minutes on all days ~" + P.odds[1] + "%). Older pins keep pinning." : "") + "</div>";
+  if (box) out += '<ul style="margin:4px 0 0;padding-left:16px;font-size:12.5px;line-height:18px"><li>Box = quiet, not direction. Take the swing — don’t hold for the break.</li>' +
+    "<li>Boom went to the PRICIER edge option 2 of 3 times — don’t sit on the cheapest side waiting.</li><li>Break is a coin flip — chasing it lost ~$4–5 a trade.</li></ul>";
+  if (P.stair) out += '<div style="font-size:13px;line-height:20px;margin-top:4px"><b>STAIRCASE ' + (P.stair === "down" ? "↓" : "↑") + "</b>: next box formed on the break side 88% · broke the same way again 54–58%" + (box ? " · if you hold the step-side option, the box end is the exit." : ".") +
+    ' <span class="sub">(last box ' + hm(P.prev.conf + 1) + "–" + hm(P.prev.end + 1) + " broke " + P.prev.dir + ")</span></div>";
+  return out + "</div>";
 }
 function tile(lab, word, col, line, age, staleMs) {
   return '<div class="card tile"><div class="row" style="justify-content:space-between;gap:6px"><span class="lb">' + lab + "</span>" + ageStamp(age, staleMs) + '</div><div class="w" style="color:' + col + '">' + word + '</div><div class="s">' + minus(line) + "</div></div>";
