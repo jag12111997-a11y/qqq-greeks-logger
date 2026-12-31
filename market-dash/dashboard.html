@@ -5635,8 +5635,10 @@
   // cones, zero-gamma pill, history paths, outlook lines/tags, bot labels, EMAs and the empty odds pane (nothing deleted: turn
   // CLEAN off and they all come back) and adds VWAP, POC (+ faint ±$1.25 band after 6:45), the RE-BUY check (C/P ✓ ✗ on the
   // price pill) and the DRIVE shade (6:34-7:00). Story box -> small corner chip; exit marks -> gray "exit C/P", latest only, 10 min.
+  // Dec 31: CLEAN is the default only for the TRADE embed on a PHONE-size screen; on the computer the full chart (all GEX) is the default.
+  var GX_CLEAN_DEF = EMBED === "today" && (function () { try { return Math.min(screen.width, screen.height) < 700; } catch (eSw) { return false; } })();
   var GX_CLEAN = (function () {
-    var on = EMBED === "today";
+    var on = GX_CLEAN_DEF;
     try { var o = localStorage.getItem("gxClean"); if (o === "0" || o === "1") on = o === "1"; } catch (eGxClean) {}
     return on;
   })();
@@ -5644,7 +5646,7 @@
     var t = ev.target && ev.target.closest ? ev.target.closest("[data-gx-clean]") : null;
     if (!t) return;
     GX_CLEAN = !GX_CLEAN;
-    try { if (GX_CLEAN === (EMBED === "today")) localStorage.removeItem("gxClean"); else localStorage.setItem("gxClean", GX_CLEAN ? "1" : "0"); } catch (eGxClean2) {}
+    try { if (GX_CLEAN === GX_CLEAN_DEF) localStorage.removeItem("gxClean"); else localStorage.setItem("gxClean", GX_CLEAN ? "1" : "0"); } catch (eGxClean2) {}
     gxFull();
   });
 

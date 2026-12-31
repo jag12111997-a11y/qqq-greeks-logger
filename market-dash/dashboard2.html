@@ -217,6 +217,21 @@ window.addEventListener("hashchange", function () { var h = parseHash(); if (h &
    Only ONE dashboard.html embed is alive at a time (each one runs the classic page's timers and quote pulls); the white
    review pages stay loaded once opened. Embeds grow to their content (they post {d2h}); review pages and Strategy get the
    screen height and scroll inside. */
+/* Dec 31: pick the chart view. Phone = clean chart (VWAP/POC/C-P check), Full = the full chart with all GEX (computer default),
+   HD = the DeepGamma-style chart (gamma.html) in its own tab. Phone/Full set localStorage "gxClean" that the embedded chart reads. */
+function chartPick() {
+  var v = null; try { v = localStorage.getItem("gxClean"); } catch (eCp) {}
+  var phone = v === "1" || (v === null && Math.min(screen.width, screen.height) < 700);
+  var b = function (on, mode, txt) { return '<button type="button" onclick="d2ChartView(\'' + mode + '\')" style="font:inherit;padding:4px 10px;margin-left:6px;border-radius:6px;cursor:pointer;border:1px solid var(--line);background:' + (on ? "var(--ink,#eee)" : "transparent") + ';color:' + (on ? "var(--bg,#111)" : "inherit") + '">' + txt + "</button>"; };
+  return "<span>" + b(phone, "1", "📱 Phone") + b(!phone, "0", "🖥 Full") +
+    '<a href="gamma.html" target="_blank" rel="noopener" style="margin-left:6px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);text-decoration:none;color:inherit">HD chart ↗</a></span>';
+}
+function d2ChartView(mode) {
+  try { localStorage.setItem("gxClean", mode); } catch (eCv) {}
+  try { if (EMB && EMB.contentWindow) EMB.contentWindow.location.reload(); } catch (eCv2) {}
+  try { TRADE_SIG = null; paintTrade(); } catch (eCv3) {}
+}
+window.d2ChartView = d2ChartView;
 var EMB = null;
 function mountFrames(view) {
   if (EMB && !view.contains(EMB)) { EMB.remove(); EMB = null; }
@@ -482,7 +497,7 @@ function paintTradeFull(box) {
   var strip = '<details class="alert"' + (op ? " open" : "") + ' ontoggle="try{localStorage.setItem(\'d2:fold:alerts\',this.open?\'1\':\'0\')}catch(e){}"><summary><span class="lb" style="color:var(--a);flex:none">⚠ Right now · ' + items.length + '</span><span class="one">' + first + '</span><span aria-hidden="true" style="color:var(--mut)">▸</span></summary><div class="all">' + items.map(function (x) { return "<div>" + x + "</div>"; }).join("") + "</div></details>";
   box.innerHTML = '<div class="grid2"><div class="card">' + symHtml + rb + near + "</div>" + risk + "</div>" +
     '<div class="tiles">' + T.join("") + "</div>" + volCard() + chopCard() + strip +
-    '<div class="fnote" style="margin-top:14px"><span class="lb">Chart · GEX column · replay</span><span>classic module, unchanged</span></div>';
+    '<div class="fnote" style="margin-top:14px"><span class="lb">Chart · GEX column · replay</span>' + chartPick() + '</div>';
 }
 /* ---------- VOLUME card (Dec 26): full-market volume vs the usual for the same minutes (volume_norm.json, nightly), read from
    auction_live.json vol_full (free full-market data, 16 min old), with the trader's own record at each reading. ---------- */
