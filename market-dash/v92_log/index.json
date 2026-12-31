@@ -1,32 +1,32 @@
 {
- "updated_utc": "2026-12-30T03:29:24.861Z",
+ "updated_utc": "2026-12-31T03:40:53.604Z",
  "forward_from": "2026-11-02",
  "units": "dollars at 1 contract",
  "totals": {
   "all": {
-   "mornings": 106,
-   "usd": 3172.7
+   "mornings": 107,
+   "usd": 3057.1
   },
   "forward": {
-   "mornings": 40,
-   "usd": -143.9,
+   "mornings": 41,
+   "usd": -259.5,
    "green": 3,
-   "red": 8
+   "red": 9
   },
   "last10": {
-   "usd": 124.2,
+   "usd": 8.6,
    "worst_dip": 218,
-   "from": "2026-12-15"
+   "from": "2026-12-16"
   },
   "shadow_v93_vix_bounce": {
    "note": "v9.2 + VIX bounce calls (paper only, not on the card)",
    "all": {
-    "usd": 3677.7,
+    "usd": 3562.1,
     "vs_v92": 505,
     "bounce_days": 29
    },
    "forward": {
-    "usd": 92.9,
+    "usd": -22.7,
     "vs_v92": 236.8,
     "bounce_days": 19
    }
@@ -34,23 +34,23 @@
   "shadow_combo": {
    "note": "v9.2 + 3-tick trail + VIX bounce calls (paper only; the card's signals stay v9.2)",
    "all": {
-    "usd": 4288.7
+    "usd": 4173.1
    },
    "forward": {
-    "usd": 113.9,
-    "mornings": 40
+    "usd": -1.7,
+    "mornings": 41
    },
    "last10": {
-    "usd": 236.2
+    "usd": 120.6
    },
    "ribbon_watch": {
     "note": "combo with 3 contracts when the 5-min EMA 5/8/13/21 ribbon agrees, else 1 (paper only)",
     "all": {
-     "usd": 7752.1,
+     "usd": 7636.5,
      "ribbon_trades": 31
     },
     "forward": {
-     "usd": 665.1,
+     "usd": 549.5,
      "ribbon_trades": 8
     }
    }
@@ -58,37 +58,37 @@
   "shadow_v95": {
    "note": "v9.5 candidate (paper only): combo + failed poke B + 3x on A trades by your lines. Promote over the combo only if, after 10 forward mornings, it made more, drawdown no bigger, zero glitches.",
    "all": {
-    "usd_1ct": 4664.7,
-    "usd_sized": 12210.7,
+    "usd_1ct": 4549.1,
+    "usd_sized": 12095.1,
     "off_mornings": 0
    },
    "forward": {
-    "usd_1ct": 253.6,
-    "usd_sized": 448.6,
-    "mornings": 40
+    "usd_1ct": 138,
+    "usd_sized": 333,
+    "mornings": 41
    },
    "last10": {
-    "usd_1ct": 236.2,
-    "usd_sized": 540.8
+    "usd_1ct": 120.6,
+    "usd_sized": 425.2
    }
   },
   "shadow_options": {
    "note": "options (live on the card since Nov 4): 6 older strategies add trades in the card's direction (against it -> flipped; none after the card's 2nd stop; box + Playbook 2 contracts unless flipped). total = card sized + options. Keep only while it stays positive.",
    "all": {
-    "addons_usd": 4172.2,
-    "addons": 64,
-    "contracts": 88,
-    "total_usd": 16382.9
+    "addons_usd": 4016,
+    "addons": 66,
+    "contracts": 90,
+    "total_usd": 16111.1
    },
    "forward": {
-    "addons_usd": 59.6,
-    "addons": 11,
-    "total_usd": 508.2,
-    "mornings": 40
+    "addons_usd": -96.6,
+    "addons": 13,
+    "total_usd": 236.4,
+    "mornings": 41
    },
    "last10": {
-    "addons_usd": 51.2,
-    "total_usd": 592
+    "addons_usd": -105,
+    "total_usd": 320.2
    }
   },
   "shadow_hiv": {
@@ -96,7 +96,7 @@
    "all": {
     "usd": 2050.9,
     "trades": 30,
-    "total_usd": 18433.8
+    "total_usd": 18162
    },
    "forward": {
     "from": "2026-11-09",
@@ -110,7 +110,7 @@
     "usd": 1041.2,
     "trades": 13,
     "setup_days": 20,
-    "total_usd": 19475
+    "total_usd": 19203.2
    },
    "forward": {
     "from": "2026-11-10",
@@ -123,32 +123,32 @@
   "note": "SQN = √(trades, capped at 100) × average trade ÷ standard deviation, per trade in dollars. Under 1.6 poor · 2–2.5 average · 2.5–3 good · 3–5 excellent.",
   "all": {
    "v92": {
-    "sqn": 3.51,
-    "trades": 94
+    "sqn": 3.35,
+    "trades": 96
    },
    "v93_vix_bounce": {
-    "sqn": 3.76,
-    "trades": 104
+    "sqn": 3.57,
+    "trades": 106
    },
    "combo": {
-    "sqn": 4.03,
-    "trades": 101
+    "sqn": 3.85,
+    "trades": 103
    },
    "v95_1ct": {
-    "sqn": 4.08,
-    "trades": 111
+    "sqn": 3.91,
+    "trades": 113
    },
    "v95_sized": {
-    "sqn": 3.91,
-    "trades": 111
+    "sqn": 3.83,
+    "trades": 113
    },
    "options_sized": {
-    "sqn": 4.41,
-    "trades": 64
+    "sqn": 4.15,
+    "trades": 66
    },
    "card_plus_options_sized": {
-    "sqn": 3.97,
-    "trades": 175
+    "sqn": 3.84,
+    "trades": 179
    },
    "hiv_layer": {
     "sqn": 1.31,
@@ -160,8 +160,8 @@
    },
    "by_setup_1ct": {
     "fw": {
-     "sqn": 2.33,
-     "trades": 18
+     "sqn": 1.93,
+     "trades": 20
     },
     "trap": {
      "sqn": 2.57,
@@ -212,43 +212,43 @@
      "trades": 6
     },
     "option · calls checkpoint": {
-     "sqn": 1.83,
-     "trades": 6
+     "sqn": 1.26,
+     "trades": 7
     },
     "option · turn entry": {
-     "sqn": 0.77,
-     "trades": 6
+     "sqn": 0.53,
+     "trades": 7
     }
    }
   },
   "forward": {
    "v92": {
-    "sqn": -0.5,
-    "trades": 23
+    "sqn": -0.87,
+    "trades": 25
    },
    "v93_vix_bounce": {
-    "sqn": 0.27,
-    "trades": 27
+    "sqn": -0.06,
+    "trades": 29
    },
    "combo": {
-    "sqn": 0.3,
-    "trades": 27
+    "sqn": 0,
+    "trades": 29
    },
    "v95_1ct": {
-    "sqn": 0.62,
-    "trades": 28
+    "sqn": 0.33,
+    "trades": 30
    },
    "v95_sized": {
-    "sqn": 0.42,
-    "trades": 28
+    "sqn": 0.31,
+    "trades": 30
    },
    "options_sized": {
-    "sqn": 0.44,
-    "trades": 11
+    "sqn": -0.54,
+    "trades": 13
    },
    "card_plus_options_sized": {
-    "sqn": 0.48,
-    "trades": 39
+    "sqn": 0.22,
+    "trades": 43
    },
    "hiv_layer": {
     "sqn": 1.22,
@@ -261,7 +261,7 @@
   }
  },
  "htf_next": {
-  "through": "2026-12-29",
+  "through": "2026-12-30",
   "daily": 1,
   "weekly": -1
  },
@@ -4284,6 +4284,44 @@
    "duo_lotto_usd": 0,
    "duo_add_usd": 0,
    "duo_both_usd": 0,
+   "duo_old_on": false,
+   "duo_new_on": true
+  },
+  {
+   "date": "2026-12-30",
+   "forward": true,
+   "n": 2,
+   "usd": -115.6,
+   "stops": 2,
+   "vix": 15.55,
+   "bounce_day": false,
+   "shadow_usd": -115.6,
+   "combo_usd": -115.6,
+   "ribbon_x3_usd": -115.6,
+   "ribbon_trades": 0,
+   "htf": {
+    "daily": 1,
+    "weekly": -1
+   },
+   "v95_usd": -115.6,
+   "v95_sized_usd": -115.6,
+   "opt_addons_usd": -156.2,
+   "opt_addons_n": 2,
+   "opt_contracts": 2,
+   "hiv_usd": 0,
+   "hiv_n": 0,
+   "bf_usd": 0,
+   "bf_n": 0,
+   "bf_setup": false,
+   "v10_usd": 196.1,
+   "v10_baseline": -0.1,
+   "v11_usd": 110.4,
+   "v11_mode": "vol stall",
+   "vol_usd": -14.6,
+   "duo_usd": 95.8,
+   "duo_lotto_usd": 80.9,
+   "duo_add_usd": 60.9,
+   "duo_both_usd": 46,
    "duo_old_on": false,
    "duo_new_on": true
   }
