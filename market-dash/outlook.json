@@ -1,19 +1,19 @@
 {
  "version": 1,
- "date": "2026-12-30",
- "date_label": "Wed Dec 30",
+ "date": "2026-12-31",
+ "date_label": "Thu Dec 31",
  "prior_session": {
-  "date": "2026-12-29",
-  "label": "Tue Dec 29",
-  "high": 679.33,
-  "low": 673.29,
-  "close": 674.72,
-  "hl_source": "history/2026-12-29.json · 390 SIP 1-min candles, 6:30-1:00 PT",
-  "close_source": "nightly spot (close), gex.spot of the 2026-12-29 07:35 PM PT entry"
+  "date": "2026-12-30",
+  "label": "Wed Dec 30",
+  "high": 677.92,
+  "low": 665.42,
+  "close": 669.63,
+  "hl_source": "history/2026-12-30.json · 390 SIP 1-min candles, 6:30-1:00 PT",
+  "close_source": "nightly spot (close), gex.spot of the 2026-12-30 07:27 PM PT entry"
  },
  "built_at": {
-  "utc": "2026-12-30T14:26:14Z",
-  "pt": "Wed Dec 30 6:26 AM PT"
+  "utc": "2026-12-31T03:30:31Z",
+  "pt": "Wed Dec 30 7:30 PM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -23,57 +23,49 @@
   {
    "key": "nightly",
    "label": "Nightly options entry (history.js)",
-   "as_of": "2026-12-29 07:35 PM PT",
-   "date": "2026-12-29",
+   "as_of": "2026-12-30 07:27 PM PT",
+   "date": "2026-12-30",
    "stale": false,
    "note": ""
   },
   {
    "key": "oi",
    "label": "Open interest",
-   "as_of": "2026-12-28",
-   "date": "2026-12-28",
-   "stale": true,
-   "note": "2 sessions old on Wed Dec 30 · source occ_series_search"
-  },
-  {
-   "key": "oi_preopen",
-   "label": "Open interest (6:15 AM re-pull)",
    "as_of": "2026-12-29",
    "date": "2026-12-29",
-   "stale": false,
-   "note": "1 sessions old on Wed Dec 30 · source occ_series_search"
+   "stale": true,
+   "note": "2 sessions old on Thu Dec 31 · source occ_series_search"
   },
   {
    "key": "vix",
    "label": "VIX (prior close)",
-   "as_of": "2026-12-29",
-   "date": "2026-12-29",
+   "as_of": "2026-12-30",
+   "date": "2026-12-30",
    "stale": false,
    "note": "nightly entry markets.VIX"
   },
   {
    "key": "prices",
    "label": "Prior-session prices",
-   "as_of": "2026-12-29",
-   "date": "2026-12-29",
+   "as_of": "2026-12-30",
+   "date": "2026-12-30",
    "stale": false,
-   "note": "history/2026-12-29.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-29 07:35 PM PT entry"
+   "note": "history/2026-12-30.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-30 07:27 PM PT entry"
   },
   {
    "key": "value_area",
    "label": "Value area (vprofile.json)",
    "as_of": "2026-12-30T03:29",
-   "date": "2026-12-29",
-   "stale": false,
-   "note": ""
+   "date": null,
+   "stale": true,
+   "note": "no value area for the prior session"
   },
   {
    "key": "size",
    "label": "Size gauge (size_gauge.json)",
    "as_of": "2026-12-29",
    "date": "2026-12-29",
-   "stale": false,
+   "stale": true,
    "note": ""
   },
   {
@@ -81,7 +73,7 @@
    "label": "Morning types (regime_tracker.json)",
    "as_of": "2026-12-29",
    "date": "2026-12-29",
-   "stale": false,
+   "stale": true,
    "note": ""
   },
   {
@@ -93,55 +85,49 @@
    "note": ""
   },
   {
-   "key": "overnight",
-   "label": "Overnight QQQ",
-   "as_of": "2026-12-30 06:25 AM PT",
-   "date": "2026-12-30",
-   "stale": false,
-   "note": ""
-  },
-  {
    "key": "my_levels",
    "label": "Your levels (my_levels.json)",
    "as_of": "2026-11-23",
    "date": "2026-11-23",
    "stale": true,
-   "note": "37 days old on Wed Dec 30 (not part of this map)"
+   "note": "38 days old on Thu Dec 31 (not part of this map)"
   }
  ],
  "stale": [
-  "OI Mon Dec 28 (2 sessions old); 6:15 re-pull has Tue Dec 29",
-  "VIX = Tue close"
+  "OI Tue Dec 29 (2 sessions old)",
+  "VIX = Wed close",
+  "Value area old",
+  "Size gauge old"
  ],
  "regime": {
   "zone": "calm",
   "short": "Calm zone (above flip)",
   "label": "Calm zone (above flip): dealers long gamma",
-  "flip": 670.74,
-  "close": 674.72,
-  "distance": 3.98,
-  "days_in_zone": 4,
-  "nights_of_sweep_data": 21,
-  "net_gex": 3928214150.19,
-  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-29 07:35 PM PT entry",
+  "flip": 667.91,
+  "close": 669.63,
+  "distance": 1.72,
+  "days_in_zone": 5,
+  "nights_of_sweep_data": 22,
+  "net_gex": 1653549032.16,
+  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-30 07:27 PM PT entry",
   "tag": "description only",
-  "note": "Map, not a forecast. Describes dealer positioning (all expiries <= 30 days, OI 2026-12-28). In tests the gamma sign added nothing to range size beyond 'big yesterday / coming off a drop' (gex #3, #4) and fade/follow by sign lost (gex #10). The sweep line itself has only 21 nights of data: untested."
+  "note": "Map, not a forecast. Describes dealer positioning (all expiries <= 30 days, OI 2026-12-29). In tests the gamma sign added nothing to range size beyond 'big yesterday / coming off a drop' (gex #3, #4) and fade/follow by sign lost (gex #10). The sweep line itself has only 22 nights of data: untested."
  },
  "range": {
-  "anchor": 674.72,
-  "anchor_label": "Tue Dec 29 close",
-  "vix": 15.55,
-  "vix_as_of": "2026-12-29",
+  "anchor": 669.63,
+  "anchor_label": "Wed Dec 30 close",
+  "vix": 16.82,
+  "vix_as_of": "2026-12-30",
   "vix_source": "nightly entry markets.VIX",
-  "sigma_pct": 0.98,
-  "move_68": 6.61,
+  "sigma_pct": 1.06,
+  "move_68": 7.1,
   "band68": [
-   668.11,
-   681.33
+   662.53,
+   676.73
   ],
   "band95": [
-   661.5,
-   687.94
+   655.44,
+   683.82
   ],
   "formula": "VIX / 100 / sqrt(252) x prior close; full day, does not shrink or follow price",
   "track": "Graded nightly (outlook_grades.json, this close-anchored band): close inside 68% on 51 of 77 days (Jul-Nov 12), 14 of 29 (Nov 13-now), 65 of 106 all (61%); inside 95%: 68 of 77, 23 of 29, 91 of 106 (86%).",
@@ -176,30 +162,30 @@
  "levels": [
   {
    "kind": "pivot",
-   "price": 684.3,
+   "price": 689.06,
    "short": "R3",
    "name": "Pivot R3",
    "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
    "test": "Untested on this site.",
    "tag": "untested",
-   "source": "pivot · 2026-12-29",
-   "title": "R3 684.3",
+   "source": "pivot · 2026-12-30",
+   "title": "R3 689.06",
    "merged": false,
-   "room": 9.58
+   "room": 19.43
   },
   {
    "kind": "pivot",
-   "price": 681.82,
+   "price": 683.49,
    "short": "R2",
    "name": "Pivot R2",
    "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
    "test": "Untested on this site.",
    "tag": "untested",
-   "source": "pivot · 2026-12-29",
-   "title": "R2 681.82",
+   "source": "pivot · 2026-12-30",
+   "title": "R2 683.49",
    "merged": false,
-   "room": 7.1,
-   "near_band": "68% top 681.33"
+   "room": 13.86,
+   "near_band": "95% top 683.82"
   },
   {
    "kind": "call_wall",
@@ -209,7 +195,7 @@
    "meaning": "Range edge, not a target. Not the 0DTE call wall the live map shows from 6:31.",
    "test": "As a ceiling or magnet it failed: the all-expiry call wall was reached less often than its mirror (7 of 62 vs 14 of 62, optpos F1). Held 57% of 228 touches vs 60% for random lines (levels_log, since Jul).",
    "tag": "failed (as a target)",
-   "source": "all-exp · OI 2026-12-28",
+   "source": "all-exp · OI 2026-12-29",
    "also": [
     {
      "kind": "oi_magnet",
@@ -219,158 +205,90 @@
      "meaning": "Pin candidate, mostly late in the day.",
      "test": "The pin test failed (gex #8).",
      "tag": "failed"
-    },
-    {
-     "kind": "prior_high",
-     "short": "TUE HIGH",
-     "price": 679.33,
-     "name": "Prior session high (Tue Dec 29)",
-     "meaning": "Yesterday's regular-session high.",
-     "test": "Held 56% of 174 touches vs 60% for random lines (levels_log, since Jul).",
-     "tag": "description only"
     }
    ],
-   "title": "CALL WALL (all-exp)·OI MAGNET·HIGH 680",
+   "title": "CALL WALL (all-exp)·OI MAGNET 680",
    "merged": true,
-   "room": 5.28
+   "room": 10.37
   },
   {
-   "kind": "vah",
-   "price": 678.5,
-   "short": "TUE VAH",
-   "name": "Value area high (Tue Dec 29)",
-   "meaning": "Top of yesterday's value: the box edge.",
-   "test": "Held 59% of 227 touches vs 60% for random lines (levels_log, since Jul).",
+   "kind": "prior_high",
+   "price": 677.92,
+   "short": "WED HIGH",
+   "name": "Prior session high (Wed Dec 30)",
+   "meaning": "Yesterday's regular-session high.",
+   "test": "Held 56% of 174 touches vs 60% for random lines (levels_log, since Jul).",
    "tag": "description only",
-   "source": "value · 2026-12-29",
-   "also": [
-    {
-     "kind": "on_high",
-     "short": "ON HIGH",
-     "price": 678.35,
-     "name": "Overnight high",
-     "meaning": "Overnight session high.",
-     "test": "Untested.",
-     "tag": "untested"
-    },
-    {
-     "kind": "on_low",
-     "short": "ON LOW",
-     "price": 677.64,
-     "name": "Overnight low",
-     "meaning": "Overnight session low.",
-     "test": "Untested.",
-     "tag": "untested"
-    },
-    {
-     "kind": "pivot",
-     "short": "R1",
-     "price": 678.27,
-     "name": "Pivot R1",
-     "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
-     "test": "Untested on this site.",
-     "tag": "untested"
-    }
-   ],
-   "title": "TUE VAH·ON HIGH·ON LOW+ 678.5",
-   "merged": true,
-   "room": 3.78
+   "source": "prices · 2026-12-30",
+   "title": "WED HIGH 677.92",
+   "merged": false,
+   "room": 8.29
   },
   {
    "kind": "pivot",
-   "price": 675.78,
+   "price": 676.56,
+   "short": "R1",
+   "name": "Pivot R1",
+   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
+   "test": "Untested on this site.",
+   "tag": "untested",
+   "source": "pivot · 2026-12-30",
+   "title": "R1 676.56",
+   "merged": false,
+   "room": 6.93,
+   "near_band": "68% top 676.73"
+  },
+  {
+   "kind": "pivot",
+   "price": 670.99,
    "short": "P",
    "name": "Pivot P",
    "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
    "test": "Untested on this site.",
    "tag": "untested",
-   "source": "pivot · 2026-12-29",
-   "title": "P 675.78",
+   "source": "pivot · 2026-12-30",
+   "title": "P 670.99",
    "merged": false,
-   "room": 1.06
+   "room": 1.36
   },
   {
-   "kind": "val",
-   "price": 673.25,
-   "short": "TUE VAL",
-   "name": "Value area low (Tue Dec 29)",
-   "meaning": "Bottom of yesterday's value: the box edge.",
-   "test": "Held 60% of 193 touches vs 60% for random lines (levels_log, since Jul).",
+   "kind": "flip",
+   "price": 667.91,
+   "short": "FLIP",
+   "name": "Regime line (all-expiry gamma flip)",
+   "meaning": "Below = dealers short gamma; above = dealers long gamma. In tests this added nothing to size or direction beyond 'big yesterday'. Map, not a forecast.",
+   "test": "Untested as a line (22 nights of sweep data).",
+   "tag": "untested",
+   "source": "all-exp · OI 2026-12-29",
+   "title": "FLIP 667.91",
+   "merged": false,
+   "room": -1.72
+  },
+  {
+   "kind": "prior_low",
+   "price": 665.42,
+   "short": "WED LOW",
+   "name": "Prior session low (Wed Dec 30)",
+   "meaning": "Yesterday's regular-session low.",
+   "test": "Held 57% of 181 touches vs 60% for random lines (levels_log, since Jul).",
    "tag": "description only",
-   "source": "value · 2026-12-29",
-   "also": [
-    {
-     "kind": "prior_low",
-     "short": "TUE LOW",
-     "price": 673.29,
-     "name": "Prior session low (Tue Dec 29)",
-     "meaning": "Yesterday's regular-session low.",
-     "test": "Held 57% of 181 touches vs 60% for random lines (levels_log, since Jul).",
-     "tag": "description only"
-    },
-    {
-     "kind": "poc",
-     "short": "TUE POC",
-     "price": 674.25,
-     "name": "Point of control (Tue Dec 29)",
-     "meaning": "Yesterday's busiest price.",
-     "test": "Untested as a daily level.",
-     "tag": "untested"
-    }
-   ],
-   "title": "TUE VAL·LOW·POC 673.25",
-   "merged": true,
-   "room": -1.47
+   "source": "prices · 2026-12-30",
+   "title": "WED LOW 665.42",
+   "merged": false,
+   "room": -4.21
   },
   {
    "kind": "pivot",
-   "price": 672.23,
+   "price": 664.06,
    "short": "S1",
    "name": "Pivot S1",
    "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
    "test": "Untested on this site.",
    "tag": "untested",
-   "source": "pivot · 2026-12-29",
-   "title": "S1 672.23",
+   "source": "pivot · 2026-12-30",
+   "title": "S1 664.06",
    "merged": false,
-   "room": -2.49
-  },
-  {
-   "kind": "flip",
-   "price": 670.74,
-   "short": "FLIP",
-   "name": "Regime line (all-expiry gamma flip)",
-   "meaning": "Below = dealers short gamma; above = dealers long gamma. In tests this added nothing to size or direction beyond 'big yesterday'. Map, not a forecast.",
-   "test": "Untested as a line (21 nights of sweep data).",
-   "tag": "untested",
-   "source": "all-exp · OI 2026-12-28",
-   "also": [
-    {
-     "kind": "pivot",
-     "short": "S2",
-     "price": 669.75,
-     "name": "Pivot S2",
-     "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
-     "test": "Untested on this site.",
-     "tag": "untested"
-    }
-   ],
-   "title": "FLIP·S2 670.74",
-   "merged": true,
-   "room": -3.98
-  },
-  {
-   "kind": "pivot",
-   "price": 666.2,
-   "short": "S3",
-   "name": "Pivot S3",
-   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
-   "test": "Untested on this site.",
-   "tag": "untested",
-   "source": "pivot · 2026-12-29",
-   "title": "S3 666.2",
-   "merged": false,
-   "room": -8.52
+   "room": -5.57
   },
   {
    "kind": "put_wall",
@@ -380,161 +298,128 @@
    "meaning": "Where the biggest put OI sits: a place to look, not a floor. Not the 0DTE put wall the live map shows from 6:31.",
    "test": "All-expiry put wall failed as a floor (optpos F2). Held 54% of 213 touches vs 60% for random lines (levels_log, since Jul). Separate, weak: the 0DTE put wall was touched first vs its mirror 28 of 45 (gex #8).",
    "tag": "failed",
-   "source": "all-exp · OI 2026-12-28",
+   "source": "all-exp · OI 2026-12-29",
    "title": "PUT WALL (all-exp) 660",
    "merged": false,
-   "room": -14.72
+   "room": -9.63
+  },
+  {
+   "kind": "pivot",
+   "price": 658.49,
+   "short": "S2",
+   "name": "Pivot S2",
+   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
+   "test": "Untested on this site.",
+   "tag": "untested",
+   "source": "pivot · 2026-12-30",
+   "title": "S2 658.49",
+   "merged": false,
+   "room": -11.14
+  },
+  {
+   "kind": "pivot",
+   "price": 651.56,
+   "short": "S3",
+   "name": "Pivot S3",
+   "meaning": "Floor-pivot ladder step (Webull Pivot Point style).",
+   "test": "Untested on this site.",
+   "tag": "untested",
+   "source": "pivot · 2026-12-30",
+   "title": "S3 651.56",
+   "merged": false,
+   "room": -18.07
   }
  ],
  "excluded": [],
- "value_area": {
-  "date": "2026-12-29",
-  "vah": 678.5,
-  "val": 673.25,
-  "poc": 674.25,
-  "label": "the box",
-  "source": "vprofile.json days[2026-12-29] (1-min RTH candles, $0.25 bins, 70% value area)",
-  "auction": {
-   "value": "outside",
-   "poc_shift": -2,
-   "va_width": 5.25,
-   "va_width_chg": 1.5,
-   "open_vs_prior_va": "inside",
-   "close_vs_va": "inside",
-   "open": 676.47,
-   "close": 674.69,
-   "prior_va": [
-    674.5,
-    678.25
-   ],
-   "prior_poc": 676.25
-  }
- },
+ "value_area": null,
  "pivots": {
-  "source": "classic floor pivots from Tue Dec 29 regular session: H 679.33 (history/2026-12-29.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 673.29, C 674.72 (nightly spot (close), gex.spot of the 2026-12-29 07:35 PM PT entry)",
+  "source": "classic floor pivots from Wed Dec 30 regular session: H 677.92 (history/2026-12-30.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 665.42, C 669.63 (nightly spot (close), gex.spot of the 2026-12-30 07:27 PM PT entry)",
   "formula": "P=(H+L+C)/3 · R1=2P-L · S1=2P-H · R2=P+(H-L) · S2=P-(H-L) · R3=H+2(P-L) · S3=L-2(H-P)",
-  "P": 675.78,
-  "R1": 678.27,
-  "S1": 672.23,
-  "R2": 681.82,
-  "S2": 669.75,
-  "R3": 684.3,
-  "S3": 666.2
+  "P": 670.99,
+  "R1": 676.56,
+  "S1": 664.06,
+  "R2": 683.49,
+  "S2": 658.49,
+  "R3": 689.06,
+  "S3": 651.56
  },
- "overnight": {
-  "high": 678.35,
-  "low": 677.64,
-  "feed": "iex",
-  "as_of": "2026-12-30 06:25 AM PT",
-  "source": "overnight_snapshot.json (pre-market, iex feed: partial tape)"
- },
- "overnight_reason": null,
- "scenarios": [
-  {
-   "key": "open_above_value",
-   "if": "Opens above Tue Dec 29 value (above VAH 678.50)",
-   "then": "price traded back inside value later that day on 25 of 43 such days",
-   "count": [
-    25,
-    43
-   ],
-   "tag": "in-sample, description",
-   "test": {
-    "if": "first 1-min bar opens above 678.50",
-    "then": "any 1-min close back inside 673.25-678.50"
-   },
-   "source": "vprofile.json auction_stats.open.above (Wed Jul 15-Tue Dec 29, any 1-min close back inside the prior value area)"
-  },
-  {
-   "key": "open_below_value",
-   "if": "Opens below Tue Dec 29 value (below VAL 673.25)",
-   "then": "price traded back inside value later that day on 15 of 37 such days",
-   "count": [
-    15,
-    37
-   ],
-   "tag": "in-sample, description",
-   "test": {
-    "if": "first 1-min bar opens below 673.25",
-    "then": "any 1-min close back inside 673.25-678.50"
-   },
-   "source": "vprofile.json auction_stats.open.below (Wed Jul 15-Tue Dec 29)"
-  }
- ],
+ "overnight": null,
+ "overnight_reason": "no overnight QQQ data in the pipeline yet (queue Y1)",
+ "scenarios": [],
  "context": [
   {
    "name": "Net GEX (all-expiry)",
-   "value": "$3.93B",
+   "value": "$1.65B",
    "describes": "Dealers long gamma. True after drops: it mostly restates 'price fell'.",
    "tag": "description only",
    "test": "optpos A1 (description holds); fails for size (optpos B1, checker2) and direction (optpos C2)"
   },
   {
    "name": "Gamma by expiry",
-   "value": "0-1DTE $2.10B · later $1.05B · monthly $777.6M",
+   "value": "0-1DTE $749.8M · later $577.2M · monthly $326.5M",
    "describes": "Where the net gamma sits by expiry bucket.",
    "tag": "untested",
    "test": "no test found"
   },
   {
    "name": "Realized - implied (the light)",
-   "value": "+11.9 pts (27.5 vs 15.55)",
+   "value": "+10.7 pts (27.5 vs 16.82)",
    "describes": "Moving more than priced when positive.",
    "tag": "untested (too few days)",
    "test": "claims_check header_light: too few; vol B: coin flip by month"
   },
   {
    "name": "VIX",
-   "value": "15.55 (Tue Dec 29 close)",
+   "value": "16.82 (Wed Dec 30 close)",
    "describes": "Input to the expected range.",
    "tag": "input",
    "test": "S&P VIX, not VXN"
   },
   {
    "name": "GARCH vol",
-   "value": "24.4% · HIGH VOL",
+   "value": "23.5% · MID VOL",
    "describes": "Conditional vol; its 68% band runs wide (85-86% inside).",
    "tag": "failed",
    "test": "optpos G4; C1 (worst of 4 daily models)"
   },
   {
    "name": "Put / call (total)",
-   "value": "0.83",
+   "value": "0.98",
    "describes": "Cboe sentiment, prior session.",
    "tag": "failed",
    "test": "optpos B2/C/H1, macro B12"
   },
   {
    "name": "Index - equity P/C",
-   "value": "0.34",
+   "value": "0.45",
    "describes": "Above 0.20 on almost every night.",
    "tag": "failed",
    "test": "optpos C1/H2"
   },
   {
    "name": "Gamma ratio",
-   "value": "0.617",
+   "value": "0.553",
    "describes": "Call gamma share of all gamma.",
    "tag": "failed",
    "test": "optpos B1, C2, H3"
   },
   {
    "name": "Net DEX",
-   "value": "$14.20B",
+   "value": "$6.02B",
    "describes": "Dealer delta; tracks distance from the 20-day high.",
    "tag": "failed",
    "test": "optpos C2"
   },
   {
    "name": "Vanna / charm",
-   "value": "$23.4M / $205.3M",
+   "value": "$43.1M / $189.2M",
    "describes": "Second-order dealer flows. History mixes definitions before Nov 29.",
    "tag": "failed",
    "test": "optpos C3, D1"
   },
   {
    "name": "Vega / theta",
-   "value": "$82.4M / -$79.5M",
+   "value": "$85.5M / -$96.6M",
    "describes": "Totals across the nightly chain.",
    "tag": "untested",
    "test": "no test found"
@@ -548,14 +433,14 @@
   },
   {
    "name": "Stretch z (20-day)",
-   "value": "+0.88",
+   "value": "+0.60",
    "describes": "QQQ vs its 20-day mean in standard deviations.",
    "tag": "failed",
    "test": "macro A2, B8"
   },
   {
    "name": "Leverage lean",
-   "value": "+0.84",
+   "value": "+0.58",
    "describes": "(TQQQ z20 - SQQQ z20) / 2.",
    "tag": "failed",
    "test": "macro A3, A4"
