@@ -304,7 +304,7 @@ function buildDay(day) {
   let pv = 0, vv = 0; bars.forEach(b => { pv += (b.h + b.l + b.c) / 3 * b.v; vv += b.v; b.vw = vv ? pv / vv : b.c; });
   const byM = {}; bars.forEach(b => byM[b.m] = b);
   const atOrBefore = m => { for (let i = bars.length - 1; i >= 0; i--) if (bars[i].m <= m) return bars[i]; return null; };
-  const open = bars.length ? bars[0].o : null, b393 = bars.length && bars[0].m <= 393 ? atOrBefore(393) : null;
+  const open = bars.length ? bars[0].o : null, b393 = bars.length && bars[0].m <= 393 && bars[bars.length - 1].m >= 393 ? atOrBefore(393) : null;
   const F = R.frames;
   const pByT = {}; R.points.forEach(p => pByT[p[0]] = p);
   F.forEach(f => { f.m = ptMin(f.t); f.ks = f.d.map(r => r[0]); f.p = pByT[f.t] || [f.t, null, null, null, null, null, null, null, null]; });
