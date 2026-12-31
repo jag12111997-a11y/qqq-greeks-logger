@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3v3 · GAMMA · QQQ 0DTE live chart</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  GAMMA (Dec 31 2026): the approved DeepGamma-style replay prototype, wired to the live files. Desktop first (1920x1080, 1440x900).
+  Times are PT. Dollars only. Rules use completed 1-min bars only (the forming bar is drawn, never read).
+  LIVE (default on a trading day 5:30-13:30 PT) — data layer in gamma_live.js:
+   - candles  : auction_live.json (IEX 1-min), relay then Pages, every 15 s   -> candle layer redraw only
+   - GEX      : gex_frames.json + gex_intraday.json joined by time, every 30 s -> heat + profile + MM redraw only on a new frame
+   - chain    : options_latest.json every 30 s (IV % -> /100, indicative, no OI), buffered per minute in memory + localStorage;
+                gaps back-filled from data/<day>/am/qqq_greeks_*.csv (the logger's minute chain, pushed ~every 6 min)
+                -> straddle (close bracket), ATM IV (next-30 band), H-GEX, LOCK bid
+   - OI       : gex_live.json strikes (C/P OI panel, H-GEX OI weight)
+   - outlook  : outlook.json (fixed all day) · volume_norm.json rng30 (chop meter) · qqq_candle_history.json (story engine seed)
+   - story    : story_engine.js (unchanged site file) on the same completed bars
+  REPLAY: history/<day>.json (SIP candles + frames + points) + that day's chain CSVs + archive/<day>/outlook.json + journal_fills.json.
+-->
+<style>
+:root{
+  --bg:#0a0d12; --pane:#0d1117; --pane2:#11161e; --line:#1d2430; --line2:#283040; --txt:#e6eaf0; --mut:#8a93a3; --dim:#5d6676;
+  --teal:#19c3b1; --pink:#e8457c; --amber:#ffc53d; --sky:#56b4e9; --orange:#e69f00; --warn:#f5a524; --ok:#56b4e9; --no:#e69f00;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:12px/1.35 "Inter","Segoe UI","DM Sans",system-ui,sans-serif;overflow:hidden}
+.num,.n{font-variant-numeric:tabular-nums}
+#app{display:grid;height:100vh;width:100vw;grid-template-rows:44px 26px 1fr var(--lowH);grid-template-columns:1fr var(--p1) var(--p2) var(--p3) var(--side);gap:0 4px;padding:0 6px 6px 6px}
+header{grid-column:1/6;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);margin:0 -6px;padding:0 12px;background:#080b0f}
+.logo{font-weight:900;letter-spacing:.06em;font-style:italic;font-size:15px;background:linear-gradient(90deg,#fff,#9fb3c8);-webkit-background-clip:text;color:transparent}
+.logo b{color:var(--teal);-webkit-text-fill-color:var(--teal)}
+.hbtn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:7px;background:var(--pane2);color:var(--txt);font-weight:600;cursor:pointer;font-size:12px}
+.hbtn select{background:transparent;color:var(--txt);border:0;font:inherit;outline:0;cursor:pointer}
+.hbtn select option{background:#11161e}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden;height:28px}
+.seg button{background:var(--pane2);color:var(--mut);border:0;padding:0 10px;font-weight:600;font-size:12px;font-family:inherit;cursor:pointer}
+.seg button.on{background:#223042;color:#fff}
+.sp{flex:1}
+#asof{font-size:11.5px;color:var(--mut);display:flex;gap:10px;align-items:center}
+#asof span b{color:var(--txt);font-weight:600}
+#asof .stale b{color:var(--warn)}
+#asof .stale{color:var(--warn)}
+.proto{font-size:10.5px;letter-spacing:.08em;color:#9aa4b2;border:1px dashed #3a4456;padding:3px 7px;border-radius:5px}
+.bar{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mut);padding:0 4px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.bar b{color:var(--txt);font-weight:700;letter-spacing:.04em}
+.bar .gear{margin-left:auto;cursor:pointer;color:var(--dim)}
+.bar .mini{display:inline-flex;gap:3px}
+.bar .mini button{background:transparent;border:1px solid var(--line2);color:var(--mut);border-radius:4px;font-weight:600;font-size:10px;font-family:inherit;padding:1px 5px;cursor:pointer}
+.bar .mini button.on{color:#fff;background:#223042}
+.pane{position:relative;background:var(--pane);border:1px solid var(--line);border-top:0;overflow:hidden}
+canvas{display:block;position:absolute;left:0;top:0}
+#chartBar{grid-column:1;grid-row:2}
+#chartPane{grid-column:1;grid-row:3}
+#lowPane{grid-column:1;grid-row:4;border-top:1px solid var(--line)}
+.profBar{grid-row:2}
+.prof{grid-row:3}
+#dock{grid-column:2/5;grid-row:4;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:4px;padding-top:4px;min-height:0}
+aside{grid-column:5;grid-row:2/5;display:flex;flex-direction:column;gap:6px;min-height:0;padding-top:4px}
+.card{background:var(--pane);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:0}
+.card h3{margin:0 0 6px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#aab3c2;display:flex;align-items:center;gap:6px}
+.card h3 .r{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none;color:var(--dim);font-size:10.5px}
+/* price box */
+#pbox{position:absolute;left:8px;top:8px;background:rgba(10,13,18,.9);border:1px solid #232b38;border-left:3px solid var(--teal);border-radius:8px;padding:6px 10px;display:flex;gap:12px;z-index:5;align-items:stretch}
+#pbox .pl{display:flex;flex-direction:column;gap:2px}
+#pbox .px{font-size:27px;font-weight:800;letter-spacing:-.01em;line-height:30px}
+#pbox .px small{font-size:18px;color:#c3cad5;font-weight:700}
+#pbox .chg{font-size:12px;font-weight:700;margin-left:8px}
+#pbox .ohl{font-size:11px;color:var(--mut)}
+#pbox .ohl b{color:#cfd6df;font-weight:600}
+#pbox .gx{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut)}
+#pbox .gx b{font-size:13px}
+#rebuy{display:flex;flex-direction:column;gap:4px;justify-content:center;align-items:stretch;border-left:1px solid #232b38;padding-left:12px}
+.rb{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:15px;padding:2px 9px;border-radius:5px;border:1.5px solid;min-width:58px}
+.rb.ok{color:#0a0d12;background:var(--ok);border-color:var(--ok)}
+.rb.no{color:var(--no);background:rgba(230,159,0,.10);border-color:var(--no);border-style:dashed}
+.rb.mute{color:#9aa4b2;background:transparent;border-color:#3a4456}
+.rbl{font-size:9.5px;color:var(--mut);letter-spacing:.08em;text-align:center;font-weight:700}
+#status{position:absolute;top:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:5;max-width:calc(100% - 560px)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:3px 9px;border-radius:11px;font-size:11.5px;line-height:14px;font-weight:700;background:rgba(17,22,30,.92);border:1px solid #2a3344}
+.chip .k{white-space:nowrap}
+@media (max-width:1700px){ .btn{padding:0 6px} .seg button{padding:0 7px} .bar .wide{display:none} .bar{gap:5px} .bar .mini button{padding:1px 4px}  #pbox .px{font-size:23px;line-height:26px} #pbox .px small{font-size:16px} #pbox .chg{font-size:11px;margin-left:5px} #pbox .chg .vo{display:none} .chip{font-size:11px} .rb{font-size:13px;min-width:50px} }
+.chip .k{font-size:10px;letter-spacing:.08em;color:var(--mut);font-weight:700}
+.chip.story{border-color:#3d4a60}
+.chip.drive{border-color:#9aa4b2;background:repeating-linear-gradient(135deg,rgba(154,164,178,.18) 0 6px,rgba(17,22,30,.92) 6px 12px)}
+.chip.poc{border-color:#d58cff;color:#efd6ff}
+.chip.exit{background:#2a313d;color:#fff;border-color:#4a5567}
+.chip.faded{opacity:.42}
+/* sidebar */
+.tbig{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.tsub{color:var(--mut);font-size:11px}
+input[type=range]{width:100%;accent-color:#7fd3ff}
+.row{display:flex;align-items:center;gap:6px}
+.btn{background:var(--pane2);border:1px solid var(--line2);color:var(--txt);border-radius:6px;height:26px;padding:0 8px;font-weight:600;font-size:11.5px;font-family:inherit;cursor:pointer}
+.btn:hover{border-color:#3d4a60}
+.btn.on{background:#1d3247;border-color:#3b6b94}
+.jump{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.jump .btn{height:22px;font-size:10.5px;padding:0 6px}
+#layers{overflow:auto;flex:0 1 auto}
+.lg{font-size:10px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin:6px 0 3px}
+.ly{display:flex;align-items:center;gap:7px;padding:2px 0;font-size:11.5px;cursor:pointer;user-select:none;white-space:nowrap}
+.ly .sw{width:22px;height:10px;flex:0 0 22px}
+.ly .dot{width:8px;height:8px;border-radius:50%;margin-left:auto;background:#2a3344;box-shadow:0 0 0 1px #3a4456 inset}
+.ly.on .dot{background:#2bd67b;box-shadow:0 0 6px rgba(43,214,123,.6)}
+.ly.off{color:var(--dim)}
+.sub2{display:flex;gap:4px;margin:1px 0 4px 29px;flex-wrap:wrap}
+.sub2 .seg{height:20px}
+.sub2 .seg button{font-size:10px;padding:0 6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+#events{flex:1 1 0;display:flex;flex-direction:column;min-height:120px}
+#evList{overflow:auto;flex:1;display:flex;flex-direction:column;gap:4px;padding-right:2px}
+.ev{border-left:3px solid var(--amber);background:#10151d;border-radius:5px;padding:4px 8px}
+.ev .t1{display:flex;font-weight:800;font-size:11px;letter-spacing:.03em}
+.ev .t1 span{margin-left:auto;color:var(--mut);font-weight:600}
+.ev .t2{font-size:11px;color:#c6cdd8}
+.ev.old{opacity:.6}
+#fills{flex:0 0 auto;max-height:180px;display:flex;flex-direction:column}
+details summary{list-style:none} details summary::-webkit-details-marker{display:none}
+@media (max-height:950px){ #fills{max-height:118px} #layers{max-height:292px} .card{padding:6px 9px} .card h3{margin-bottom:4px} .ly{padding:0} .lg{margin:3px 0 2px} .dk{font-size:11px;line-height:1.28;padding:5px 8px} .dk .big{font-size:15px} .dk .lbl{font-size:9.5px} .jump{margin-top:4px} }
+#fillList{overflow:auto;font-size:11px}
+.fl{display:grid;grid-template-columns:34px 1fr auto;gap:6px;padding:2px 3px;border-radius:4px;cursor:pointer}
+.fl:hover{background:#151c27}
+.fl .v{font-weight:700}
+.fl .v.no{color:var(--no)}
+.fl .v.ok{color:var(--sky)}
+.fl .pl{color:var(--mut)}
+/* dock */
+.dk{font-size:11.5px;overflow:hidden}
+.dk .big{font-size:17px;font-weight:800}
+.dk .row{flex-wrap:wrap}
+.dk .lbl{font-size:10px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.meter{display:flex;gap:2px;margin:3px 0}
+.meter i{flex:1;height:6px;border-radius:2px;background:#222a36}
+.dk input,.dk select{background:#0a0d12;border:1px solid var(--line2);color:var(--txt);border-radius:5px;height:22px;font-weight:600;font-size:11.5px;font-family:inherit;padding:0 4px}
+.dk input{width:58px}
+#tip{position:fixed;pointer-events:none;background:rgba(8,11,15,.96);border:1px solid #2f3a4c;border-radius:6px;padding:6px 8px;font-size:11px;z-index:50;display:none;white-space:nowrap}
+#perf{font-size:10px;color:var(--dim)}
+.proto.live{color:#0a0d12;background:#2bd67b;border:1px solid #2bd67b;font-weight:800}
+.proto.replay{color:#cfd6df;border-style:solid}
+.chip.wait{border-color:#56b4e9;color:#cfe6ff}
+#liveRow{display:none;align-items:center;gap:8px;white-space:nowrap}
+#liveRow .btn{white-space:nowrap;flex:0 0 auto}
+#liveTxt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.live-on #liveRow{display:flex}
+.live-on #replayOnly{display:none}
+.live-on #fills{display:none}
+.livedot{width:9px;height:9px;border-radius:50%;background:#2bd67b;box-shadow:0 0 8px rgba(43,214,123,.7);display:inline-block}
+.livedot.off{background:#e0a040;box-shadow:none}
+.kbd{border:1px solid #3a4456;border-radius:3px;padding:0 3px;font-size:9.5px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span class="logo">3V3<b>·</b>GAMMA</span>
+    <span class="hbtn">QQQ <span style="color:var(--mut);font-weight:500">0DTE</span></span>
+    <span class="hbtn">1m</span>
+    <span class="hbtn">Session <select id="selDay"></select></span>
+    <span class="hbtn" title="G5: which gamma the heatmap, profile, walls, flip, MM pressure and H-GEX use">GEX weight
+      <span class="seg" id="segW" style="height:22px;margin-left:2px"><button data-v="vol" class="on">Volume</button><button data-v="oi">OI</button></span></span>
+    <span class="sp"></span>
+    <span id="asof"></span>
+    <span class="proto" id="modeTag">loading…</span>
+  </header>
+
+  <div class="bar" id="chartBar"><b>QQQ · 1-MIN · PT</b><span id="barInfo"></span>
+    <span style="margin-left:auto" class="mini" id="spanSeg">view <button data-v="60">60m</button><button data-v="120">2h</button><button data-v="150" class="on">2.5h</button><button data-v="999">all</button></span></div>
+  <div class="pane" id="chartPane">
+    <canvas id="cvHeat"></canvas><canvas id="cvMain"></canvas><canvas id="cvOver"></canvas>
+    <div id="pbox">
+      <div class="pl">
+        <div><span class="px n" id="pxBig">—</span><span class="chg n" id="pxChg"></span></div>
+        <div class="ohl n" id="ohl"></div>
+        <div class="gx" title="Net GEX now (selected weighting) and its last 60 minutes"><span>GEX</span><b class="n" id="gxNum">—</b><canvas id="cvSpark" style="position:relative;width:84px;height:20px"></canvas><span id="gxAge"></span></div>
+      </div>
+      <div id="rebuy" title="H1 RE-BUY check: last completed close vs the close 5 bars earlier (before 6:35: vs the 6:30 open). Just got stopped? Buy the same side again only when its light is ✓."></div>
+    </div>
+    <div id="status"></div>
+  </div>
+  <div class="pane" id="lowPane"><canvas id="cvMM"></canvas></div>
+
+  <div class="bar profBar" style="grid-column:2" title="GEX by strike (selected weighting). Ticks = where each bar was 1/5/15/30 min ago. ▲/▼ = 5-min change in the strike's SHARE of total gamma.">
+    <b>GEX</b><span class="mini" id="tickSeg"><button data-v="1" class="on">1</button><button data-v="5" class="on">5</button><button data-v="15" class="on">15</button><button data-v="30" class="on">30</button></span><span class="wide" style="font-size:10px">min ago</span></div>
+  <div class="pane prof" style="grid-column:2" id="pf1"><canvas id="cvGex"></canvas></div>
+  <div class="bar profBar" style="grid-column:3" title="Dealer gamma if QQQ were at each price, from the 0DTE chain (Black-Scholes with each strike's IV). Dashed = 30 min ago."><b>H-GEX</b><span class="wide" style="font-size:10px">- - = 30m ago</span></div>
+  <div class="pane prof" style="grid-column:3" id="pf2"><canvas id="cvHG"></canvas></div>
+  <div class="bar profBar" style="grid-column:4"><b>C/P</b><span class="mini" id="cpSeg"><button data-v="oi" class="on">OI</button><button data-v="vol">VOL</button></span></div>
+  <div class="pane prof" style="grid-column:4" id="pf3"><canvas id="cvCP"></canvas></div>
+
+  <div id="dock">
+    <div class="card dk" id="lockCard"></div>
+    <div style="display:flex;flex-direction:column;gap:4px;min-height:0">
+      <div class="card dk" id="pinCard" style="flex:0 0 auto"></div>
+      <div class="card dk" id="chopCard" style="flex:1 1 0"></div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card" id="replayCard">
+      <h3 id="rcTitle">Replay <span class="r">← → step · space play</span></h3>
+      <div id="liveRow"><span class="livedot" id="liveDot"></span><span id="liveTxt" class="tsub">following now</span><button class="btn" id="bLive" style="margin-left:auto">● LIVE</button></div>
+      <div class="row"><span class="tbig n" id="tNow">6:44</span><span class="tsub" id="tSub" style="margin-left:4px;white-space:nowrap"></span>
+        <span style="margin-left:auto" class="row" title="slider range"><span class="seg" id="segRange" style="height:22px"><button data-v="540" class="on">→9:00</button><button data-v="780">→1:00</button></span></span></div>
+      <input type="range" id="slider" min="390" max="780" step="1" value="404">
+      <div id="replayOnly"><div class="row" style="justify-content:space-between;margin-top:2px"><span class="row" style="gap:3px"><button class="btn" id="bBack5">−5</button><button class="btn" id="bBack">−1</button><button class="btn" id="bPlay" style="width:40px">▶</button><button class="btn" id="bFwd">+1</button><button class="btn" id="bFwd5">+5</button></span>
+        <span class="seg" id="segSpeed" style="height:22px" title="replay speed: 1 minute per"><button data-v="1000">1s</button><button data-v="500" class="on">.5s</button><button data-v="250">.25s</button><button data-v="100">.1s</button></span></div></div>
+      <div class="jump" id="jumps"></div>
+    </div>
+    <div class="card" id="layers"></div>
+    <div class="card" id="fills"><h3>My fills vs the panel <span class="r" id="fillsSum"></span></h3><div id="fillList"></div></div>
+    <div class="card" id="events"><h3>Events <span class="r" id="evCount"></span></h3><div id="evList"></div></div>
+    <div id="perf"></div>
+  </aside>
+</div>
+<div id="tip"></div>
+
+<script src="story_engine.js"></script>
+<script src="gamma_live.js"></script>
+<script>
+"use strict";
+/* =====================================================================================================
+   STATE
+   ===================================================================================================== */
+const D = window.G3D, SE = window.StoryEngine;
+const S = {
+  day: null, T: 390, live: false, follow: true, weight: "vol", span: 150, rangeEnd: 540, playing: false, speed: 500, cp: "oi",
+  ticks: { 1: true, 5: true, 15: true, 30: true },
+  L: { heat: true, walls: true, mag: true, flip: true, tint: false, vwap: true, poc: true, outlook: true, band: true, bracket: true,
+       story: true, exits: true, rebuy: true, drive: true, fills: true, gexp: true, hgex: true, cpoi: true, mm: true,
+       o_piv: true, o_va: true, o_hl: true, o_map: true },
+  heat: { mode: "field", contrast: "med", cut: 8, pal: "tp" },
+  wallMode: "full", olMode: "all",
+  lock: { auto: true, side: "C", k: 0, px: null, t: 0 }
+};
+const COL = {
+  vwap: "#ffc53d", poc: "#d58cff", flip: "#f2f4f7", cw: "#20d6c7", pw: "#ff5c8a", mag: "#caf797",
+  piv: "#8c939d", va: "#8b78e6", hl: "#c9b79c", map: "#9fb35a", price: "#e8e8e8", pline: "#9aa4b2", band: "59,130,246", bracket: "#c0c6d0",
+  up: "#d7dde5", dn: "#6b7685", grid: "#151b24", axis: "#7d8796"
+};
+const DASH = { vwap: [], poc: [6, 4], flip: [10, 5], cw: [8, 3, 2, 3], pw: [8, 3, 2, 3], mag: [1.5, 3.5], piv: [1, 3], va: [4, 4], hl: [2, 6], map: [14, 4], price: [2, 2] };
+const WID = { vwap: 2.6, poc: 1.5, flip: 1.5, cw: 2.2, pw: 2.2, mag: 2, piv: 1, va: 1, hl: 1.2, map: 1, price: 1 };
+const PAL = { tp: [[25, 195, 177], [232, 69, 124]], bo: [[40, 140, 230], [235, 150, 20]] };
+
+/* =====================================================================================================
+   HELPERS
+   ===================================================================================================== */
+let PT_OFF = 8 * 3600;                                     // set per day from Intl (PST 8 h / PDT 7 h)
+const ptMin = t => Math.floor(((t - PT_OFF) % 86400 + 86400) % 86400 / 60);
+const hm = m => Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
+const hms = t => { const s = ((Math.floor(t) - PT_OFF) % 86400 + 86400) % 86400; return Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+const f2 = v => v == null || !isFinite(v) ? "—" : Number(v).toFixed(2);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function fmtG(vK, sign) { if (vK == null || !isFinite(vK)) return "—"; const x = vK * 1000, a = Math.abs(x), s = x < 0 ? "−" : (sign ? "+" : "");
+  return s + (a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : (a / 1e3).toFixed(0) + "K"); }
+function pstdev(a) { if (a.length < 2) return NaN; const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / a.length); }
+function el(id) { return document.getElementById(id); }
+function normCdfPdf(x) { return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
+
+/* gxLevels: same math as dashboard.html gxLevels (zero crossing of the cumulative profile nearest spot) */
+function zeroCross(ks, v, spot) {
+  let c = 0, best = null, bd = 1e9;
+  for (let i = 0; i < ks.length; i++) { const b = c; c += v[i];
+    if (i > 0 && ((b < 0 && c >= 0) || (b > 0 && c <= 0))) { const z = ks[i - 1] + ((0 - b) / (c - b)) * (ks[i] - ks[i - 1]); if (Math.abs(z - spot) < bd) { bd = Math.abs(z - spot); best = z; } } }
+  return best;
+}
+
+/* =====================================================================================================
+   DAY MODEL (built once per session; every per-minute item is stamped with the minute it becomes known)
+   ===================================================================================================== */
+const DAYS = {};
+let PREP = { key: null, v: null };
+/* story engine prep (unchanged story_engine.js): in a Web Worker (gamma_worker.js) so its ~50 ms never blocks a paint; the chart keeps the
+   previous 2-min bars until the answer comes (the story only reads completed 2-min bars, so it is at most one bar late, for ~0.1 s).
+   Prepared again only when a 2-min bar completes (or the prior sessions change). Falls back to the main thread if workers are blocked. */
+const SW = { w: null, priorKey: null, want: null, have: {}, id: 0, failed: false };
+try { SW.w = new Worker("gamma_worker.js"); SW.w.onmessage = e => { const m = e.data; SW.have[m.key.split("#")[0]] = { key: m.key, s2: m.s2 }; for (const d in DAYS) if (d === m.key.split("#")[0]) DAYS[d].rk = null; if (S.live) scheduleRender("story"); else render(); };
+  SW.w.onerror = () => { SW.failed = true; }; } catch (e) { SW.failed = true; }
+const toC = a => ({ time: a[0], open: a[1], high: a[2], low: a[3], close: a[4], volume: a[5] });
+function storyBars(day, R) {
+  const prior = R.prior || D.prior || {}, pd = Object.keys(prior).filter(d => d < day).sort(), dayBars = R.storyDay || R.candles;
+  const priorKey = day + "|" + pd.join(",") + "|" + pd.reduce((a, d) => a + prior[d].length, 0);
+  // completed 2-min buckets only: bars of a bucket whose 2nd minute is in (or the bucket is past)
+  const c0 = R.c0, lastM = dayBars.length ? Math.floor((dayBars[dayBars.length - 1][0] - c0) / 60) : -1, done2 = lastM >= 0 ? Math.floor((lastM + 1) / 2) : 0;
+  const use = dayBars.filter(a => Math.floor((a[0] - c0) / 120) < done2), key = day + "#" + priorKey + "|" + use.length + "|" + (use.length ? use[use.length - 1].join(",") : "");
+  const have = SW.have[day];
+  if (have && have.key === key) return have.s2;
+  if (SW.failed || !SW.w) {
+    if (PREP.key !== key) { const cand = []; pd.forEach(d => prior[d].forEach(a => cand.push(toC(a)))); use.forEach(a => cand.push(toC(a))); PREP = { key, v: cand.length ? SE.prepare(cand) : { bars: {} } }; }
+    return PREP.v.bars[day] || [];
+  }
+  if (SW.want !== key) {
+    SW.want = key;
+    if (SW.priorKey !== priorKey) { const cand = []; pd.forEach(d => prior[d].forEach(a => cand.push(toC(a)))); SW.w.postMessage({ prior: cand, priorKey }); SW.priorKey = priorKey; }
+    SW.w.postMessage({ run: 1, id: ++SW.id, key, priorKey, dayKey: day, day: use.map(toC) });
+  }
+  return have ? have.s2 : [];
+}
+function buildDay(day) {
+  const R = D.days[day], rk = [R.rev.c, R.rev.f, R.rev.ch, R.rev.o, S.weight].join("|");
+  if (DAYS[day] && DAYS[day].rk === rk) return DAYS[day];
+  PT_OFF = D.ptOff(day);
+  const bars = R.candles.map(a => ({ t: a[0], o: a[1], h: a[2], l: a[3], c: a[4], v: a[5], m: ptMin(a[0]) })).filter(b => b.m >= 390 && b.m < 780);
+  const c0 = R.c0, ep = m => c0 + (m - 390) * 60;
+  let pv = 0, vv = 0; bars.forEach(b => { pv += (b.h + b.l + b.c) / 3 * b.v; vv += b.v; b.vw = vv ? pv / vv : b.c; });
+  const byM = {}; bars.forEach(b => byM[b.m] = b);
+  const atOrBefore = m => { for (let i = bars.length - 1; i >= 0; i--) if (bars[i].m <= m) return bars[i]; return null; };
+  const open = bars.length ? bars[0].o : null, b393 = bars.length && bars[0].m <= 393 ? atOrBefore(393) : null;
+  const F = R.frames;
+  const pByT = {}; R.points.forEach(p => pByT[p[0]] = p);
+  F.forEach(f => { f.m = ptMin(f.t); f.ks = f.d.map(r => r[0]); f.p = pByT[f.t] || [f.t, null, null, null, null, null, null, null, null]; });
+  const fAt = new Int16Array(800).fill(-1), cAt = new Int16Array(800).fill(-1);
+  for (let m = 390, j = -1, k = -1; m < 800; m++) {
+    while (j + 1 < F.length && F[j + 1].t <= ep(m) + 5) j++; fAt[m] = j;
+    while (k + 1 < R.chain.length && R.chain[k + 1].t <= ep(m)) k++; cAt[m] = k;
+  }
+  // levels per weighting per frame
+  const LV = { vol: [], oi: [] };
+  ["vol", "oi"].forEach(w => {
+    const col = w === "vol" ? 2 : 1, out = LV[w];
+    let lastFlip = null;
+    F.forEach((f, i) => {
+      const v = f.d.map(r => r[col]), ks = f.ks, s = f.s;
+      let net = 0, tot = 0, mx = 0; v.forEach(x => { net += x; tot += Math.abs(x); mx = Math.max(mx, Math.abs(x)); });
+      let cw = null, pw = null;
+      if (w === "oi") { cw = f.p[4]; pw = f.p[5]; }
+      else { let bc = 0, bp = 0; ks.forEach((k, j) => { if (k >= s && v[j] > bc) { bc = v[j]; cw = k; } if (k <= s && v[j] < bp) { bp = v[j]; pw = k; } }); }
+      const at = k => { const j = ks.indexOf(k); return j < 0 ? 0 : v[j]; };
+      const tri = k => { if (k == null || !mx) return 0; const r = Math.abs(at(k)) / mx; return r > 0.66 ? 3 : r > 0.33 ? 2 : 1; };
+      const zg = tot ? zeroCross(ks, v, s) : null;
+      if (zg != null) lastFlip = { v: zg, t: f.t };
+      out.push({ net, tot, mx, cw, pw, mag: f.p[6], cwT: tri(cw), pwT: tri(pw), cwV: cw != null ? at(cw) : null, pwV: pw != null ? at(pw) : null,
+                 flip: zg, lastFlip: zg == null && lastFlip && f.t - lastFlip.t <= 600 ? lastFlip : null });
+    });
+    // flicker: 3+ strike changes in the last 15 min (walls); 3+ jumps over $1 (flip)
+    out.forEach((o, i) => {
+      let cwc = 0, pwc = 0, flc = 0;
+      for (let j = i; j > 0 && F[j].t > F[i].t - 900; j--) {
+        if (out[j].cw !== out[j - 1].cw) cwc++;
+        if (out[j].pw !== out[j - 1].pw) pwc++;
+        const a = out[j].flip, b = out[j - 1].flip; if (a != null && b != null && Math.abs(a - b) > 1) flc++;
+      }
+      o.cwFlick = cwc >= 3; o.pwFlick = pwc >= 3; o.flipFlick = flc >= 3; o.cwChg = cwc; o.pwChg = pwc;
+    });
+    // wall "since": first frame of the current strike run
+    out.forEach((o, i) => { o.cwSince = i && out[i - 1].cw === o.cw ? out[i - 1].cwSince : F[i].t; o.pwSince = i && out[i - 1].pw === o.pw ? out[i - 1].pwSince : F[i].t; });
+  });
+  // story engine (unchanged file): prior sessions seed SMA17/ROC and the 20-day relative volume. Prepared again only when the bars change.
+  const s2 = storyBars(day, R);
+  // outlook levels
+  const ol = (R.outlook && R.outlook.levels || []).map(L => {
+    const k = L.kind, fam = k === "pivot" ? "piv" : (k === "vah" || k === "val" || k === "poc") ? "va" : (/high|low/.test(k)) ? "hl" : "map";
+    let name = String(L.short || k).replace("(all-exp)", "").trim();
+    if (fam === "map") name = ({ call_wall: "CW", put_wall: "PW", flip: "FLIP", oi_magnet: "MAG" }[k] || name) + "·all";
+    name = name.replace("ON HIGH", "ON H").replace("ON LOW", "ON L");
+    return { kind: k, fam, price: L.price, name };
+  }).filter(L => L.price != null && isFinite(L.price));
+  const dm = { day, R, rk, bars, byM, atOrBefore, open, b393, c0, ep, F, fAt, cAt, LV, s2, ol, chain: R.chain, oi: R.oi, trades: (D.trades[day] || []) };
+  dm.events = { vol: buildEvents(dm, "vol"), oi: buildEvents(dm, "oi") };
+  dm.fills = buildFills(dm);
+  DAYS[day] = dm; return dm;
+}
+
+/* G7 events (per weighting) + common events (drive, story phase, exit marks). Each stamped with when it is known. */
+function buildEvents(dm, w) {
+  const F = dm.F, L = dm.LV[w], col = w === "vol" ? 2 : 1, ev = [];
+  // wall shifts, counted only after the new strike holds 5 min
+  ["cw", "pw"].forEach(key => {
+    let conf = null, cand = null, cnt = 0, candT = 0;
+    L.forEach((o, i) => {
+      const raw = o[key]; if (raw == null) return;
+      if (conf == null) { conf = raw; return; }
+      if (raw === conf) { cand = null; cnt = 0; return; }
+      if (raw !== cand) { cand = raw; cnt = 1; candT = F[i].t; } else cnt++;
+      if (cand != null && F[i].t - candT >= 300) {
+        ev.push({ t: F[i].t, type: key === "cw" ? "CALL WALL SHIFT" : "PUT WALL SHIFT", col: key === "cw" ? COL.cw : COL.pw,
+          txt: conf + " → " + cand + " · held 5 min (since " + hm(ptMin(candT)) + ")" });
+        conf = cand; cand = null; cnt = 0;
+      }
+    });
+  });
+  // GEX BUILD-UP (volume weighting only; OI gamma is fixed overnight positioning and only moves with price):
+  // within $3 of price, the bar itself grew 25%+ with the same sign, its share of total |gamma| rose 8+ points in 15 min, now 10%+ of the total
+  const cool = {};
+  if (w === "vol") F.forEach((f, i) => {
+    if (!L[i].tot) return;
+    let j = i; while (j > 0 && F[j - 1].t >= f.t - 900) j--;
+    if (f.t - F[j].t < 840 || !L[j].tot) return;
+    const prev = {}; F[j].d.forEach(r => prev[r[0]] = r[col]);
+    f.d.forEach(r => {
+      const k = r[0], v = r[col], sh = Math.abs(v) / L[i].tot, pv0 = prev[k] == null ? 0 : prev[k], sh0 = Math.abs(pv0) / L[j].tot;
+      const grew = pv0 !== 0 && Math.sign(v) === Math.sign(pv0) && Math.abs(v) >= 1.25 * Math.abs(pv0);
+      if (grew && Math.abs(k - f.s) <= 3 && sh - sh0 >= 0.08 && sh >= 0.10 && !(cool[k] > f.t)) {
+        cool[k] = f.t + 1200;
+        ev.push({ t: f.t, type: "GEX BUILD-UP · " + k, col: COL.vwap,
+          txt: fmtG(pv0, true) + " → " + fmtG(v, true) + " in 15 min · share " + Math.round(sh0 * 100) + "% → " + Math.round(sh * 100) + "% · " + (v < 0 ? "short γ (amplifies)" : "long γ (dampens)") });
+      }
+    });
+  });
+  // FLIP CROSS: 2 completed closes on the new side of zero gamma (not while the flip itself flickers), 10-min cooldown
+  let side = 0, pend = 0, pendN = 0, coolT = 0;
+  dm.bars.forEach((b, bi) => {
+    const fi = dm.fAt[b.m + 1]; if (fi < 0) return; const o = L[fi]; if (o.flip == null || o.flipFlick) return;
+    const sd = b.c > o.flip ? 1 : -1;
+    if (!side) { side = sd; return; }
+    if (sd === side) { pend = 0; pendN = 0; return; }
+    if (sd === pend) pendN++; else { pend = sd; pendN = 1; }
+    if (pendN >= 2 && dm.ep(b.m + 1) >= coolT) {
+      ev.push({ t: dm.ep(b.m + 1), type: "FLIP CROSS " + (sd > 0 ? "↑" : "↓"), col: COL.flip,
+        txt: "QQQ " + f2(b.c) + (sd > 0 ? " back above" : " under") + " zero gamma " + f2(o.flip) + (sd > 0 ? " · dealers dampen" : " · dealers amplify") });
+      side = sd; pend = 0; pendN = 0; coolT = dm.ep(b.m + 1) + 600;
+    }
+  });
+  // common: drive decision (frozen at 6:34), story phase changes, exit marks
+  const b33 = dm.b393, pct = b33 ? (b33.c / dm.open - 1) * 100 : 0;
+  if (b33) ev.push({ t: dm.ep(394), type: Math.abs(pct) >= 0.15 ? "DRIVE MORNING" : "NOT A DRIVE", col: "#9aa4b2",
+    txt: "6:33 close " + (pct >= 0 ? "+" : "") + pct.toFixed(2) + "% from the open" + (Math.abs(pct) >= 0.15 ? " · hold only, no new till 7:00" : " (< 0.15%) · drive light off today") });
+  let ph = null;
+  if (dm.R.storyHist) dm.R.storyHist.phases.forEach(r => { if (r.phase !== ph) { if (ph !== null || r.phase !== "BOX") ev.push({ t: dm.ep(390 + 2 * clkBar(r.at) + 2), type: "STORY · " + r.phase.replace("LEG2", "PHASE 2").replace("RIDE", "PHASE 1"), col: "#7d8fb0", txt: r.line }); ph = r.phase; } });
+  const rows = dm.s2.length && !dm.R.storyHist ? SE.runDay(dm.s2) : [];
+  rows.forEach((r, i) => { if (r.phase !== ph) { if (ph !== null || r.phase !== "BOX") ev.push({ t: dm.ep(s2m(dm, i) + 2), type: "STORY · " + r.phase.replace("LEG2", "PHASE 2").replace("RIDE", "PHASE 1"), col: "#7d8fb0", txt: r.line }); ph = r.phase; } });
+  SE.exitMarks(dm.s2).marks.forEach(mk => ev.push({ t: dm.ep(s2m(dm, mk.bar) + 2), type: "EXIT " + (mk.dir < 0 ? "P" : "C") + (mk.kind === "half" ? " ½" : " · out"), col: "#cfd6df",
+    txt: (mk.kind === "half" ? "2σ past VWAP " + (mk.dir < 0 ? "down" : "up") + " → sell half" : "ROC turned → sell the rest") + " (story_engine exit mark)" }));
+  ev.sort((a, b) => a.t - b.t);
+  return ev;
+}
+
+function clkBar(c) { const a = String(c).split(":").map(Number); return (a[0] * 60 + a[1] - 390) / 2; }   // "7:34" -> 2-min bar index
+function s2m(dm, i) { const x = dm.s2[i]; return x ? 390 + 2 * x.b : 390 + 2 * i; }   // start minute (PT) of 2-min story bar i (IEX can skip a bucket)
+/* Dec 30 fills: classify each BUY like the hole study (fresh / add / re-buy after a same-side loss / flip after a loss, 10 min) */
+function buildFills(dm) {
+  const out = [], pos = {}, closed = [];
+  dm.trades.forEach(tr => {
+    const [clk, act, side, k, q, px] = tr, [h, mm] = clk.split(":").map(Number), m = h * 60 + mm, key = side + k;
+    const f = { m, clk, act, side, k, q, px, key };
+    if (act === "BUY") {
+      const p = pos[key];
+      if (p && p.q > 0) { f.ctx = p.ctx; f.add = true; p.cost += q * px; p.q += q; }
+      else {
+        const last = closed.filter(c => m - c.m <= 10).pop();
+        f.ctx = last && last.pnl < 0 ? (last.side === side ? "re-buy" : "flip after loss") : "fresh";
+        pos[key] = { q, cost: q * px, ctx: f.ctx, t0: m, side, k };
+      }
+      f.avg = pos[key].cost / pos[key].q;
+    } else {
+      const p = pos[key]; const avg = p.cost / p.q; f.avg = avg; f.t0 = p.t0; f.pnl = Math.round((px - avg) * q * 100); p.q -= q; p.cost = avg * p.q;
+      if (p.q <= 0) { closed.push({ m, side, pnl: f.pnl + (p.pnlAcc || 0) }); delete pos[key]; } else p.pnlAcc = (p.pnlAcc || 0) + f.pnl;
+    }
+    out.push(f);
+  });
+  return out;
+}
+
+/* =====================================================================================================
+   PER-MINUTE STATE (only data known at S.T)
+   ===================================================================================================== */
+function pocOf(B) {                                         // dashboard2 chopCard math: $0.25 bins, volume spread over high-low, since 6:30
+  const bins = {}; B.forEach(k => { const lo = Math.round(k.l * 4), hi = Math.round(k.h * 4); for (let b = lo; b <= hi; b++) bins[b] = (bins[b] || 0) + k.v / (hi - lo + 1); });
+  let pb = null, best = -1; Object.keys(bins).forEach(b => { if (bins[b] > best) { best = bins[b]; pb = +b; } }); return pb == null ? null : pb / 4;
+}
+/* PIN CLOCK: copied from dashboard2.html pinClock (unchanged logic) */
+function pinClock(c, nowM) {
+  var k = (c || []).filter(function (x) { return x && x.c != null && isFinite(x.c) && x.m + 1 <= nowM; }), n = k.length, age = [], P = { ready: nowM >= 45, n: n };
+  for (var t = 0, s = 0, qh = [], ql = [], h0 = 0, l0 = 0; t < n; t++) { var v = k[t].c;
+    while (qh.length > h0 && k[qh[qh.length - 1]].c <= v) qh.pop(); qh.push(t);
+    while (ql.length > l0 && k[ql[ql.length - 1]].c >= v) ql.pop(); ql.push(t);
+    while (k[qh[h0]].c - k[ql[l0]].c > 2) { s++; if (qh[h0] < s) h0++; if (ql[l0] < s) l0++; }
+    age.push([t - s + 1, k[qh[h0]].c, k[ql[l0]].c]); }
+  if (!n) return P;
+  var L = age[n - 1], all = (c || []).filter(function (x) { return x && x.c != null && isFinite(x.c); });
+  P.age = L[0]; P.top = L[1]; P.bot = L[2]; P.mid = (L[1] + L[2]) / 2; P.lastM = k[n - 1].m; P.px = all[all.length - 1].c;
+  P.state = P.age >= 90 ? "deep pin" : P.age >= 60 ? "solid pin" : P.age >= 45 ? "CHOP box" : "counting";
+  P.odds = P.age >= 120 ? [37, 80] : P.age >= 90 ? [49, 77] : P.age >= 60 ? [59, 77] : P.age >= 45 ? [69, 79] : null;
+  var w = P.top - P.bot, f = w > 0 ? (P.px - P.bot) / w : 0.5;
+  P.pos = P.px > P.top ? "above the top" : P.px < P.bot ? "below the bottom" : f > 2 / 3 ? "top third" : f < 1 / 3 ? "bottom third" : "middle third";
+  var bx = [], cur = null;
+  for (var j = 0; j < n; j++) { if (age[j][0] >= 45) { if (!cur) cur = { conf: j }; cur.end = j; } else if (cur) { cur.brk = j; bx.push(cur); cur = null; } }
+  for (var b = bx.length - 1; b >= 0; b--) if (bx[b].brk != null) { if ((P.lastM - P.age + 1) - k[bx[b].end].m > 120) break; var e = age[bx[b].end], em = (e[1] + e[2]) / 2, dn = !(k[bx[b].brk].c > em);
+    P.prev = { conf: k[bx[b].conf].m, end: k[bx[b].end].m, dir: dn ? "down" : "up", mid: em };
+    if (dn ? P.mid < em : P.mid > em) P.stair = P.prev.dir; break; }
+  return P;
+}
+/* CHOP METER: dashboard2.html chopCard math (score 0-6) */
+function chopMeter(c) {
+  const n = c.length; if (n < 15 || !c.some(k => k.v > 0)) return { n };
+  let pv = 0, vv = 0, vw = 0; const side = [];
+  c.forEach(k => { pv += (k.h + k.l + k.c) / 3 * k.v; vv += k.v; vw = vv ? pv / vv : k.c; side.push(k.c > vw); });
+  let tr = 0; for (let i = n - 14; i < n; i++) { const k = c[i], pc = c[i - 1] ? c[i - 1].c : k.c; tr += Math.max(k.h - k.l, Math.abs(k.h - pc), Math.abs(k.l - pc)); }
+  const atr = tr / 14 || 0.01, last = c[n - 1], d = Math.abs(last.c - vw) / atr; let x = 0;
+  for (let j = Math.max(1, n - 30); j < n; j++) if (side[j] !== side[j - 1]) x++;
+  let q = 0, rng = null; const th = last.m + 1;
+  if (n >= 30 && th >= 30 && D.rng30 && D.rng30[th]) { let hi = -1e9, lo = 1e9; for (let j = n - 30; j < n; j++) { hi = Math.max(hi, c[j].h); lo = Math.min(lo, c[j].l); } rng = hi - lo; q = rng < 0.7 * D.rng30[th] ? 1 : 0; }
+  const s = (d < 1 ? 3 : d < 2 ? 2 : d < 3.5 ? 1 : 0) + (x >= 4 ? 2 : x >= 2 ? 1 : 0) + q;
+  return { n, s, d, x, q, atr, rng, usual: D.rng30 ? D.rng30[th] : null, label: s >= 4 ? "CHOP" : s === 3 ? "MIXED" : "TRENDING", odds: s >= 4 ? "about 1 in 2" : s === 3 ? "about 3 in 10" : "about 1 in 8" };
+}
+function WT() { return G.wEff || S.weight; }   // effective GEX weighting (Volume falls back to OI while the frame has no volume gamma)
+function nowE(dm) { return S.live && S.follow ? Date.now() / 1000 : dm.ep(S.T); }   // "now" for staleness: the real clock live, the replay minute otherwise
+function chainAt(dm, m) { const i = dm.cAt[Math.min(m, 799)]; return i < 0 ? null : dm.chain[i]; }
+
+function state() {
+  const dm = buildDay(S.day), T = S.T, B = dm.bars.filter(b => b.m < T), idx = B.length, last = B[idx - 1] || null;
+  const st = { dm, T, idx, B, last };
+  st.fi = dm.fAt[T]; st.ci = dm.cAt[Math.min(T, 799)];
+  if (S.live && S.follow) { st.fi = dm.F.length - 1; st.ci = dm.chain.length - 1; }   // following now: the newest frame / chain snapshot (stamped a few s into this minute)
+  G.wEff = S.weight; st.frame = st.fi >= 0 ? dm.F[st.fi] : null;
+  if (S.weight === "vol" && st.fi >= 0 && !dm.LV.vol[st.fi].tot && dm.LV.oi[st.fi].tot) G.wEff = "oi";   // the live logger has no volume gamma before ~6:45: show OI, say so
+  st.wFall = G.wEff !== S.weight; st.lv = st.fi >= 0 ? dm.LV[WT()][st.fi] : null;
+  st.chain = st.ci >= 0 ? dm.chain[st.ci] : null;
+  const R = dm.R, prevClose = R.outlook && R.outlook.prior ? R.outlook.prior.close : null;
+  st.open = dm.open != null ? dm.open : (st.frame ? st.frame.s : prevClose);
+  st.price = last ? last.c : (st.frame ? st.frame.s : st.open);
+  if (st.price == null) st.price = st.chain ? st.chain.s : null;
+  st.pre = !last && S.live && dm.bars.length === 0;
+  // forming bar (drawn, never read by a rule): live, following now, and it is the current minute
+  st.forming = null;
+  if (S.live && S.follow && R.forming) { const f = R.forming, m = ptMin(f[0]); if (m === T && m >= 390 && m < 780) st.forming = { t: f[0], o: f[1], h: f[2], l: f[3], c: f[4], v: f[5], m }; }
+  st.livePx = st.forming ? st.forming.c : st.price;
+  st.vwap = last ? last.vw : null;
+  st.poc = idx ? pocOf(B) : null;
+  // H1 re-buy check (H5: muted before 6:35, nothing at 6:30): last completed close vs the close 5 bars earlier
+  if (last) { const rb = last.m - 5 >= 390 ? dm.atOrBefore(last.m - 5) : null, ref = rb ? rb.c : st.open, refLab = rb ? hm(rb.m) : "6:30 open";
+    st.rebuy = { C: last.c > ref, P: last.c < ref, ref, refLab, muted: T < 395 }; }
+  // H2 drive: frozen at 6:34 from the 6:33 close
+  if (T >= 394 && dm.b393) { const pct = (dm.b393.c / dm.open - 1) * 100; st.drive = { on: Math.abs(pct) >= 0.15, pct, active: T < 420 }; }
+  // H3 at POC (after 6:45)
+  st.pocZone = T >= 405 && st.poc != null; st.atPoc = st.pocZone && last && Math.abs(last.c - st.poc) <= 1.25;
+  // C1 next-30 band
+  if (last) {
+    const lr = []; for (let i = 1; i < idx; i++) lr.push(Math.log(B[i].c / B[i - 1].c));
+    const ch = st.chain && nowE(dm) - st.chain.t <= 180 ? st.chain : null, iv = ch ? ch.iv : null, Sx = last.c, el0 = T - 390;
+    const bucket = el0 < 60 ? "open 6:45-7:29" : el0 < 150 ? "7:30-8:59" : "9:00-12:30";
+    const uiv = iv ? Sx * iv * Math.sqrt(30 / (390 * 252)) : null;
+    if (idx >= 16 && uiv) { const rv = pstdev(lr.slice(Math.max(0, idx - 31), idx - 1)), urv = Sx * rv * Math.sqrt(30), u = Math.sqrt(uiv * urv), k = D.next30_k["blend|" + bucket];
+      st.band = { h68: k[0] * u, h95: k[1] * u, how: "IV × 30-min realized blend", bucket, cal: idx >= 15 }; }
+    else if (uiv) { const k = D.next30_k["iv|open 6:45-7:29"]; st.band = { h68: k[0] * uiv, h95: k[1] * uiv, how: "IV only (uncalibrated before 6:45)", bucket: "open", cal: false }; }
+    else if (idx >= 16 && !dm.chain.length) {   // no chain at all for this day (replay without CSVs): realized only, labelled, never calibrated
+      const rv = pstdev(lr.slice(Math.max(0, idx - 31), idx - 1)), urv = Sx * rv * Math.sqrt(30), k = D.next30_k["blend|" + bucket];
+      if (urv > 0) st.band = { h68: k[0] * urv, h95: k[1] * urv, how: "realized only (no chain)", bucket, cal: false, rvOnly: true }; }
+    if (ch && ch.st) st.bracket = { h: 1.05 * ch.st, st: ch.st };
+  }
+  // story chip + exit marks (story_engine.js as-is, completed 2-min bars only)
+  const n2c = Math.floor((T - 390) / 2); let n2 = 0; while (n2 < dm.s2.length && dm.s2[n2].b < n2c) n2++;
+  const SH = dm.R.storyHist;
+  if (SH) { let row = null; SH.phases.forEach(p => { if (clkBar(p.at) < n2c) row = p; }); st.story = row; }   // replay: the site's story_history.json
+  else { const rows = n2 ? SE.runDay(dm.s2.slice(0, n2)) : []; st.story = rows.length ? rows[rows.length - 1] : null; }
+  const mk = n2 ? SE.exitMarks(dm.s2, n2).marks : []; st.exit = mk.length ? Object.assign({}, mk[mk.length - 1]) : null;
+  if (st.exit) { st.exit.doneM = s2m(dm, st.exit.bar) + 2; st.exit.age = T - st.exit.doneM; }
+  st.pin = pinClock(B.map(b => ({ m: b.m - 390, h: b.h, l: b.l, c: b.c, v: b.v })), T - 390);
+  st.chop = chopMeter(B.map(b => ({ m: b.m - 390, h: b.h, l: b.l, c: b.c, v: b.v })));
+  st.events = dm.events[WT()].filter(e => e.t <= dm.ep(T) + 5);
+  st.fills = S.live ? [] : dm.fills.filter(f => f.m <= T);
+  return st;
+}
+
+/* =====================================================================================================
+   LAYOUT / CANVAS
+   ===================================================================================================== */
+const DPR = Math.max(1, window.devicePixelRatio || 1);
+const G = {};
+function sizeCanvas(cv, w, h) { cv.style.width = w + "px"; cv.style.height = h + "px"; cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR); const c = cv.getContext("2d"); c.setTransform(DPR, 0, 0, DPR, 0, 0); return c; }
+function layout() {
+  const W = innerWidth, H = innerHeight, big = W >= 1700;
+  const r = document.documentElement.style;
+  r.setProperty("--side", (big ? 336 : 290) + "px");
+  r.setProperty("--p1", (big ? 196 : 158) + "px"); r.setProperty("--p2", (big ? 140 : 104) + "px"); r.setProperty("--p3", (big ? 136 : 104) + "px");
+  r.setProperty("--lowH", Math.round((H - 70) * (big ? 0.25 : 0.285)) + "px");
+  const cp = el("chartPane").getBoundingClientRect(), lp = el("lowPane").getBoundingClientRect();
+  G.W = Math.floor(cp.width) - 2; G.H = Math.floor(cp.height) - 1;
+  G.LW = big ? 142 : 120; G.AW = big ? 60 : 54; G.plotR = G.W - G.LW - G.AW;
+  G.top = 100; G.bot = G.H - 26;                            // candles live between; top lane = price box + chips, bottom lane = drive label
+  G.cH = sizeCanvas(el("cvHeat"), G.W, G.H); G.cM = sizeCanvas(el("cvMain"), G.W, G.H); G.cO = sizeCanvas(el("cvOver"), G.W, G.H);
+  G.lW = Math.floor(lp.width) - 2; G.lH = Math.floor(lp.height) - 2; G.cL = sizeCanvas(el("cvMM"), G.lW, G.lH);
+  ["pf1", "pf2", "pf3"].forEach((id, i) => { const b = el(id).getBoundingClientRect(); const cv = el(["cvGex", "cvHG", "cvCP"][i]); G["p" + i] = { c: sizeCanvas(cv, Math.floor(b.width) - 2, G.H), w: Math.floor(b.width) - 2 }; });
+  G.cS = sizeCanvas(el("cvSpark"), 84, 20);
+  G.keys = {};
+}
+
+function dm0ol(st) { return st.dm.ol.filter(L => S.L["o_" + L.fam]); }
+/* scales for the current minute */
+function scales(st) {
+  const T = st.T, x0 = S.span >= 999 ? 390 : Math.max(390, T - S.span), x1 = Math.max(T, x0 + 50);
+  const FUT = G.W > 1000 ? 136 : 118, X = m => (m - x0) / (x1 - x0) * (G.plotR - FUT);
+  let lo = 1e9, hi = -1e9; const inc = p => { if (p != null && isFinite(p)) { lo = Math.min(lo, p); hi = Math.max(hi, p); } };
+  st.B.forEach(b => { if (b.m >= x0) { inc(b.h); inc(b.l); if (S.L.vwap) inc(b.vw); } });
+  if (!st.B.length) { inc(st.price - 2); inc(st.price + 2); if (st.pre && S.L.outlook) dm0ol(st).forEach(L => { if (Math.abs(L.price - st.price) <= 6) inc(L.price); }); }
+  if (st.forming && st.forming.m >= x0) { inc(st.forming.h); inc(st.forming.l); }
+  if (S.L.poc) inc(st.poc);
+  if (S.L.band && st.band) { inc(st.price + st.band.h95); inc(st.price - st.band.h95); }
+  const mid = (lo + hi) / 2; if (hi - lo < 5) { lo = mid - 2.5; hi = mid + 2.5; }
+  const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+  if (S.live) { lo = Math.floor(lo * 2) / 2; hi = Math.ceil(hi * 2) / 2; }   // live: $0.50 steps, so a new tick rarely rescales (and re-paints the heat)
+  const Y = p => G.top + (hi - p) / (hi - lo) * (G.bot - G.top), P = y => hi - (y - G.top) / (G.bot - G.top) * (hi - lo);
+  return { x0, x1, X, Y, P, lo, hi, pMax: P(0), pMin: P(G.H), FUT };
+}
+
+/* =====================================================================================================
+   DRAW: HEATMAP (G1) — own canvas, redrawn only when the GEX frame / view / settings change (once a minute live)
+   ===================================================================================================== */
+function drawHeat(st, sc) {
+  const key = [S.day, st.fi, sc.x0, sc.x1, sc.lo.toFixed(2), sc.hi.toFixed(2), WT(), S.L.heat, S.L.tint, JSON.stringify(S.heat), G.W, G.H, st.lv && st.lv.flip].join("|");
+  if (G.keys.heat === key) return false; G.keys.heat = key;
+  const c = G.cH, dm = st.dm, col = WT() === "vol" ? 2 : 1; c.clearRect(0, 0, G.W, G.H);
+  c.save(); c.beginPath(); c.rect(0, 0, G.plotR, G.H); c.clip();
+  // G4 optional regime tint (above / below zero gamma, very faint)
+  const fl = st.lv ? (st.lv.flip != null ? st.lv.flip : st.lv.lastFlip && st.lv.lastFlip.v) : null;
+  if (S.L.tint && fl != null) { const y = sc.Y(fl); c.fillStyle = "rgba(25,195,177,.05)"; c.fillRect(0, 0, G.plotR, clamp(y, 0, G.H)); c.fillStyle = "rgba(232,69,124,.06)"; c.fillRect(0, clamp(y, 0, G.H), G.plotR, G.H); }
+  if (S.L.heat) {
+    const pal = PAL[S.heat.pal], amax = { soft: 0.4, med: 0.62, strong: 0.9 }[S.heat.contrast], cut = S.heat.cut / 100;
+    const sh = Math.abs(sc.Y(0) - sc.Y(1));                // px per $1 strike
+    let mx = 0; for (let m = sc.x0; m < S.T; m++) { const fi = dm.fAt[m + 1]; if (fi >= 0) mx = Math.max(mx, dm.LV[WT()][fi].mx); }
+    for (let m = sc.x0; m < S.T; m++) {
+      const fi = dm.fAt[m + 1]; if (fi < 0 || !mx) continue; const f = dm.F[fi];
+      const xa = sc.X(m), xb = sc.X(m + 1);
+      f.d.forEach(r => {
+        const v = r[col], a0 = Math.abs(v) / mx; if (a0 < cut) return; const a = Math.sqrt(a0);   // sqrt: small strikes stay visible
+        const y = sc.Y(r[0]); if (y < -sh || y > G.H + sh) return;
+        const rgb = v >= 0 ? pal[0] : pal[1], al = amax * Math.pow((a - Math.sqrt(cut)) / (1 - Math.sqrt(cut)), 1.1) + 0.05;
+        if (S.heat.mode === "field") { const wd = xb - xa + 0.6;   // soft glow: 3 nested bands
+          c.fillStyle = "rgba(" + rgb + "," + (al * 0.22).toFixed(3) + ")"; c.fillRect(xa, y - sh * 0.48, wd, sh * 0.96);
+          c.fillStyle = "rgba(" + rgb + "," + (al * 0.45).toFixed(3) + ")"; c.fillRect(xa, y - sh * 0.30, wd, sh * 0.60);
+          c.fillStyle = "rgba(" + rgb + "," + (al * 0.65).toFixed(3) + ")"; c.fillRect(xa, y - sh * 0.13, wd, sh * 0.26); }
+        else { c.fillStyle = "rgba(" + rgb + "," + Math.min(0.95, al * 1.4).toFixed(3) + ")"; const th = Math.max(1.5, Math.min(5, 1 + a * 4)); c.fillRect(xa, y - th / 2, xb - xa + 0.6, th); }
+      });
+    }
+  }
+  c.restore(); return true;
+}
+
+/* =====================================================================================================
+   DRAW: MAIN (candles, lines, labels, axis) — candle layer
+   ===================================================================================================== */
+function line(c, x0, x1, y, color, dash, w, alpha) { c.save(); c.globalAlpha = alpha == null ? 1 : alpha; c.strokeStyle = color; c.lineWidth = w; c.setLineDash(dash); c.lineCap = dash.length && dash[0] < 2 ? "round" : "butt"; c.beginPath(); c.moveTo(x0, Math.round(y) + 0.5); c.lineTo(x1, Math.round(y) + 0.5); c.stroke(); c.restore(); }
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function hatch(c, x, y, w, h, color, gap) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeStyle = color; c.lineWidth = 1; c.beginPath(); for (let i = -h; i < w + h; i += gap) { c.moveTo(x + i, y + h); c.lineTo(x + i + h, y); } c.stroke(); c.restore(); }
+
+function drawMain(st, sc) {
+  const c = G.cM, dm = st.dm, T = st.T, X = sc.X, Y = sc.Y, PR = G.plotR; c.clearRect(0, 0, G.W, G.H);
+  c.font = "11px Inter, 'Segoe UI', 'DM Sans', sans-serif"; c.textBaseline = "middle";
+  // grid
+  const step = (sc.hi - sc.lo) > 14 ? 2 : (sc.hi - sc.lo) > 7 ? 1 : 0.5;
+  c.strokeStyle = COL.grid; c.lineWidth = 1;
+  for (let p = Math.ceil(sc.pMin / step) * step; p <= sc.pMax; p += step) { const y = Math.round(Y(p)) + 0.5; c.beginPath(); c.moveTo(0, y); c.lineTo(PR, y); c.stroke(); }
+  for (let m = Math.ceil(sc.x0 / 15) * 15; m <= sc.x1; m += 15) { const x = Math.round(X(m)) + 0.5; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, G.H); c.stroke(); }
+  const xNow = X(T);
+  // future area (band lives here)
+  c.fillStyle = "rgba(255,255,255,.012)"; c.fillRect(xNow, 0, PR - xNow, G.H);
+  c.save(); c.strokeStyle = "#2a3344"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(Math.round(xNow) + 0.5, 0); c.lineTo(Math.round(xNow) + 0.5, G.H); c.stroke(); c.restore();
+  // H2 DRIVE shade 6:34-7:00 (frozen at 6:34)
+  if (S.L.drive && st.drive && st.drive.on) {
+    const xa = X(394), xb = X(Math.min(420, T)); if (xb > xa) {
+      c.fillStyle = "rgba(154,164,178," + (st.drive.active ? 0.09 : 0.05) + ")"; c.fillRect(xa, 0, xb - xa, G.H);
+      hatch(c, xa, 0, xb - xa, G.H, "rgba(154,164,178," + (st.drive.active ? 0.12 : 0.06) + ")", 9);
+      c.save(); c.fillStyle = st.drive.active ? "#d5dbe3" : "#7d8796"; c.font = "700 11px Inter, 'Segoe UI', sans-serif"; c.fillText("DRIVE · hold only, no new till 7:00", Math.max(4, xa + 4), G.H - 12); c.restore();
+    }
+  }
+  // H3 POC zone ±1.25 after 6:45 (hatched so it never reads as negative gamma)
+  if (S.L.poc && st.pocZone) {
+    const ya = Y(st.poc + 1.25), yb = Y(st.poc - 1.25), xa = X(405);
+    c.fillStyle = "rgba(213,140,255," + (st.atPoc ? 0.07 : 0.04) + ")"; c.fillRect(xa, ya, PR - xa, yb - ya);
+    hatch(c, xa, ya, PR - xa, yb - ya, "rgba(213,140,255," + (st.atPoc ? 0.16 : 0.08) + ")", 12);
+  }
+  // C1 next-30 band: 68% dark / 95% light fill, no lines, from the latest bar 30 min ahead
+  if (S.L.band && st.band && st.last) {
+    const xa = xNow + 2, xb = xNow + sc.FUT - 6, p = st.price;
+    c.fillStyle = "rgba(" + COL.band + ",.13)"; c.fillRect(xa, Y(p + st.band.h95), xb - xa, Y(p - st.band.h95) - Y(p + st.band.h95));
+    c.fillStyle = "rgba(" + COL.band + ",.30)"; c.fillRect(xa, Y(p + st.band.h68), xb - xa, Y(p - st.band.h68) - Y(p + st.band.h68));
+    G.bandLabel = () => {               // drawn last so no line runs through it
+      c.save(); c.textAlign = "left";
+      const above = Y(p + st.band.h95) - 26, ty = above >= G.top - 4 ? above : clamp(Y(p + st.band.h95) + 12, G.top + 2, G.H - 40);
+      c.fillStyle = "rgba(10,13,18,.92)"; rr(c, xa + 1, ty - 8, Math.min(xb - xa - 2, 124), 27, 4); c.fill();
+      c.fillStyle = "#9cc3ff"; c.font = "600 10.5px Inter, 'Segoe UI', sans-serif"; c.fillText("next 30 min 68%/95%", xa + 3, ty);
+      c.fillStyle = st.band.cal ? "#9db4d8" : "#e0a040"; c.font = "10px Inter, 'Segoe UI', sans-serif";
+      c.fillText(st.band.cal ? "±" + f2(st.band.h68) + " / ±" + f2(st.band.h95) : st.band.rvOnly ? "realized only · no chain" : "IV only (uncalibrated)", xa + 3, ty + 12); c.restore(); };
+  }
+  if (S.L.band && !st.band && st.last) { c.save(); c.fillStyle = "#e0a040"; c.font = "600 10.5px Inter, sans-serif"; c.fillText("next-30 band off", xNow + 6, Y(st.price) - 16); c.fillText("chain stale / missing", xNow + 6, Y(st.price) - 3); c.restore(); }
+  // levels (lines across the plot); labels collected for the right-edge column
+  const labs = []; if (!(S.L.band && st.band && st.last)) G.bandLabel = null;
+  const crossed = p => st.B.some(b => b.l <= p && p <= b.h);
+  let olShow = dm.ol.filter(L => S.L["o_" + L.fam]);
+  if (S.olMode === "near") { const up = olShow.filter(L => L.price >= st.price).sort((a, b) => a.price - b.price)[0], dn = olShow.filter(L => L.price < st.price).sort((a, b) => b.price - a.price)[0]; olShow = [up, dn].filter(Boolean); }
+  if (S.L.outlook) olShow.forEach(L => {
+    const cx = crossed(L.price), a = cx ? 0.28 : 0.62;
+    line(c, 0, PR, Y(L.price), COL[L.fam], DASH[L.fam], WID[L.fam], a);
+    const far = Math.abs(L.price - st.price) > 3;
+    labs.push({ p: L.price, txt: L.name + " " + (L.price % 1 ? f2(L.price) : L.price), col: COL[L.fam], dash: DASH[L.fam], w: WID[L.fam], a: (cx ? 0.45 : 0.9) * (far ? 0.7 : 1), prio: 1, fam: L.fam, small: far });
+  });
+  const lv = st.lv, F = st.frame;
+  if (lv) {
+    // G4 zero gamma / flip
+    if (S.L.flip) {
+      const cur = lv.flip, lf = lv.lastFlip, val = cur != null ? cur : lf && lf.v, stale = cur == null, flick = lv.flipFlick;
+      if (val != null) { line(c, 0, PR, Y(val), COL.flip, DASH.flip, WID.flip, stale || flick ? 0.38 : 0.9);
+        labs.push({ p: val, txt: (stale || flick ? "~" : "") + "FLIP " + f2(val) + (stale ? " ·" + hm(ptMin(lf.t)) : ""), col: COL.flip, dash: DASH.flip, w: WID.flip, a: stale || flick ? 0.55 : 1, prio: 3 }); }
+      else if (lv.tot) labs.push({ p: lv.net < 0 ? sc.pMax + 50 : sc.pMin - 50, txt: (G.W > 1000 ? "no FLIP ±$15 · all " : "no FLIP · ") + (lv.net < 0 ? "short" : "long") + " γ", col: COL.flip, dash: DASH.flip, w: WID.flip, a: 0.8, prio: 3, edgeFirst: true });
+    }
+    // G2 walls (+ G6 flicker dimming) + G3 magnet
+    const wallLine = (k, key, since, flick, tri, sym) => {
+      if (k == null) return;
+      let xa = 0, xb = PR;
+      if (S.wallMode === "till") { xa = X(Math.max(sc.x0, ptMin(since))); const hit = st.B.find(b => b.t >= since && b.l <= k && k <= b.h); if (hit) xb = X(hit.m + 1); }
+      line(c, xa, xb, Y(k), "#05070a", [], WID[key] + 3, flick ? 0.4 : 0.85);          // dark casing: visible on its own heat row
+      line(c, xa, xb, Y(k), COL[key], DASH[key], WID[key], flick ? 0.35 : 1);
+      if (S.wallMode === "till" && xb < PR) { c.save(); c.globalAlpha = 0.9; c.fillStyle = COL[key]; c.beginPath(); c.arc(xb, Y(k), 2.6, 0, 7); c.fill(); c.restore(); }
+      return (flick ? "~" : "") + (key === "cw" ? "CW " : "PW ") + k + " " + sym.repeat(Math.max(1, tri));
+    };
+    let cwT = null, pwT = null;
+    if (S.L.walls) { cwT = wallLine(lv.cw, "cw", lv.cwSince, lv.cwFlick, lv.cwT, "▼"); pwT = wallLine(lv.pw, "pw", lv.pwSince, lv.pwFlick, lv.pwT, "▲"); }
+    const magMerge = S.L.mag && lv.mag != null && S.L.walls && lv.mag === lv.cw;
+    if (cwT) labs.push({ p: lv.cw, txt: magMerge ? cwT.replace("CW", "CW·MAG") : cwT, col: COL.cw, dash: DASH.cw, w: WID.cw, a: lv.cwFlick ? 0.5 : 1, prio: 4, tag: true });
+    if (pwT) labs.push({ p: lv.pw, txt: pwT, col: COL.pw, dash: DASH.pw, w: WID.pw, a: lv.pwFlick ? 0.5 : 1, prio: 4, tag: true });
+    if (S.L.mag && lv.mag != null && !magMerge) { line(c, 0, PR, Y(lv.mag), COL.mag, DASH.mag, WID.mag, 0.9); labs.push({ p: lv.mag, txt: "MAG " + lv.mag, col: COL.mag, dash: DASH.mag, w: WID.mag, a: 1, prio: 3 }); }
+  }
+  // POC line (H3)
+  if (S.L.poc && st.poc != null) { line(c, 0, PR, Y(st.poc), COL.poc, DASH.poc, WID.poc, 0.95); labs.push({ p: st.poc, txt: "POC " + f2(st.poc), col: COL.poc, dash: DASH.poc, w: WID.poc, a: 1, prio: 4 }); }
+  // candles (neutral: light filled up, mid-grey down)
+  const bw = Math.max(1, (X(1) - X(0)) * 0.68);
+  st.B.forEach(b => { if (b.m < sc.x0) return; const x = X(b.m) + (X(b.m + 1) - X(b.m)) / 2, up = b.c >= b.o;
+    c.strokeStyle = up ? "#aeb7c3" : "#7c8796"; c.lineWidth = 1; c.beginPath(); c.moveTo(Math.round(x) + 0.5, Y(b.h)); c.lineTo(Math.round(x) + 0.5, Y(b.l)); c.stroke();
+    const ya = Y(Math.max(b.o, b.c)), yb = Y(Math.min(b.o, b.c)); c.fillStyle = up ? COL.up : COL.dn; c.fillRect(x - bw / 2, ya, bw, Math.max(1, yb - ya));
+    if (!up) { c.strokeStyle = "#8a95a3"; c.strokeRect(x - bw / 2 + 0.5, ya + 0.5, bw - 1, Math.max(0, yb - ya - 1)); } });
+  // forming bar (live): drawn hollow and lighter; no rule reads it
+  if (st.forming) { const b = st.forming, x = X(b.m) + (X(b.m + 1) - X(b.m)) / 2, ya = Y(Math.max(b.o, b.c)), yb = Y(Math.min(b.o, b.c));
+    c.save(); c.globalAlpha = 0.75; c.strokeStyle = "#cfd6df"; c.lineWidth = 1; c.beginPath(); c.moveTo(Math.round(x) + 0.5, Y(b.h)); c.lineTo(Math.round(x) + 0.5, Y(b.l)); c.stroke();
+    c.setLineDash([2, 2]); c.strokeRect(x - bw / 2 + 0.5, ya + 0.5, bw - 1, Math.max(1, yb - ya - 1)); c.restore(); }
+  // T1 VWAP: the only thick solid line
+  if (S.L.vwap && st.B.length) { c.save(); c.strokeStyle = COL.vwap; c.lineWidth = WID.vwap; c.lineJoin = "round"; c.beginPath(); let s0 = false;
+    st.B.forEach(b => { if (b.m < sc.x0) return; const x = X(b.m + 0.5), y = Y(b.vw); if (!s0) { c.moveTo(x, y); s0 = true; } else c.lineTo(x, y); }); c.stroke(); c.restore();
+    labs.push({ p: st.vwap, txt: "VWAP " + f2(st.vwap), col: COL.vwap, dash: [], w: 2.6, a: 1, prio: 5 }); }
+  // T3 exit mark: small diamond at the bar (the words live in the chip row, never on the candles)
+  if (S.L.exits && st.exit && st.exit.age < 30) { const b = dm.byM[st.exit.doneM - 1]; if (b && b.m >= sc.x0) { const x = X(b.m + 0.5), y = st.exit.dir < 0 ? Y(b.l) + 9 : Y(b.h) - 9;
+    c.save(); c.globalAlpha = st.exit.age >= 10 ? 0.4 : 1; c.fillStyle = "#e9edf2"; c.strokeStyle = "#0a0d12"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y); c.lineTo(x, y + 5); c.lineTo(x - 5, y); c.closePath(); c.fill(); c.stroke(); c.restore(); } }
+  // my fills (toggle): ▲ buy under the bar, ▽ sell over it; sky = call, orange = put
+  if (S.L.fills) st.fills.forEach(f => { if (f.m < sc.x0) return; const b = dm.byM[f.m], ref = b && f.m < T ? b : st.last; if (!ref) return;
+    const x = X(f.m + 0.5), col = f.side === "C" ? "#56b4e9" : "#e69f00", n = st.fills.filter(g => g.m === f.m && g.act === f.act).indexOf(f);
+    c.save(); c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 1.6;
+    if (f.act === "BUY") { const y = Y(ref.l) + 8 + n * 9; c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x + 4.5, y + 4); c.lineTo(x - 4.5, y + 4); c.closePath(); c.fill(); }
+    else { const y = Y(ref.h) - 8 - n * 9; c.beginPath(); c.moveTo(x - 4.5, y - 4); c.lineTo(x + 4.5, y - 4); c.lineTo(x, y + 4); c.closePath(); c.stroke(); }
+    c.restore(); });
+  // price line (thin) to the axis
+  line(c, xNow, PR, Y(st.livePx), COL.pline, DASH.price, 1, 0.55);
+  if (G.bandLabel) G.bandLabel();
+
+  /* ---- right-edge label column (one column, stacked, leader lines) ---- */
+  c.fillStyle = "#0b0f15"; c.fillRect(PR, 0, G.W - PR, G.H);
+  c.strokeStyle = "#1d2430"; c.beginPath(); c.moveTo(PR + 0.5, 0); c.lineTo(PR + 0.5, G.H); c.moveTo(PR + G.LW + 0.5, 0); c.lineTo(PR + G.LW + 0.5, G.H); c.stroke();
+  const TH = 15, inside = [], above = [], below = [];
+  // merge same-family labels at the same price ("CW·MAG·all 680")
+  for (let i = 0; i < labs.length; i++) for (let j = labs.length - 1; j > i; j--) {
+    const a = labs[i], b = labs[j]; if (a.col !== b.col || Math.abs(a.p - b.p) > 0.01) continue;
+    const na = a.txt.split(" "), nb = b.txt.split(" "), all = /·all$/.test(na[0]) && /·all$/.test(nb[0]);
+    a.txt = (all ? na[0].replace("·all", "") + "·" + nb[0] : na[0] + "·" + nb[0]) + " " + na.slice(1).join(" "); a.a = Math.max(a.a, b.a); labs.splice(j, 1);
+  }
+  labs.forEach(l => { const y = Y(l.p); (y < 8 ? above : y > G.H - 8 ? below : inside).push(Object.assign(l, { y })); });
+  inside.sort((a, b) => a.y - b.y);
+  // place: greedy downward, then push up from the bottom
+  const slots = n => n ? Math.min(n, 3) + (n > 3 ? 1 : 0) : 0, topLim = 2 + slots(above.length) * TH + (above.length ? 4 : 0), botLim = G.H - 2 - slots(below.length) * TH - (below.length ? 4 : 0);
+  let yy = topLim; inside.forEach(l => { l.ly = Math.max(l.y, yy + TH / 2) ; yy = l.ly + TH / 2; });
+  let lim = botLim; for (let i = inside.length - 1; i >= 0; i--) { const l = inside[i]; if (l.ly + TH / 2 > lim) l.ly = lim - TH / 2; lim = l.ly - TH / 2; }
+  const drawTag = (l, y, arrow) => {
+    c.save(); c.globalAlpha = l.a;
+    const x = PR + 4, w = G.LW - 8;
+    c.fillStyle = l.tag ? "rgba(" + (l.col === COL.cw ? "32,214,199" : "255,92,138") + ",.16)" : "#0f141c"; rr(c, x, y - 6.5, w, 13, 3); c.fill();
+    if (l.tag) { c.strokeStyle = l.col; c.lineWidth = 1; rr(c, x + 0.5, y - 6, w - 1, 12, 3); c.stroke(); }
+    // style swatch = the line's own dash
+    c.strokeStyle = l.col; c.lineWidth = Math.min(2.6, l.w + 0.3); c.setLineDash(l.dash.map(d => d * 0.6)); c.beginPath(); c.moveTo(x + 3, y + 0.5); c.lineTo(x + 17, y + 0.5); c.stroke(); c.setLineDash([]);
+    c.fillStyle = l.col; c.font = (l.prio >= 3 ? "700 " : l.small ? "500 " : "600 ") + (G.W > 1000 ? (l.small ? "9.5px" : "10.5px") : (l.small ? "9px" : "9.5px")) + " Inter, 'Segoe UI', sans-serif"; c.textAlign = "left";
+    let t = (arrow || "") + l.txt; while (c.measureText(t).width > w - 24 && t.length > 4) t = t.slice(0, -1);
+    c.fillText(t, x + 21, y + 0.5); c.restore();
+  };
+  inside.forEach(l => {
+    if (Math.abs(l.ly - l.y) > 1) { c.save(); c.globalAlpha = l.a * 0.7; c.strokeStyle = l.col; c.lineWidth = 1; c.beginPath(); c.moveTo(PR - 6, l.y); c.lineTo(PR + 1, l.y); c.lineTo(PR + 4, l.ly); c.stroke(); c.restore(); }
+    drawTag(l, l.ly);
+  });
+  above.sort((a, b) => (b.edgeFirst ? 1 : 0) - (a.edgeFirst ? 1 : 0) || a.p - b.p); below.sort((a, b) => (b.edgeFirst ? 1 : 0) - (a.edgeFirst ? 1 : 0) || b.p - a.p);       // nearest first
+  G.more = [];
+  const more = (arr, y, ar) => { c.save(); c.fillStyle = "#9aa4b2"; c.font = "600 10px Inter, sans-serif"; c.fillText(ar + " +" + (arr.length - 3) + " more (hover)", PR + 6, y); c.restore();
+    G.more.push({ y, list: arr.slice(3).map(l => ar + " " + l.txt) }); };
+  const na = slots(above.length), nb = slots(below.length);
+  above.slice(0, 3).forEach((l, i) => drawTag(l, 2 + TH / 2 + (na - 1 - i) * TH, "↑ ")); if (above.length > 3) more(above, 2 + TH / 2, "↑");
+  below.slice(0, 3).forEach((l, i) => drawTag(l, G.H - 2 - TH / 2 - (nb - 1 - i) * TH, "↓ ")); if (below.length > 3) more(below, G.H - 2 - TH / 2, "↓");
+
+  /* ---- price axis + price pill + C2 close bracket ---- */
+  const AX = PR + G.LW; c.fillStyle = "#0b0f15"; c.fillRect(AX + 1, 0, G.AW, G.H);
+  c.fillStyle = COL.axis; c.font = "10.5px Inter, 'Segoe UI', sans-serif"; c.textAlign = "right";
+  for (let p = Math.ceil(sc.pMin / step) * step; p <= sc.pMax; p += step) { const y = Y(p); if (y < 6 || y > G.H - 6) continue; c.fillText(p.toFixed(step < 1 ? 1 : 0), G.W - 6, y); c.fillStyle = "#2a3344"; c.fillRect(AX + 1, Math.round(y), 4, 1); c.fillStyle = COL.axis; }
+  if (S.L.bracket && st.bracket) { const a = Y(st.price + st.bracket.h), b = Y(st.price - st.bracket.h), x = AX + 9;
+    c.save(); c.strokeStyle = COL.bracket; c.lineWidth = 1.2; c.beginPath();
+    c.moveTo(x + 5, clamp(a, 2, G.H - 2)); c.lineTo(x, clamp(a, 2, G.H - 2)); c.lineTo(x, clamp(b, 2, G.H - 2)); c.lineTo(x + 5, clamp(b, 2, G.H - 2)); c.stroke();
+    c.fillStyle = COL.bracket; c.font = "600 9px Inter, sans-serif"; const ya = clamp(a, 2, G.H - 2), yb = clamp(b, 2, G.H - 2), ypx = Y(st.price);
+    const ym = (ypx - ya > yb - ypx) ? (ya + ypx) / 2 : (ypx + yb) / 2; c.save(); c.translate(x - 3, ym); c.rotate(-Math.PI / 2); c.textAlign = "center"; c.fillText("to close 68% ±" + f2(st.bracket.h), 0, 0); c.restore();
+    if (a < 2) c.fillText("▲", x - 3, 8); if (b > G.H - 2) c.fillText("▼", x - 3, G.H - 6); c.restore(); }
+  const yp = Y(st.livePx); c.fillStyle = COL.price; rr(c, AX + 3, yp - 9, G.AW - 5, 18, 3); c.fill();
+  c.fillStyle = "#0a0d12"; c.font = "800 11px Inter, 'Segoe UI', sans-serif"; c.textAlign = "center"; c.fillText(f2(st.livePx), AX + 2 + G.AW / 2, yp + 0.5);
+  c.textAlign = "left";
+  G.lastLabs = labs.length; G.inPlotText = 0;
+}
+
+/* =====================================================================================================
+   DRAW: PROFILES (GEX with rolling ticks, H-GEX, C/P OI) — redrawn once per GEX frame / chain snapshot
+   ===================================================================================================== */
+function spotMark(c, y) { c.fillStyle = COL.price; c.beginPath(); c.moveTo(1, y - 5); c.lineTo(8, y); c.lineTo(1, y + 5); c.closePath(); c.fill(); }
+function drawGexProfile(st, sc) {
+  const P = G.p0, c = P.c, w = P.w, dm = st.dm, col = WT() === "vol" ? 2 : 1;
+  const key = [S.day, st.fi, WT(), sc.lo.toFixed(2), sc.hi.toFixed(2), JSON.stringify(S.ticks), S.L.gexp, w, st.price].join("|"); if (G.keys.gex === key) return; G.keys.gex = key;
+  c.clearRect(0, 0, w, G.H); if (!S.L.gexp) { c.fillStyle = "#5d6676"; c.fillText("GEX profile off", 10, 20); return; }
+  const f = st.frame, lv = st.lv; if (!f) return;
+  const cx = Math.round((w - 16) / 2) + 0.5, half = (w - 16) / 2 - 6, sh = Math.abs(sc.Y(0) - sc.Y(1)), bh = Math.min(22, Math.max(3, sh * 0.72));
+  const fr = n => { const i = dm.fAt[Math.max(390, S.T - n)]; return i >= 0 && i !== st.fi ? dm.F[i] : null; };
+  const ago = { 1: fr(1), 5: fr(5), 15: fr(15), 30: fr(30) }, totAgo5 = ago[5] ? dm.LV[WT()][dm.F.indexOf(ago[5])].tot : 0;
+  let mx = lv.mx; [1, 5, 15, 30].forEach(n => { if (S.ticks[n] && ago[n]) ago[n].d.forEach(r => { mx = Math.max(mx, Math.abs(r[col])); }); });
+  if (!mx) { c.fillStyle = "#7d8796"; c.font = "11px Inter, sans-serif"; c.textAlign = "center"; c.fillText(WT() === "vol" ? "volume GEX builds from 6:31" : "no OI gamma", w / 2, G.H / 2); c.fillText("(switch weight to OI)", w / 2, G.H / 2 + 14); c.textAlign = "left"; return; }
+  const sx = v => cx + v / mx * half;
+  c.strokeStyle = "#232b38"; c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx, G.H); c.stroke();
+  // flip notch
+  const fl = lv.flip != null ? lv.flip : null; if (fl != null) { c.save(); c.strokeStyle = COL.flip; c.setLineDash([5, 3]); c.globalAlpha = lv.flipFlick ? 0.4 : 0.85; c.beginPath(); c.moveTo(0, sc.Y(fl)); c.lineTo(w, sc.Y(fl)); c.stroke(); c.restore(); }
+  const TK = { 1: ["#ffffff", 1.0], 5: ["#f0e442", 0.8], 15: ["#e69f00", 0.62], 30: ["#56b4e9", 0.5] };
+  f.d.forEach(r => {
+    const k = r[0], v = r[col], y = sc.Y(k); if (y < -20 || y > G.H + 20) return;
+    const pal = PAL[S.heat.pal], rgb = v >= 0 ? pal[0] : pal[1], x1 = sx(v);
+    c.fillStyle = "rgba(" + rgb + ",.85)"; c.fillRect(Math.min(cx, x1), y - bh / 2, Math.abs(x1 - cx), bh);
+    if (k === lv.cw || k === lv.pw) { c.strokeStyle = k === lv.cw ? COL.cw : COL.pw; c.lineWidth = 1.5; c.strokeRect(Math.min(cx, x1) - 1, y - bh / 2 - 1, Math.abs(x1 - cx) + 2, bh + 2); }
+    // rolling ticks: where this bar was 1/5/15/30 min ago
+    [30, 15, 5, 1].forEach(n => { if (!S.ticks[n] || !ago[n]) return; const rr0 = ago[n].d.find(q => q[0] === k); if (!rr0) return; const xa = sx(rr0[col]), hh = (bh + 6) * TK[n][1];
+      c.fillStyle = TK[n][0]; c.fillRect(Math.round(xa) - (n === 1 ? 0.5 : 1), y - hh / 2, n === 1 ? 1.5 : 2, hh); });
+    // share change (5 min): ▲ gaining share / ▼ losing share; bigger = faster
+    if (ago[5] && totAgo5 && lv.tot) { const r5 = ago[5].d.find(q => q[0] === k), d5 = Math.abs(v) / lv.tot - (r5 ? Math.abs(r5[col]) / totAgo5 : 0);
+      if (Math.abs(d5) >= 0.02 && bh >= 6) { const big = Math.abs(d5) >= 0.05; c.fillStyle = d5 > 0 ? "#56b4e9" : "#e69f00"; c.font = (big ? "700 12px" : "9px") + " Inter, sans-serif"; c.textAlign = "center"; c.fillText(d5 > 0 ? "▲" : "▼", w - 8, y + 1); c.textAlign = "left"; } }
+  });
+  // value tags for the walls only (labels off elsewhere, hover for the rest)
+  c.font = "600 9.5px Inter, sans-serif";
+  [[lv.cw, COL.cw, lv.cwV], [lv.pw, COL.pw, lv.pwV]].forEach(([k, cl, v]) => { if (k == null) return; const y = sc.Y(k); if (y < 6 || y > G.H - 6) return; c.fillStyle = cl; const t = fmtG(v, true); c.textAlign = v >= 0 ? "right" : "left"; c.fillText(t, v >= 0 ? cx - 3 : cx + 3, y - bh / 2 - 5); c.textAlign = "left"; });
+  spotMark(c, sc.Y(st.price));
+  c.fillStyle = "#5d6676"; c.font = "9.5px Inter, sans-serif"; c.fillText("net " + fmtG(lv.net, true) + " · " + (WT() === "vol" ? "volume" : "OI"), 12, G.H - 8);
+}
+function bsGamma(S0, K, iv, tau) { if (!(iv > 0) || !(tau > 0)) return 0; const sq = iv * Math.sqrt(tau), d1 = (Math.log(S0 / K) + 0.5 * iv * iv * tau) / sq; return normCdfPdf(d1) / (S0 * sq); }
+function frameVol(dm, m) { const i = dm.fAt[Math.max(390, Math.min(799, m))], o = {}; if (i >= 0) dm.F[i].d.forEach(r => o[r[0]] = [r[3], r[4]]); return o; }
+function hgexCurve(dm, ch, m, lo, hi) {
+  if (!ch) return null; const tau = Math.max(1, (780 - m)) / 525600, oi = dm.oi, out = [], fv = frameVol(dm, m);
+  for (let p = lo; p <= hi + 1e-9; p += (hi - lo) / 160) {
+    let g = 0;
+    ch.K.forEach(r => { const k = r[0], civ = r[3] || ch.iv, piv = r[7] || ch.iv, o = oi[String(k)] || oi[k.toFixed(1)] || [0, 0];
+      const vv = fv[k] || [0, 0], wc = WT() === "vol" ? vv[0] : o[0], wp = WT() === "vol" ? vv[1] : o[1];
+      g += (wc * bsGamma(p, k, civ, tau) - wp * bsGamma(p, k, piv, tau)) * 100 * p * p * 0.01; });
+    out.push([p, g / 1000]);
+  }
+  return out;
+}
+function drawHGex(st, sc) {
+  const P = G.p1, c = P.c, w = P.w, dm = st.dm;
+  const key = [S.day, st.ci, dm.rk, WT(), sc.lo.toFixed(2), sc.hi.toFixed(2), S.L.hgex, w, st.price].join("|"); if (G.keys.hg === key) return; G.keys.hg = key;
+  c.clearRect(0, 0, w, G.H); if (!S.L.hgex) return;
+  const fresh = st.chain && nowE(dm) - st.chain.t <= 180, o30 = chainAt(dm, S.T - 30), o30ok = o30 && Math.abs(dm.ep(S.T - 30) - o30.t) <= 180;
+  if (!fresh) { c.fillStyle = "#e0a040"; c.font = "600 11px Inter, sans-serif"; c.textAlign = "center"; c.fillText(st.chain ? "chain stale" : "no chain yet", w / 2, G.H / 2); if (st.chain) { c.fillStyle = "#7d8796"; c.fillText("last " + hms(st.chain.t), w / 2, G.H / 2 + 15); } c.textAlign = "left"; return; }
+  const now = hgexCurve(dm, st.chain, S.T, sc.pMin, sc.pMax), old = o30ok ? hgexCurve(dm, o30, S.T - 30, sc.pMin, sc.pMax) : null;
+  let mx = 1; now.forEach(q => mx = Math.max(mx, Math.abs(q[1]))); if (old) old.forEach(q => mx = Math.max(mx, Math.abs(q[1])));
+  const cx = Math.round(w / 2) + 0.5, half = w / 2 - 8, sx = v => cx + v / mx * half, pal = PAL[S.heat.pal];
+  c.strokeStyle = "#232b38"; c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx, G.H); c.stroke();
+  for (let i = 1; i < now.length; i++) { const [p0, g0] = now[i - 1], [p1, g1] = now[i], y0 = sc.Y(p0), y1 = sc.Y(p1), gm = (g0 + g1) / 2;
+    c.fillStyle = "rgba(" + (gm >= 0 ? pal[0] : pal[1]) + ",.38)"; c.beginPath(); c.moveTo(cx, y0); c.lineTo(sx(g0), y0); c.lineTo(sx(g1), y1); c.lineTo(cx, y1); c.closePath(); c.fill(); }
+  c.lineWidth = 1.6; for (let i = 1; i < now.length; i++) { const gm = (now[i - 1][1] + now[i][1]) / 2; c.strokeStyle = "rgb(" + (gm >= 0 ? pal[0] : pal[1]) + ")"; c.beginPath(); c.moveTo(sx(now[i - 1][1]), sc.Y(now[i - 1][0])); c.lineTo(sx(now[i][1]), sc.Y(now[i][0])); c.stroke(); }
+  if (!old) { c.fillStyle = "#7d8796"; c.font = "9.5px Inter, sans-serif"; c.fillText(S.live ? "30m ago: building" : "30m ago: no chain then", 6, 12); }
+  if (old) { c.save(); c.strokeStyle = "#f0e442"; c.globalAlpha = 0.75; c.setLineDash([4, 3]); c.lineWidth = 1.2; c.beginPath(); old.forEach((q, i) => i ? c.lineTo(sx(q[1]), sc.Y(q[0])) : c.moveTo(sx(q[1]), sc.Y(q[0]))); c.stroke(); c.restore(); }
+  // zero crossing nearest the price = hypothetical-price zero gamma
+  let z = null, bd = 1e9; for (let i = 1; i < now.length; i++) if ((now[i - 1][1] < 0) !== (now[i][1] < 0)) { const a = now[i - 1], b = now[i], zz = a[0] + (0 - a[1]) / (b[1] - a[1]) * (b[0] - a[0]); if (Math.abs(zz - st.price) < bd) { bd = Math.abs(zz - st.price); z = zz; } }
+  if (z != null) { const y = sc.Y(z); c.strokeStyle = COL.flip; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - 10, y); c.lineTo(cx + 10, y); c.stroke(); c.fillStyle = COL.flip; c.font = "600 9.5px Inter, sans-serif"; c.fillText("0γ " + f2(z), 4, y - 6); }
+  spotMark(c, sc.Y(st.price));
+  c.fillStyle = "#5d6676"; c.font = "9.5px Inter, sans-serif"; c.fillText("at price " + fmtG(now.reduce((a, q) => Math.abs(q[0] - st.price) < Math.abs(a[0] - st.price) ? q : a)[1], true), 12, G.H - 8);
+  st.hz = z;
+}
+function drawCP(st, sc) {
+  const P = G.p2, c = P.c, w = P.w, dm = st.dm, ch = st.chain;
+  const key = [S.day, st.ci, dm.rk, S.cp, sc.lo.toFixed(2), sc.hi.toFixed(2), S.L.cpoi, w, st.price].join("|"); if (G.keys.cp === key) return; G.keys.cp = key;
+  c.clearRect(0, 0, w, G.H); if (!S.L.cpoi || !ch) return;
+  if (nowE(dm) - ch.t > 180) { c.fillStyle = "#e0a040"; c.font = "600 11px Inter, sans-serif"; c.textAlign = "center"; c.fillText("chain stale", w / 2, G.H / 2); c.textAlign = "left"; return; }
+  const fv = frameVol(dm, S.T);
+  const rows = ch.K.map(r => { const o = dm.oi[String(r[0])] || dm.oi[r[0].toFixed(1)] || [0, 0], v = fv[r[0]] || [0, 0]; return S.cp === "oi" ? [r[0], o[0], o[1]] : [r[0], v[0], v[1]]; });
+  let mx = 1; rows.forEach(r => mx = Math.max(mx, r[1], r[2]));
+  const cx = Math.round(w / 2) + 0.5, half = w / 2 - 6, sh = Math.abs(sc.Y(0) - sc.Y(1)), bh = Math.min(20, Math.max(3, sh * 0.66)), pal = PAL[S.heat.pal];
+  c.strokeStyle = "#232b38"; c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx, G.H); c.stroke();
+  rows.forEach(r => { const y = sc.Y(r[0]); if (y < -20 || y > G.H + 20) return;
+    c.fillStyle = "rgba(" + pal[0] + ",.8)"; c.fillRect(cx, y - bh / 2, r[1] / mx * half, bh);
+    c.fillStyle = "rgba(" + pal[1] + ",.8)"; c.fillRect(cx - r[2] / mx * half, y - bh / 2, r[2] / mx * half, bh); });
+  spotMark(c, sc.Y(st.price));
+  c.fillStyle = "#5d6676"; c.font = "9.5px Inter, sans-serif"; c.fillText("◀ puts · calls ▶", 10, G.H - 8);
+}
+
+/* =====================================================================================================
+   DRAW: MM PRESSURE (net GEX through the day) + time axis
+   ===================================================================================================== */
+function drawMM(st, sc) {
+  const c = G.cL, W = G.lW, H = G.lH, dm = st.dm, PR = G.plotR, top = 20, bot = H - 22;
+  const key = [S.day, st.fi, WT(), sc.x0, sc.x1, S.L.mm, W, H, S.heat.pal].join("|"); if (G.keys.mm === key) return; G.keys.mm = key;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = "#cfd6df"; c.font = "700 11px Inter, 'Segoe UI', sans-serif"; c.textBaseline = "middle"; c.fillText("MM Pressure", 8, 10);
+  c.fillStyle = "#6f7888"; c.font = "10.5px Inter, sans-serif"; c.fillText("net dealer gamma through the day · " + (WT() === "vol" ? "volume" : "OI") + " weighted", 92, 10);
+  // time axis
+  c.fillStyle = COL.axis; c.textAlign = "center";
+  for (let m = Math.ceil(sc.x0 / 15) * 15; m <= sc.x1; m += 15) { const x = sc.X(m); if (x > PR - 10) continue; c.fillText(hm(m), Math.max(14, x), H - 9); c.fillStyle = "#1a212c"; c.fillRect(Math.round(x), top, 1, bot - top); c.fillStyle = COL.axis; }
+  c.textAlign = "left";
+  if (!S.L.mm) return;
+  const pts = []; for (let m = sc.x0; m < S.T; m++) { const fi = dm.fAt[m + 1]; if (fi >= 0) pts.push([m, dm.LV[WT()][fi].net]); }
+  if (!pts.length) return;
+  let lo = 0, hi = 0; pts.forEach(p => { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }); if (hi === lo) hi = lo + 1;
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const Y = v => top + (hi - v) / (hi - lo) * (bot - top), y0 = Y(0), pal = PAL[S.heat.pal];
+  const grad = (rgb, up) => { const g = c.createLinearGradient(0, up ? top : bot, 0, y0); g.addColorStop(0, "rgba(" + rgb + ",.55)"); g.addColorStop(1, "rgba(" + rgb + ",.05)"); return g; };
+  [[pal[0], 1], [pal[1], -1]].forEach(([rgb, sg]) => { c.save(); c.beginPath(); c.rect(0, sg > 0 ? 0 : y0, PR, sg > 0 ? y0 : H); c.clip();
+    c.fillStyle = grad(rgb, sg > 0); c.beginPath(); c.moveTo(sc.X(pts[0][0] + 0.5), y0); pts.forEach(p => c.lineTo(sc.X(p[0] + 0.5), Y(p[1]))); c.lineTo(sc.X(pts[pts.length - 1][0] + 0.5), y0); c.closePath(); c.fill();
+    c.strokeStyle = "rgb(" + rgb + ")"; c.lineWidth = 1.4; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(sc.X(p[0] + 0.5), Y(p[1])) : c.moveTo(sc.X(p[0] + 0.5), Y(p[1]))); c.stroke(); c.restore(); });
+  // smoothed (EMA 8) white line
+  let e = null; c.strokeStyle = "rgba(240,244,248,.85)"; c.lineWidth = 1.2; c.beginPath(); pts.forEach((p, i) => { e = e == null ? p[1] : e + (p[1] - e) * 2 / 9; i ? c.lineTo(sc.X(p[0] + 0.5), Y(e)) : c.moveTo(sc.X(p[0] + 0.5), Y(e)); }); c.stroke();
+  c.strokeStyle = "#3a4456"; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(0, y0); c.lineTo(PR, y0); c.stroke(); c.setLineDash([]);
+  // right axis
+  c.fillStyle = "#0b0f15"; c.fillRect(PR, 0, W - PR, H); c.fillStyle = COL.axis; c.font = "10px Inter, sans-serif"; c.textAlign = "right";
+  [hi - pad, 0, lo + pad].forEach(v => { const y = Y(v); if (y > top - 4 && y < bot + 4) c.fillText(fmtG(v), W - 6, y); });
+  const lastV = pts[pts.length - 1][1], yl = Y(lastV); c.fillStyle = lastV >= 0 ? "rgb(" + pal[0] + ")" : "rgb(" + pal[1] + ")"; rr(c, PR + G.LW + 3, yl - 8, G.AW - 5, 16, 3); c.fill();
+  c.fillStyle = "#06090d"; c.font = "800 10px Inter, sans-serif"; c.textAlign = "center"; c.fillText(fmtG(lastV, true), PR + G.LW + 1 + G.AW / 2, yl + 0.5); c.textAlign = "left";
+}
+
+/* =====================================================================================================
+   DOM: price box, chips, sidebar readouts, events, fills, lock
+   ===================================================================================================== */
+function drawSpark(st) {
+  const c = G.cS, dm = st.dm, pts = []; for (let m = Math.max(390, S.T - 60); m <= S.T; m++) { const fi = dm.fAt[m]; if (fi >= 0) pts.push(dm.LV[WT()][fi].net); }
+  c.clearRect(0, 0, 84, 20); if (pts.length < 2) return; let lo = Math.min(0, ...pts), hi = Math.max(0, ...pts); if (hi === lo) hi = lo + 1;
+  const pal = PAL[S.heat.pal], Y = v => 18 - (v - lo) / (hi - lo) * 16, last = pts[pts.length - 1];
+  c.strokeStyle = "#2a3344"; c.beginPath(); c.moveTo(0, Y(0)); c.lineTo(84, Y(0)); c.stroke();
+  c.strokeStyle = "rgb(" + (last >= 0 ? pal[0] : pal[1]) + ")"; c.lineWidth = 1.4; c.beginPath(); pts.forEach((v, i) => { const x = i / (pts.length - 1) * 80; i ? c.lineTo(x, Y(v)) : c.moveTo(x, Y(v)); }); c.stroke();
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(80, Y(last), 2, 0, 7); c.fill();
+}
+function updTop(st) {
+  const dm = st.dm, T = S.T, last = st.last;
+  // price box
+  if (last) { const p = f2(st.livePx), d = st.livePx - st.open, pc = d / st.open * 100;
+    el("pxBig").innerHTML = p.slice(0, -2) + "<small>" + p.slice(-2) + "</small>";
+    el("pxChg").innerHTML = '<span style="color:' + (d >= 0 ? "#56b4e9" : "#e69f00") + '">' + (d >= 0 ? "▲ +" : "▼ −") + Math.abs(d).toFixed(2) + " (" + (d >= 0 ? "+" : "−") + Math.abs(pc).toFixed(2) + "%)</span> <span class='vo' style='color:#6f7888;font-weight:500'>vs open</span>";
+    let H = -1e9, L = 1e9; st.B.forEach(b => { H = Math.max(H, b.h); L = Math.min(L, b.l); });
+    el("ohl").innerHTML = "O <b>" + f2(st.open) + "</b> &nbsp;H <b>" + f2(H) + "</b> &nbsp;L <b>" + f2(L) + "</b>";
+  } else if (st.pre) { const pc = st.dm.R.outlook && st.dm.R.outlook.prior; el("pxBig").textContent = f2(st.price); el("pxChg").innerHTML = "<span style='color:#6f7888'>" + (st.frame ? "logger spot " + hms(st.frame.t) : "prior close") + "</span>";
+    el("ohl").innerHTML = pc ? "prior " + (pc.label || "") + " H <b>" + f2(pc.high) + "</b> L <b>" + f2(pc.low) + "</b> C <b>" + f2(pc.close) + "</b>" : "waiting for the open"; }
+  else { el("pxBig").textContent = f2(st.open); el("pxChg").innerHTML = "<span style='color:#6f7888'>6:30 · first bar forming</span>"; el("ohl").innerHTML = "the open is never flagged"; }
+  const lv = st.lv; el("gxNum").textContent = lv ? fmtG(lv.net, true) : "—"; el("gxNum").style.color = lv && lv.net < 0 ? "rgb(" + PAL[S.heat.pal][1] + ")" : "rgb(" + PAL[S.heat.pal][0] + ")";
+  drawSpark(st);
+  // H1 re-buy check next to the price
+  const rb = st.rebuy;
+  el("rebuy").style.display = S.L.rebuy ? "" : "none";
+  if (!rb) el("rebuy").innerHTML = '<span class="rbl">RE-BUY</span><span class="rb mute">C –</span><span class="rb mute">P –</span>';
+  else { const cls = ok => rb.muted ? "mute" : ok ? "ok" : "no";
+    el("rebuy").innerHTML = '<span class="rbl">' + (rb.muted ? "RE-BUY · open" : "RE-BUY") + '</span><span class="rb ' + cls(rb.C) + '">C ' + (rb.C ? "✓" : "✗") + '</span><span class="rb ' + cls(rb.P) + '">P ' + (rb.P ? "✓" : "✗") + "</span>";
+    el("rebuy").title = "Last close " + f2(last.c) + " vs " + f2(rb.ref) + " (" + rb.refLab + "). Calls re-buy OK only if higher, puts only if lower. Applies right after a same-side loss." + (rb.muted ? " Before 6:35 it compares with the open and is shown grey: the open trade is never flagged." : ""); }
+  // chips (top lane, never over the latest candles)
+  const ch = [];
+  if (st.pre) { const o = st.dm.R.outlook; ch.push('<span class="chip wait"><span class="k" style="color:#56b4e9">WAITING FOR THE OPEN</span>6:30 PT · outlook ' + (o ? "built " + o.built : "not in yet") + " · overnight: " + (o && o.overnight && o.overnight.high != null ? "H " + f2(o.overnight.high) + " L " + f2(o.overnight.low) + " (" + (o.overnight.feed || "").toUpperCase() + " pre-market, partial tape)" : "none in the pipeline yet") + "</span>"); }
+  else if (S.live && st.dm.day === D.today && T >= 780) ch.push('<span class="chip wait"><span class="k">CLOSED</span>session over · 1:00 PT</span>');
+  if (st.wFall) ch.push('<span class="chip"><span class="k">GEX</span>OI weight for now · no volume gamma in the frame yet' + (S.live ? " (live logger adds it ~6:45)" : "") + "</span>");
+  if (S.L.story && !st.pre) { const r = st.story; let t = r ? r.line : "BOX · waiting for the first 2-min close"; t = t.replace(" → chop / range plays", ""); if (t.length > 58) t = t.slice(0, 57) + "…";
+    ch.push('<span class="chip story" title="' + (r ? r.why.replace(/"/g, "'") : "") + '"><span class="k">STORY</span>' + t + "</span>"); }
+  if (S.L.drive && st.drive && st.drive.on && st.drive.active) ch.push('<span class="chip drive"><span class="k">DRIVE</span>hold only, no new till 7:00</span>');
+  if (S.L.poc && st.atPoc) ch.push('<span class="chip poc"><span class="k" style="color:#d58cff">AT POC ±1.25</span>no fresh trade / no adding here; a flip right after a loss is OK</span>');
+  if (S.L.exits && st.exit && st.exit.age < 30) ch.push('<span class="chip exit' + (st.exit.age >= 10 ? " faded" : "") + '">◆ exit ' + (st.exit.dir < 0 ? "P" : "C") + (st.exit.kind === "half" ? " ½" : " · rest") + ' <span style="color:#aab3c2;font-weight:500">' + hm(st.exit.doneM) + " · " + st.exit.age + "m ago</span></span>");
+  el("status").innerHTML = ch.join("");
+  const pw = el("pbox").getBoundingClientRect().width; el("status").style.left = (pw + 18) + "px"; el("status").style.maxWidth = Math.max(220, G.plotR - pw - 24) + "px";
+  const pr = el("chartPane").getBoundingClientRect().top, lane = Math.max(el("pbox").getBoundingClientRect().bottom, el("status").getBoundingClientRect().bottom) - pr;
+  G.top = Math.max(96, Math.round(lane + 14));
+}
+function updDOM(st) {
+  const dm = st.dm, T = S.T, last = st.last;
+  // header as-of (amber when stale)
+  updAsof(st);
+  const R = dm.R;
+  el("barInfo").innerHTML = " · " + dm.day + " · outlook " + (R.outlook ? R.outlook.built : (R.outlookNote || "—")) + " · candles " + (S.live ? "IEX" : (R.src.candles || "").indexOf("SIP") >= 0 ? "SIP" : "?") +
+    (st.band && st.band.rvOnly ? " · <span style='color:#e0a040'>band: realized only (no chain)</span>" : "") + (!S.live && R.storySrc ? " · <span class='wide'>story: " + R.storySrc + "</span>" : "");
+  // replay readout
+  el("tNow").textContent = hm(T); el("tSub").textContent = st.pre ? "PT · pre-market" : last ? "PT · last bar " + hm(last.m) : "PT · 6:30 open";
+  if (S.live) { el("liveDot").className = "livedot" + (S.follow ? "" : " off"); el("liveTxt").textContent = S.follow ? "following now · " + hms(Date.now() / 1000) : "scrubbed back to " + hm(T) + " (rules as of then)"; el("bLive").classList.toggle("on", S.follow); }
+  if (+el("slider").value !== T) el("slider").value = T;
+  // pin clock (T5)
+  const P = st.pin; let ph = '<div class="lbl">Pin clock · $2 box</div>';
+  if (!P.n) ph += '<div class="tsub">no completed bars yet</div>';
+  else { const colr = P.age >= 60 ? "#e69f00" : P.age >= 45 ? "#f0e442" : "#aab3c2";
+    ph += '<div class="row" style="white-space:nowrap"><span class="big n">' + P.age + 'm</span><span style="color:' + colr + ';font-weight:800">' + P.state + "</span>" + (P.stair ? '<span class="chip" style="height:18px;font-size:10px;margin-left:auto;padding:0 6px">STAIR ' + (P.stair === "down" ? "↓" : "↑") + "</span>" : "") + "</div>";
+    ph += '<div class="n" style="color:#aab3c2">' + f2(P.bot) + "–" + f2(P.top) + " · " + P.pos + "</div>";
+    ph += P.ready ? (P.odds ? '<div>break $1.50 in 1h <b>' + P.odds[0] + "%</b> <span class='tsub'>(all ~" + P.odds[1] + "%)</span></div>" : '<div class="tsub" title="69/59/49/37% at 45/60/90/120 min">box at 45m · break odds 69→37%</div>')
+      : '<div class="tsub">reads from 7:15 (45 min of closes)</div>'; }
+  el("pinCard").innerHTML = ph;
+  // chop meter (T6)
+  const C = st.chop; let chh = '<div class="lbl">Chop meter</div>';
+  if (C.s == null) chh += '<div class="tsub">score needs 15 bars with volume</div>';
+  else { const colr = C.s >= 4 ? "#e69f00" : C.s === 3 ? "#f0e442" : "#56b4e9";
+    chh += '<div class="row" style="flex-wrap:nowrap"><span class="big" style="color:' + colr + '">' + C.label + '</span><span class="n" style="font-weight:700">' + C.s + '/6</span><span class="tsub" style="margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0" title="chance of 3+ more VWAP flips in the next 30 min">3+ flips/30m ' + C.odds.replace("about ", "~") + "</span></div>";
+    chh += '<div class="meter">' + [1, 2, 3, 4, 5, 6].map(i => '<i style="background:' + (i <= C.s ? colr : "#222a36") + '"></i>').join("") + "</div>";
+    chh += '<div class="n" style="color:#aab3c2" title="30-min range ' + (C.rng != null ? f2(C.rng) + " vs usual " + f2(C.usual) : "n/a before 7:00") + '">' + C.d.toFixed(1) + " ATR off VWAP · " + C.x + "× cross" + (C.q ? " · tight" : "") + "</div>";
+  }
+  el("chopCard").innerHTML = chh;
+  updLock(st); updFills(st); updEvents(st);
+}
+function updAsof(st) {
+  const dm = st.dm, T = S.T, last = st.last;
+  const sp = (lab, val, stale, tip) => '<span class="' + (stale ? "stale" : "") + '"' + (tip ? ' title="' + tip + '"' : "") + ">" + lab + " <b>" + val + "</b></span>";
+  if (!S.live) {
+    const lagB = last ? T - (last.m + 1) : 0, fT = st.frame ? st.frame.t : null, cT = st.chain ? st.chain.t : null, nowE = dm.ep(T);
+    el("asof").innerHTML = sp("replay at", hm(T) + " PT", false) + sp("bars", last ? hm(last.m) : "—", lagB > 1) + sp("GEX", fT ? hms(fT) : "—", !fT || nowE - fT > 150) + sp("chain", cT ? hms(cT) : (dm.chain.length ? "—" : "none"), !cT || nowE - cT > 150);
+    return;
+  }
+  const now = Date.now() / 1000, sess = D.sessionNow(), Z = D.stamps, age = t => t ? Math.max(0, now - t) : null;
+  const ag = a => a == null ? "" : a < 90 ? Math.round(a) + "s" : Math.round(a / 60) + "m";
+  const cg = Z.candles && isFinite(Z.candles.gen) ? Z.candles.gen / 1000 : null, fT = dm.F.length ? dm.F[dm.F.length - 1].t : null, cT = dm.chain.length ? dm.chain[dm.chain.length - 1].t : null;
+  const src = n => (D.src[n] || "") === "pages" ? " · Pages copy" : (D.src[n] || "") === "relay" ? " · relay" : "";
+  const lb = dm.bars.length ? dm.bars[dm.bars.length - 1] : null;
+  el("asof").innerHTML = sp("now", hms(now) + " PT", false) +
+    sp("bars", lb ? hm(lb.m) + " · " + ag(age(cg)) : (cg ? "none yet · " + ag(age(cg)) : "—"), sess && (!cg || age(cg) > 120), "auction_live.json" + src("auction_live.json") + " (IEX 1-min). Amber: file older than 2 min in session.") +
+    sp("GEX", fT ? hms(fT) + " · " + ag(age(fT)) : "—", sess && (!fT || age(fT) > 180), "gex_frames.json + gex_intraday.json" + src("gex_frames.json") + ". Amber: newest frame older than 3 min in session.") +
+    sp("chain", cT ? hms(cT) + " · " + ag(age(cT)) : "—", sess && (!cT || age(cT) > 180), "options_latest.json" + src("options_latest.json") + " (indicative quotes), buffered " + dm.chain.length + " snapshots" + (dm.R.src.csv ? " · " + dm.R.src.csv : "") + ". Amber: older than 3 min in session.");
+}
+function saveLock() { if (S.live) D.LS.set("g3:lock:" + S.day, S.lock); }
+function updEvents(st) {
+  const ev = st.events.slice().reverse(), now = st.dm.ep(S.T);
+  el("evCount").textContent = ev.length + " so far";
+  el("evList").innerHTML = ev.map(e => '<div class="ev' + (now - e.t > 1800 ? " old" : "") + '" style="border-left-color:' + e.col + '"><div class="t1" style="color:' + e.col + '">' + e.type + "<span>" + hm(ptMin(e.t)) + '</span></div><div class="t2">' + e.txt + "</div></div>").join("") || '<div class="tsub">nothing yet</div>';
+}
+function panelSays(st, f) {   // what the panel said at that fill (H1-H3 rules; the open is never flagged)
+  const dm = st.dm, T = f.m, idx = T - 390, B = dm.bars.slice(0, idx), last = B[idx - 1];
+  if (f.act !== "BUY") return f.pnl != null ? { v: (f.pnl >= 0 ? "+$" : "−$") + Math.abs(f.pnl), cls: "" } : { v: "", cls: "" };
+  if (!last || T < 395 && f.ctx !== "re-buy") return { v: "ok · open", cls: "ok" };
+  const ref = idx - 6 >= 0 ? B[idx - 6].c : dm.bars[0].o, okSide = f.side === "C" ? last.c > ref : last.c < ref;
+  const pct = dm.bars[3] ? Math.abs(dm.bars[3].c / dm.bars[0].o - 1) * 100 : 0;
+  if (T >= 394 && T < 420 && pct >= 0.15 && !f.add) return { v: "DRIVE NO", cls: "no" };
+  if (f.ctx === "re-buy" && T >= 395 && !okSide) return { v: "RE-BUY NO", cls: "no" };
+  const poc = pocOf(B); if (T >= 405 && poc != null && Math.abs(last.c - poc) <= 1.25 && f.ctx === "fresh") return { v: "AT POC NO", cls: "no" };
+  return { v: "ok", cls: "ok" };
+}
+function updFills(st) {
+  const dm = st.dm;
+  if (!dm.fills.length) { el("fillList").innerHTML = '<div class="tsub">No fills for this day in journal_fills.json.</div>'; el("fillsSum").textContent = ""; return; }
+  let pnl = 0; st.fills.forEach(f => { if (f.pnl != null) pnl += f.pnl; });
+  el("fillsSum").textContent = st.fills.length + " fills · " + (pnl >= 0 ? "+$" : "−$") + Math.abs(pnl);
+  el("fillList").innerHTML = st.fills.slice().reverse().map(f => { const s = panelSays(st, f);
+    return '<div class="fl" data-i="' + dm.fills.indexOf(f) + '" title="click: load into the LOCK readout"><span class="n" style="color:#aab3c2">' + f.clk + '</span><span><b style="color:' + (f.side === "C" ? "#56b4e9" : "#e69f00") + '">' + f.act + " " + f.side + f.k + "</b> " + f.q + "@" + f.px.toFixed(2) +
+      (f.ctx ? ' <span class="pl">' + (f.add ? "add · " : "") + f.ctx + "</span>" : "") + '</span><span class="v ' + s.cls + '">' + s.v + "</span></div>"; }).join("");
+}
+/* H4 LOCK: arm at fill +0.30, then don't let it go back under fill +0.10 */
+function updLock(st) {
+  const dm = st.dm, L = S.lock, T = S.T;
+  if (el("lockCard").contains(document.activeElement) && document.activeElement.tagName !== "BODY" && !G.lockForce) return;   // never wipe what is being typed
+  G.lockForce = false;
+  if (S.live) L.auto = false;
+  // avg cost as of each minute (so the arm/lock scan never uses a later average)
+  L.steps = L.auto ? null : [[L.t, L.px]];
+  if (L.auto) {                      // follow the open position, or the last closed one; only fills at or before now
+    L.px = null; L.flat = false; L.closedAt = null;
+    const pos = {}; let lastKey = null;
+    dm.fills.filter(f => f.m <= T).forEach(f => {
+      let p = pos[f.key]; if (!p || (p.q === 0 && f.act === "BUY")) p = pos[f.key] = { q: 0, cost: 0, side: f.side, k: f.k, t: f.m, steps: [] };
+      if (f.act === "BUY") { p.cost += f.q * f.px; p.q += f.q; p.steps.push([f.m, p.cost / p.q]); } else { const a = p.cost / p.q; p.q -= f.q; p.cost = a * p.q; if (p.q <= 0) p.closed = f.m; }
+      lastKey = f.key; });
+    const open = Object.values(pos).find(p => p.q > 0), use = open || (lastKey && pos[lastKey]);
+    if (use) { L.side = use.side; L.k = use.k; L.steps = use.steps; L.px = +use.steps[use.steps.length - 1][1].toFixed(2); L.t = use.t; L.flat = !open; L.closedAt = use.closed || null; }
+  }
+  if (L.px == null || !isFinite(L.px)) {
+    el("lockCard").innerHTML = '<div class="lbl">LOCK · up +0.30 → stop to +0.10</div><div style="margin:5px 0 4px">Once your option is up <b>$0.30</b>, don\'t let it go back under <b>+$0.10</b>.</div>' +
+      '<div class="row" style="gap:5px;flex-wrap:wrap">my fill <select id="lkSide"><option>C</option><option>P</option></select><input id="lkK" type="number" step="1" value="' + Math.round(st.price || 0) + '" style="width:54px"><span>@</span><input id="lkPx" type="number" step="0.01" placeholder="0.00"></div>' +
+      '<div class="tsub" style="margin-top:5px">' + (dm.fills.length && L.auto ? "auto: no fill yet at " + hm(T) + " · or type one" : "Type your fill: arm and lock lines appear on that option\'s bid from now on.") + "</div>";
+    const go = () => { const v = parseFloat(el("lkPx").value); if (!isFinite(v)) return; S.lock = { auto: false, side: el("lkSide").value, k: +el("lkK").value, px: v, t: S.T }; saveLock(); G.lockForce = true; el("lkPx").blur(); render(true); };
+    el("lkPx").onchange = go; return;
+  }
+  const arm = L.px + 0.30, lock = L.px + 0.10, ser = [];
+  for (let m = Math.max(390, L.t, T - 45); m <= T; m++) { const ch = chainAt(dm, m); if (!ch) continue; const r = ch.K.find(q => q[0] === L.k); if (!r) continue; ser.push([m, L.side === "C" ? r[1] : r[5], L.side === "C" ? r[2] : r[6]]); }
+  // armed / lock-hit since the fill
+  const avgAt = m => { let a = L.steps[0][1]; L.steps.forEach(x => { if (x[0] <= m) a = x[1]; }); return a; };
+  let armed = null, hit = null; const end = L.closedAt ? Math.min(T, L.closedAt) : T;
+  for (let m = L.t; m <= end; m++) { const ch = chainAt(dm, m); if (!ch) continue; const r = ch.K.find(q => q[0] === L.k); if (!r) continue; const b = L.side === "C" ? r[1] : r[5], a = avgAt(m);
+    if (!armed && b >= a + 0.30) armed = m; else if (armed && !hit && b <= a + 0.10) hit = m; }
+  const bid = ser.length ? ser[ser.length - 1][1] : null;
+  const c0 = dm.chain.length ? dm.chain[0].t : null, bufNote = S.live && c0 && c0 > dm.ep(L.t) + 90 ? "bid history from " + hm(ptMin(c0)) + " (armed-since checks from then)" : S.live && !dm.chain.length ? "no chain yet" : "";
+  let state = '<span style="color:#aab3c2">waiting for +0.30</span>';
+  if (L.flat && L.closedAt && L.auto) state = '<span style="color:#aab3c2">position closed ' + hm(L.closedAt) + (armed ? " · was armed " + hm(armed) : "") + "</span>";
+  else if (hit) state = '<span style="color:#e69f00;font-weight:800">LOCK HIT ' + hm(hit) + " · sell at +0.10 (" + f2(lock) + ")</span>";
+  else if (armed) state = '<span style="color:#56b4e9;font-weight:800">ARMED ' + hm(armed) + " · stop at " + f2(lock) + "</span>";
+  const html = '<div class="lbl" style="white-space:nowrap">LOCK · up +0.30 → stop to +0.10</div>' +
+    '<div class="row" style="margin:3px 0;gap:4px;flex-wrap:wrap">fill <select id="lkSide"><option' + (L.side === "C" ? " selected" : "") + '>C</option><option' + (L.side === "P" ? " selected" : "") + '>P</option></select><input id="lkK" type="number" step="1" value="' + L.k + '" style="width:48px"><span>@</span><input id="lkPx" type="number" step="0.01" value="' + L.px.toFixed(2) + '" style="width:50px">' +
+    (S.live ? '<button class="btn" id="lkClear" style="margin-left:auto;height:22px" title="clear this fill">clear</button></div>' : '<label class="tsub" style="display:flex;gap:3px;align-items:center;margin-left:auto" title="follow my fills for this day (open position, average cost)"><input type="checkbox" id="lkAuto" ' + (L.auto ? "checked" : "") + ' style="width:auto;height:auto">auto</label></div>') +
+    '<div class="tsub">' + L.side + L.k + " since " + hm(L.t) + (L.flat ? " · closed " + (L.closedAt ? hm(L.closedAt) : "") : " · open") + (bufNote ? ' · <span style="color:#e0a040">' + bufNote + "</span>" : "") + "</div>" +
+    '<canvas id="cvLock" style="position:relative;width:100%;height:' + (innerHeight < 950 ? 50 : 70) + 'px"></canvas>' +
+    '<div class="row n" style="justify-content:space-between;margin-top:2px"><span>bid <b>' + f2(bid) + "</b> · arm <b style='color:#56b4e9'>" + f2(arm) + "</b> · lock <b style='color:#ffc53d'>" + f2(lock) + "</b></span></div><div>" + state + "</div>";
+  const card = el("lockCard"); card.innerHTML = html;
+  if (el("lkAuto")) el("lkAuto").onchange = e => { S.lock.auto = e.target.checked; render(true); };
+  if (el("lkClear")) el("lkClear").onclick = () => { S.lock = { auto: false, side: "C", k: 0, px: null, t: 0 }; saveLock(); G.lockForce = true; render(true); };
+  const man = () => { S.lock.auto = false; S.lock.side = el("lkSide").value; S.lock.k = +el("lkK").value; S.lock.px = +el("lkPx").value; if (S.lock.t > S.T) S.lock.t = S.T; saveLock(); G.lockForce = true; document.activeElement.blur(); render(true); };
+  ["lkSide", "lkK", "lkPx"].forEach(id => el(id).onchange = man);
+  // mini readout
+  const cv = el("cvLock"), w = cv.getBoundingClientRect().width || 220, h = innerHeight < 950 ? 50 : 70, c = sizeCanvas(cv, w, h); c.clearRect(0, 0, w, h);
+  if (!ser.length) { c.fillStyle = "#7d8796"; c.font = "11px Inter, sans-serif"; c.fillText("no quotes for " + L.side + L.k + " in the chain window", 6, 36); return; }
+  let lo = Math.min(L.px - 0.05, ...ser.map(s => s[1])), hi = Math.max(arm + 0.05, ...ser.map(s => s[2] || s[1])); const Y = v => 6 + (hi - v) / (hi - lo) * (h - 12), x0 = ser[0][0], x1 = Math.max(T, x0 + 10), X = m => 4 + (m - x0) / (x1 - x0) * (w - 52);
+  line(c, 0, w - 46, Y(arm), "#56b4e9", [5, 3], 1.2, 0.95); line(c, 0, w - 46, Y(lock), "#ffc53d", [], 1.6, 0.95); line(c, 0, w - 46, Y(L.px), "#8a93a3", [1, 3], 1, 0.9);
+  c.font = "600 9.5px Inter, sans-serif"; c.textBaseline = "middle"; let ya = Y(arm), yl = Y(lock), yf = Y(L.px); if (yl - ya < 10) ya = yl - 10; if (yf - yl < 10) yf = yl + 10;
+  c.fillStyle = "#56b4e9"; c.fillText("arm +.30", w - 44, ya); c.fillStyle = "#ffc53d"; c.fillText("lock +.10", w - 44, yl); c.fillStyle = "#8a93a3"; c.fillText("fill", w - 44, yf);
+  c.strokeStyle = "#e6eaf0"; c.lineWidth = 1.5; c.beginPath(); ser.forEach((s, i) => i ? c.lineTo(X(s[0]), Y(s[1])) : c.moveTo(X(s[0]), Y(s[1]))); c.stroke();
+  if (armed && armed >= x0) { c.fillStyle = "#56b4e9"; c.beginPath(); c.arc(X(armed), Y(arm), 3, 0, 7); c.fill(); }
+  if (hit && hit >= x0) { c.fillStyle = "#e69f00"; c.beginPath(); c.arc(X(hit), Y(lock), 3.5, 0, 7); c.fill(); }
+}
+
+/* =====================================================================================================
+   SIDEBAR: layers, jumps
+   ===================================================================================================== */
+const LAYERS = [
+  ["On chart"],
+  ["heat", "Heatmap (G1)", "heat"], ["walls", "Walls (G2 G6)", "cw"], ["mag", "OI magnet (G3)", "mag"], ["flip", "Zero γ flip (G4)", "flip"], ["tint", "Regime tint (G4)", "tint"],
+  ["vwap", "VWAP (T1)", "vwap"], ["poc", "POC zone (H3)", "poc"], ["band", "Next-30 (C1)", "band"], ["bracket", "Close 68% (C2)", "bracket"],
+  ["outlook", "Outlook (T4)", "piv"], ["story", "Story chip (T2)", "story"], ["exits", "Exit marks (T3)", "exit"], ["rebuy", "Re-buy (H1)", "rebuy"], ["drive", "Drive (H2)", "drive"], ["fills", "My fills", "fills"],
+  ["Profiles · lower pane"], ["gexp", "GEX profile", "heat"], ["hgex", "H-GEX", "hg"], ["cpoi", "C/P OI", "cp"], ["mm", "MM pressure", "mm"]
+];
+function swatch(kind) {
+  const svg = (inner) => '<svg class="sw" viewBox="0 0 22 10">' + inner + "</svg>";
+  const ln = (col, dash, w) => svg('<line x1="0" y1="5" x2="22" y2="5" stroke="' + col + '" stroke-width="' + w + '" stroke-dasharray="' + (dash.join(" ") || "none") + '"/>');
+  const pal = PAL[S.heat.pal];
+  switch (kind) {
+    case "heat": return svg('<rect x="0" y="1" width="11" height="8" fill="rgb(' + pal[0] + ')" opacity=".8"/><rect x="11" y="1" width="11" height="8" fill="rgb(' + pal[1] + ')" opacity=".8"/>');
+    case "tint": return svg('<rect x="0" y="0" width="22" height="5" fill="rgba(25,195,177,.35)"/><rect x="0" y="5" width="22" height="5" fill="rgba(232,69,124,.35)"/>');
+    case "band": return svg('<rect x="0" y="0" width="22" height="10" fill="rgba(59,130,246,.25)"/><rect x="0" y="3" width="22" height="4" fill="rgba(59,130,246,.6)"/>');
+    case "bracket": return svg('<path d="M14 1 H9 V9 H14" stroke="#7fb0ff" fill="none" stroke-width="1.3"/>');
+    case "story": return svg('<rect x="1" y="1" width="20" height="8" rx="4" fill="#1b2230" stroke="#3d4a60"/>');
+    case "exit": return svg('<path d="M11 1 L15 5 L11 9 L7 5Z" fill="#e9edf2"/>');
+    case "rebuy": return svg('<rect x="0" y="1" width="10" height="8" rx="2" fill="#56b4e9"/><rect x="12" y="1" width="10" height="8" rx="2" fill="none" stroke="#e69f00" stroke-dasharray="2 1"/>');
+    case "drive": return svg('<rect x="0" y="0" width="22" height="10" fill="rgba(154,164,178,.25)"/><path d="M0 10 L10 0 M8 10 L18 0 M16 10 L22 4" stroke="rgba(154,164,178,.6)"/>');
+    case "fills": return svg('<path d="M5 2 L9 9 L1 9Z" fill="#56b4e9"/><path d="M13 1 L21 1 L17 8Z" fill="none" stroke="#e69f00" stroke-width="1.4"/>');
+    case "hg": return svg('<path d="M2 1 Q16 5 2 9" stroke="#19c3b1" fill="none" stroke-width="1.5"/>');
+    case "cp": return svg('<rect x="11" y="1" width="10" height="3" fill="#19c3b1"/><rect x="3" y="6" width="8" height="3" fill="#e8457c"/>');
+    case "mm": return svg('<path d="M0 7 L5 3 L9 6 L14 1 L18 8 L22 5" stroke="#19c3b1" fill="none" stroke-width="1.4"/>');
+    default: return COL[kind] ? ln(COL[kind], DASH[kind] || [], Math.min(2.6, WID[kind] || 1.5)) : svg("");
+  }
+}
+function buildLayers() {
+  let h = '<h3>Layers <span class="r">on / off</span></h3><div class="grid2">';
+  LAYERS.forEach(L => {
+    if (L.length === 1) { h += '</div><div class="lg">' + L[0] + '</div><div class="grid2">'; return; }
+    h += '<div class="ly ' + (S.L[L[0]] ? "on" : "off") + '" data-k="' + L[0] + '">' + swatch(L[2]) + "<span>" + L[1].replace(/ \((.*)\)/, ' <span style="color:#5d6676;font-size:10px">$1</span>') + '</span><span class="dot"></span></div>';
+  });
+  h += "</div>";
+  h += '<details id="lyOpt"' + (S.optOpen ? " open" : "") + '><summary class="lg" style="cursor:pointer">Heatmap · walls · outlook options ▾</summary>' +
+    '<div class="sub2" style="margin-left:0"><span class="seg" data-g="mode"><button data-v="field">Field</button><button data-v="strings">Strings</button></span>' +
+    '<span class="seg" data-g="contrast"><button data-v="soft">Soft</button><button data-v="med">Med</button><button data-v="strong">Strong</button></span>' +
+    '<span class="seg" data-g="pal"><button data-v="tp">teal/pink</button><button data-v="bo">blue/orange</button></span></div>' +
+    '<div class="sub2" style="margin-left:0;align-items:center"><span class="tsub">cut-off</span><input type="range" id="cut" min="0" max="50" step="1" value="' + S.heat.cut + '" style="width:90px"><span class="tsub n" id="cutV">' + S.heat.cut + '%</span>' +
+    '<span class="seg" data-g="wall"><button data-v="full">walls full</button><button data-v="till">till interaction</button></span></div>' +
+    '<div class="sub2" style="margin-left:0;align-items:center"><span class="tsub">outlook</span><span class="seg" data-g="ol"><button data-v="all">all levels</button><button data-v="near">nearest 1 up + 1 down</button></span></div>' +
+    '<div class="sub2" style="margin-left:0">' + [["o_piv", "pivots", "piv"], ["o_va", "prior value", "va"], ["o_hl", "prior/ON H-L", "hl"], ["o_map", "all-exp map", "map"]].map(o => '<span class="ly ' + (S.L[o[0]] ? "on" : "off") + '" data-k="' + o[0] + '" style="font-size:11px;padding:0 6px 0 0">' + swatch(o[2]) + o[1] + "</span>").join("") + "</div></details>";
+  el("layers").innerHTML = h; el("lyOpt").ontoggle = e => { S.optOpen = e.target.open; };
+  el("layers").querySelectorAll(".ly").forEach(d => d.onclick = () => { S.L[d.dataset.k] = !S.L[d.dataset.k]; buildLayers(); render(true); });
+  el("layers").querySelectorAll(".seg").forEach(sg => { const g = sg.dataset.g, cur = g === "wall" ? S.wallMode : g === "ol" ? S.olMode : S.heat[g];
+    sg.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === cur); b.onclick = () => { if (g === "wall") S.wallMode = b.dataset.v; else if (g === "ol") S.olMode = b.dataset.v; else S.heat[g] = b.dataset.v; buildLayers(); render(true); }; }); });
+  el("cut").oninput = e => { S.heat.cut = +e.target.value; el("cutV").textContent = S.heat.cut + "%"; render(true); };
+}
+function buildJumps() {
+  if (S.live) { el("jumps").innerHTML = ""; return; }
+  const J = [[391, "6:31"], [404, "6:44"], [415, "6:55"], [420, "7:00"], [436, "7:16"], [450, "7:30"], [480, "8:00"], [540, "9:00"]];
+  el("jumps").innerHTML = J.map(j => '<button class="btn" data-t="' + j[0] + '">' + j[1] + "</button>").join("");
+  el("jumps").querySelectorAll("button").forEach(b => b.onclick = () => setT(+b.dataset.t));
+}
+
+/* =====================================================================================================
+   RENDER LOOP
+   ===================================================================================================== */
+let lastST = null;
+function render(force) {
+  const t0 = performance.now();
+  if (!S.day || !D.days[S.day]) return;
+  if (force) G.keys = {};
+  const st = state(); lastST = st;
+  el("modeTag").className = "proto " + (S.live ? "live" : "replay"); el("modeTag").textContent = S.live ? (S.follow ? "● LIVE" : "LIVE · scrubbed back") : "REPLAY · " + S.day;
+  document.body.classList.toggle("live-on", S.live);
+  if (st.price == null) { el("asof").innerHTML = "<span>waiting for data…</span>"; el("status").innerHTML = '<span class="chip wait"><span class="k">LOADING</span>no price yet: candles, GEX frames and chain all missing</span>'; updAsof(st); return; }
+  updTop(st); const sc = scales(st); G.sc = sc;
+  const t1 = performance.now();
+  const heatRedrawn = drawHeat(st, sc);
+  drawMain(st, sc);
+  drawGexProfile(st, sc); drawHGex(st, sc); drawCP(st, sc); drawMM(st, sc);
+  updDOM(st);
+  const t2 = performance.now();
+  el("perf").textContent = "state " + (t1 - t0).toFixed(1) + " ms · draw " + (t2 - t1).toFixed(1) + " ms" + (heatRedrawn ? " · heat redrawn" : " · heat cached") + " · " + G.W + "×" + G.H + " plot";
+  window.__lastRender = { ms: t2 - t0, labels: G.lastLabs, n: (window.__lastRender ? window.__lastRender.n : 0) + 1 };
+}
+/* light path (live): only the forming bar / price moved -> candle layer + price box, no state rebuild */
+function renderCandle() {
+  const st = lastST; if (!st || !S.live || !S.follow) return render();
+  const R = D.days[S.day], f = R.forming, T = S.T; if (!f) return;
+  const m = ptMin(f[0]); if (m !== T) return render();
+  st.forming = { t: f[0], o: f[1], h: f[2], l: f[3], c: f[4], v: f[5], m }; st.livePx = st.forming.c;
+  const sc = scales(st); if (!G.sc || sc.lo !== G.sc.lo || sc.hi !== G.sc.hi || sc.x0 !== G.sc.x0) return render();
+  drawMain(st, sc); updTop(st); updAsof(st);
+  window.__lastRender = { ms: 0, labels: G.lastLabs, n: (window.__lastRender ? window.__lastRender.n : 0) + 1, light: true };
+}
+function nowMin() { const p = D.pt(); return p.min; }
+function liveT() { return clamp(nowMin(), 390, 780); }
+function setT(t) {
+  const hi = S.live ? liveT() : S.rangeEnd;
+  S.T = clamp(Math.round(t), 390, hi);
+  if (S.live) { S.follow = S.T >= liveT(); el("slider").max = Math.max(390, Math.min(S.rangeEnd, liveT())); if (S.rangeEnd < liveT()) { S.rangeEnd = 780; el("slider").max = liveT(); } }
+  render();
+}
+let timer = null;
+function play(on) { S.playing = on; el("bPlay").textContent = on ? "❚❚" : "▶"; clearInterval(timer); if (on) timer = setInterval(() => { if (S.T >= S.rangeEnd) { play(false); return; } setT(S.T + 1); }, S.speed); }
+
+/* hover crosshair + tooltip (overlay canvas only) */
+function hover(e) {
+  const cv = el("cvOver"), r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, c = G.cO, st = lastST, sc = G.sc; c.clearRect(0, 0, G.W, G.H);
+  if (st && x > G.plotR && x < G.plotR + G.LW && G.more) { const hit = G.more.find(q => Math.abs(q.y - y) < 9);
+    if (hit) { const tp = el("tip"); tp.innerHTML = hit.list.join("<br>"); tp.style.display = "block"; tp.style.left = (e.clientX - 200) + "px"; tp.style.top = (e.clientY + 12) + "px"; return; } }
+  if (!st || x < 0 || x > G.plotR || y < 0 || y > G.H) { el("tip").style.display = "none"; return; }
+  c.strokeStyle = "rgba(200,210,225,.35)"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(Math.round(x) + 0.5, 0); c.lineTo(Math.round(x) + 0.5, G.H); c.moveTo(0, Math.round(y) + 0.5); c.lineTo(G.plotR, Math.round(y) + 0.5); c.stroke(); c.setLineDash([]);
+  const m = Math.floor(sc.x0 + x / G.plotR * (sc.x1 - sc.x0)), p = sc.P(y), b = st.B.find(q => q.m === m);
+  let h = "<b>" + hm(m) + "</b> · " + f2(p);
+  if (b) h += "<br>O " + f2(b.o) + " H " + f2(b.h) + " L " + f2(b.l) + " C " + f2(b.c) + "<br>VWAP " + f2(b.vw);
+  const fi = st.dm.fAt[m + 1]; if (fi >= 0 && m < S.T) { const k = Math.round(p), r0 = st.dm.F[fi].d.find(q => q[0] === k); if (r0) h += "<br>GEX " + k + ": vol " + fmtG(r0[2], true) + " · OI " + fmtG(r0[1], true); }
+  const fs = st.fills.filter(f => f.m === m); if (fs.length) h += "<br>" + fs.map(f => '<span style="color:' + (f.side === "C" ? "#56b4e9" : "#e69f00") + '">' + f.act + " " + f.side + f.k + " " + f.q + "@" + f.px.toFixed(2) + "</span>").join("<br>");
+  const tp = el("tip"); tp.innerHTML = h; tp.style.display = "block"; tp.style.left = (e.clientX + 14) + "px"; tp.style.top = (e.clientY + 12) + "px";
+}
+function hoverProf(e) {
+  const cv = e.currentTarget, r = cv.getBoundingClientRect(), y = e.clientY - r.top, st = lastST, sc = G.sc; if (!st || !st.frame) return;
+  const k = Math.round(sc.P(y)), col = WT() === "vol" ? 2 : 1, row = st.frame.d.find(q => q[0] === k), tp = el("tip");
+  if (!row) { tp.style.display = "none"; return; }
+  const ago = n => { const i = st.dm.fAt[Math.max(390, S.T - n)]; if (i < 0) return "—"; const q = st.dm.F[i].d.find(z => z[0] === k); return q ? fmtG(q[col], true) : "—"; };
+  const o = st.dm.oi[String(k)] || st.dm.oi[k.toFixed(1)] || [0, 0];
+  tp.innerHTML = "<b>" + k + "</b> · " + (WT() === "vol" ? "volume" : "OI") + " GEX " + fmtG(row[col], true) + " (" + Math.round(Math.abs(row[col]) / st.lv.tot * 100) + "% of total)<br>1m " + ago(1) + " · 5m " + ago(5) + " · 15m " + ago(15) + " · 30m " + ago(30) + "<br>call vol " + row[3] + " · put vol " + row[4] + "<br>OI calls " + o[0] + " · puts " + o[1];
+  tp.style.display = "block"; tp.style.left = (e.clientX - 280) + "px"; tp.style.top = (e.clientY + 12) + "px";
+}
+
+/* wiring */
+function segWire(id, fn) { el(id).querySelectorAll("button").forEach(b => b.onclick = () => { el(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); fn(b.dataset.v, b); }); }
+function dayLabel(d) { const a = d.split("-").map(Number); return new Date(Date.UTC(a[0], a[1] - 1, a[2], 12)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
+function fillDays(cur) {
+  const today = D.today, opts = [];
+  if (D.isSession(today)) opts.push('<option value="live">LIVE · ' + dayLabel(today) + "</option>");
+  D.histDays.filter(d => /^\d{4}-\d\d-\d\d$/.test(d) && d !== today).slice(-30).reverse().forEach(d => opts.push('<option value="' + d + '">' + dayLabel(d) + "</option>"));
+  el("selDay").innerHTML = opts.join(""); el("selDay").value = cur;
+}
+function goLive() {
+  S.live = true; S.day = D.today; S.follow = true; S.rangeEnd = 780; el("slider").max = liveT();
+  S.lock = D.LS.get("g3:lock:" + S.day) || { auto: false, side: "C", k: 0, px: null, t: 0 }; S.lock.auto = false;
+  el("rcTitle").innerHTML = 'Live <span class="r">drag the slider to look back</span>';
+  S.T = liveT(); buildJumps(); fillDays("live");
+  el("segRange").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === "780"));
+  if (!LIVE_STARTED) { LIVE_STARTED = true; D.startLive().then(() => render(true)); }
+  render(true);
+}
+function goReplay(day, t) {
+  S.live = false; S.follow = false; S.day = day; S.lock = { auto: true, side: "C", k: 0, px: null, t: 0 };
+  el("rcTitle").innerHTML = 'Replay <span class="r">← → step · space play</span>';
+  fillDays(day); buildJumps();
+  el("modeTag").className = "proto replay"; el("modeTag").textContent = "loading " + day + "…";
+  D.loadReplay(day).then(() => { if (S.day !== day) return; S.T = t || 404; if (S.T > 540) { S.rangeEnd = 780; } el("slider").max = S.rangeEnd; render(true); });
+}
+let LIVE_STARTED = false, RQ = 0;
+function scheduleRender(kind) {   // coalesce: one paint per animation frame; the forming bar alone takes the light path
+  if (RQ) { if (kind !== "forming") RQ = 2; return; }
+  RQ = kind === "forming" ? 1 : 2;
+  requestAnimationFrame(() => { const k = RQ; RQ = 0; if (document.hidden) { G.dirty = true; return; } if (k === 1) renderCandle(); else render(); });
+}
+function init() {
+  layout(); buildLayers();
+  el("slider").max = S.rangeEnd;
+  el("slider").oninput = e => setT(+e.target.value);
+  el("bPlay").onclick = () => play(!S.playing);
+  el("bBack").onclick = () => setT(S.T - 1); el("bFwd").onclick = () => setT(S.T + 1); el("bBack5").onclick = () => setT(S.T - 5); el("bFwd5").onclick = () => setT(S.T + 5);
+  el("bLive").onclick = () => { if (S.live) { S.follow = true; setT(liveT()); } else goLive(); };
+  segWire("segSpeed", v => { S.speed = +v; if (S.playing) play(true); });
+  segWire("segRange", v => { S.rangeEnd = +v; el("slider").max = S.live ? Math.min(+v, liveT()) : v; setT(S.T); });
+  segWire("segW", v => { S.weight = v; render(true); });
+  segWire("spanSeg", v => { S.span = +v; render(true); });
+  segWire("cpSeg", v => { S.cp = v; render(true); });
+  el("tickSeg").querySelectorAll("button").forEach(b => b.onclick = () => { S.ticks[b.dataset.v] = !S.ticks[b.dataset.v]; b.classList.toggle("on", S.ticks[b.dataset.v]); render(true); });
+  el("selDay").onchange = e => { play(false); if (e.target.value === "live") goLive(); else goReplay(e.target.value, 404); };
+  el("cvOver").onmousemove = hover; el("cvOver").onmouseleave = () => { G.cO.clearRect(0, 0, G.W, G.H); el("tip").style.display = "none"; };
+  ["cvGex"].forEach(id => { el(id).onmousemove = hoverProf; el(id).onmouseleave = () => el("tip").style.display = "none"; });
+  el("fillList").onclick = e => { const d = e.target.closest(".fl"); if (!d) return; const f = buildDay(S.day).fills[+d.dataset.i]; if (!f) return; S.lock.auto = false; S.lock.side = f.side; S.lock.k = f.k; S.lock.px = +f.avg.toFixed(2); S.lock.t = f.act === "BUY" ? f.m : f.t0; G.lockForce = true; render(); };
+  addEventListener("keydown", e => { if (e.target.tagName === "INPUT" && e.target.type !== "range" || e.target.tagName === "SELECT") return; if (e.key === "ArrowRight") { setT(S.T + (e.shiftKey ? 5 : 1)); e.preventDefault(); } else if (e.key === "ArrowLeft") { setT(S.T - (e.shiftKey ? 5 : 1)); e.preventDefault(); } else if (e.key === " " && !S.live) { play(!S.playing); e.preventDefault(); } });
+  addEventListener("resize", () => { layout(); render(true); });
+  D.onChange = (day, what) => { if (!S.live || day !== S.day || what === "stamp" && !G.sc) return; if (what === "stamp") { if (lastST) updAsof(lastST); return; } scheduleRender(what); };
+  // minute roll-over (live): the clock moves the rules even when no file changed; age stamps tick every 5 s (DOM text only)
+  setInterval(() => { if (!S.live || document.hidden) return; const t = liveT(); if (S.follow && t !== S.T) { S.T = t; el("slider").max = Math.min(S.rangeEnd, t); scheduleRender("clock"); } else if (lastST) updAsof(lastST);
+    if (!S.follow) el("slider").max = Math.min(S.rangeEnd, t); }, 5000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.live) { if (S.follow) S.T = liveT(); render(); } });
+  // URL params: ?day=2026-12-30&t=6:44 (replay) · ?live=1 · &w=oi &heat=strings &wall=till &ol=near &pal=bo &tint=1 &off=heat,band
+  const q = new URLSearchParams(location.search);
+  if (q.get("w")) { S.weight = q.get("w"); el("segW").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === S.weight)); }
+  if (q.get("heat")) S.heat.mode = q.get("heat"); if (q.get("wall")) S.wallMode = q.get("wall"); if (q.get("ol")) S.olMode = q.get("ol"); if (q.get("pal")) S.heat.pal = q.get("pal");
+  if (q.get("tint")) S.L.tint = true; if (q.get("off")) q.get("off").split(",").forEach(k => S.L[k] = false); buildLayers();
+  let qt = null; if (q.get("t")) { const [h, m] = q.get("t").split(":").map(Number); qt = h * 60 + m; }
+  const p = D.pt(), liveWin = D.isSession(p.day) && p.min >= 330 && p.min < 810;   // LIVE by default on a trading day 5:30-13:30 PT
+  D.loadIndex().then(days => {
+    const qd = q.get("day"), latest = days.filter(d => d < D.today || !liveWin).slice(-1)[0] || days.slice(-1)[0];
+    if (qd && qd !== "live" && qd !== D.today) goReplay(qd, qt || 404);
+    else if (q.get("live") || liveWin || qd === "live" || qd === D.today && D.isSession(qd)) goLive();
+    else if (latest) goReplay(latest, qt || 404);
+    else goLive();
+  });
+}
+init();
+</script>
+</body>
+</html>
