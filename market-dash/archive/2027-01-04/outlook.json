@@ -9,11 +9,11 @@
   "low": 656.97,
   "close": 662.52,
   "hl_source": "history/2026-12-31.json · 390 SIP 1-min candles, 6:30-1:00 PT",
-  "close_source": "nightly spot (close), gex.spot of the 2026-12-31 07:33 PM PT entry"
+  "close_source": "nightly spot (close), gex.spot of the 2026-12-31 07:51 PM PT entry"
  },
  "built_at": {
-  "utc": "2027-01-01T03:46:54Z",
-  "pt": "Thu Dec 31 7:46 PM PT"
+  "utc": "2027-01-01T03:52:59Z",
+  "pt": "Thu Dec 31 7:52 PM PT"
  },
  "fixed": "One map for the whole session: nothing here moves with price or the clock.",
  "built_after_open": false,
@@ -23,7 +23,7 @@
   {
    "key": "nightly",
    "label": "Nightly options entry (history.js)",
-   "as_of": "2026-12-31 07:33 PM PT",
+   "as_of": "2026-12-31 07:51 PM PT",
    "date": "2026-12-31",
    "stale": false,
    "note": ""
@@ -50,7 +50,7 @@
    "as_of": "2026-12-31",
    "date": "2026-12-31",
    "stale": false,
-   "note": "history/2026-12-31.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-31 07:33 PM PT entry"
+   "note": "history/2026-12-31.json · 390 SIP 1-min candles, 6:30-1:00 PT · close: nightly spot (close), gex.spot of the 2026-12-31 07:51 PM PT entry"
   },
   {
    "key": "value_area",
@@ -106,8 +106,8 @@
   "distance": -1.07,
   "days_in_zone": 1,
   "nights_of_sweep_data": 23,
-  "net_gex": -252847637.08,
-  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-31 07:33 PM PT entry",
+  "net_gex": -252774379.2,
+  "source": "history.js gex.gamma_flip_sweep · all-expiry spot sweep, 2026-12-31 07:51 PM PT entry",
   "tag": "description only",
   "note": "Map, not a forecast. Describes dealer positioning (all expiries <= 30 days, OI 2026-12-30). In tests the gamma sign added nothing to range size beyond 'big yesterday / coming off a drop' (gex #3, #4) and fade/follow by sign lost (gex #10). The sweep line itself has only 23 nights of data: untested."
  },
@@ -373,7 +373,7 @@
   }
  },
  "pivots": {
-  "source": "classic floor pivots from Thu Dec 31 regular session: H 669.53 (history/2026-12-31.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 656.97, C 662.52 (nightly spot (close), gex.spot of the 2026-12-31 07:33 PM PT entry)",
+  "source": "classic floor pivots from Thu Dec 31 regular session: H 669.53 (history/2026-12-31.json · 390 SIP 1-min candles, 6:30-1:00 PT), L 656.97, C 662.52 (nightly spot (close), gex.spot of the 2026-12-31 07:51 PM PT entry)",
   "formula": "P=(H+L+C)/3 · R1=2P-L · S1=2P-H · R2=P+(H-L) · S2=P-(H-L) · R3=H+2(P-L) · S3=L-2(H-P)",
   "P": 663.01,
   "R1": 669.04,
@@ -427,7 +427,7 @@
   },
   {
    "name": "Gamma by expiry",
-   "value": "0-1DTE $138.1M · this week -$191.5M · later $176.0M · monthly -$375.5M",
+   "value": "this week -$191.5M · 0-1DTE $138.1M · later $176.0M · monthly -$375.4M",
    "describes": "Where the net gamma sits by expiry bucket.",
    "tag": "untested",
    "test": "no test found"
