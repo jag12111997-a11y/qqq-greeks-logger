@@ -118,13 +118,18 @@
           var r = lines[li]; if (!r) continue; var a = r.split(","); if (a[col.expiration] !== day) continue;
           var t = Math.round(Date.parse(a[col.run_time].replace(" ", "T") + "Z") / 1000), k = +a[col.strike], b = +a[col.bid] || 0, ak = +a[col.ask] || 0, iv = a[col.iv] ? +a[col.iv] : null, s = +a[col.spot];
           if (!isFinite(t) || !isFinite(k)) continue; if (iv != null && !(iv > 0.01 && iv < 5)) iv = null;
-          var sn = snaps[t] || (snaps[t] = { s: s, K: {} }), v = sn.K[k] || (sn.K[k] = [null, null, null, null, null, null, null, null]);
+          // Jan 2: calls and puts are matched by MINUTE (the logger often stamps them a second apart, e.g. 14:30:02 / 14:30:03;
+          // keyed by the exact second they became two half snapshots and mergeChain kept only one). First run of the minute per side.
+          var mk = Math.floor(t / 60), sn = snaps[mk] || (snaps[mk] = { t: t, s: s, K: {}, rt: [null, null] });
+          if (sn.rt[ix] == null) sn.rt[ix] = t; else if (sn.rt[ix] !== t) continue;
+          if (t < sn.t) sn.t = t;
+          var v = sn.K[k] || (sn.K[k] = [null, null, null, null, null, null, null, null]);
           v[ix * 4] = b; v[ix * 4 + 1] = ak; v[ix * 4 + 2] = iv; v[ix * 4 + 3] = Math.round(+a[col.volume] || 0);
           (oi[String(k)] || (oi[String(k)] = [0, 0]))[ix] = Math.round(+a[col.open_interest] || 0);
         }
         lines = null; ji++;
       }
-      var out = Object.keys(snaps).map(Number).sort(function (a, b) { return a - b; }).map(function (t) { return snapOut(t, snaps[t].s, snaps[t].K); });
+      var out = Object.keys(snaps).map(Number).sort(function (a, b) { return a - b; }).map(function (mk) { return snapOut(snaps[mk].t, snaps[mk].s, snaps[mk].K); });
       done(out, oi);
     }
     idle(step);

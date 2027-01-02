@@ -147,6 +147,12 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
 .livedot{width:9px;height:9px;border-radius:50%;background:#2bd67b;box-shadow:0 0 8px rgba(43,214,123,.7);display:inline-block}
 .livedot.off{background:#e0a040;box-shadow:none}
 .kbd{border:1px solid #3a4456;border-radius:3px;padding:0 3px;font-size:9.5px;color:var(--mut)}
+/* RANGE meter (Jan 2): plain text readout, no signal colours */
+#rangeCard{flex:0 0 auto;font-size:11.5px;line-height:1.35}
+#rangeCard .rbig{font-size:17px;font-weight:800}
+#rangeCard .rtx{margin-top:3px;color:#cfd6df;font-size:11px;border-top:1px solid var(--line);padding-top:3px}
+#rangeCard .ri{cursor:help;color:var(--mut);border:1px solid #3a4456;border-radius:50%;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;letter-spacing:0;text-transform:none}
+@media (max-height:950px){ #rangeCard{font-size:11px;line-height:1.28} #rangeCard .rbig{font-size:15px} }
 </style>
 </head>
 <body>
@@ -156,7 +162,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     <span class="hbtn">QQQ <span style="color:var(--mut);font-weight:500">0DTE</span></span>
     <span class="hbtn">1m</span>
     <span class="hbtn">Session <select id="selDay"></select></span>
-    <span class="hbtn" title="G5: which gamma the heatmap, profile, walls, flip, MM pressure and H-GEX use">GEX weight
+    <span class="hbtn" title="G5: which gamma the heatmap, profile, walls, flip, MM pressure and H-GEX use.&#10;In Volume mode, teal above / pink below is normal (calls trade above price, puts below) — it means something only when it's the other way round.">GEX weight
       <span class="seg" id="segW" style="height:22px;margin-left:2px"><button data-v="vol" class="on">Volume</button><button data-v="oi">OI</button></span></span>
     <span class="hbtn" title="price drawn as a line through each minute's close, or as candles">Price
       <span class="seg" id="segPx" style="height:22px;margin-left:2px"><button data-v="line" class="on">Line</button><button data-v="candles">Candles</button></span></span>
@@ -208,6 +214,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
         <span class="seg" id="segSpeed" style="height:22px" title="replay speed: 1 minute per"><button data-v="1000">1s</button><button data-v="500" class="on">.5s</button><button data-v="250">.25s</button><button data-v="100">.1s</button></span></div></div>
       <div class="jump" id="jumps"></div>
     </div>
+    <div class="card" id="rangeCard"></div>
     <div class="card" id="layers"></div>
     <div class="card" id="fills"><h3>My fills vs the panel <span class="r" id="fillsSum"></span></h3><div id="fillList"></div></div>
     <div class="card" id="events"><h3>Events <span class="r" id="evCount"></span></h3><div id="evList"></div></div>
@@ -230,7 +237,8 @@ const S = {
   ticks: { 1: true, 5: true, 15: true, 30: true },
   L: { heat: true, walls: true, mag: true, flip: true, tint: false, vwap: true, poc: true, outlook: true, band: true, bracket: true,
        story: true, exits: true, rebuy: true, drive: true, fills: true, gexp: true, hgex: true, cpoi: true, mm: true,
-       o_piv: true, o_va: true, o_hl: true, o_map: true },
+       o_piv: true, o_va: true, o_hl: true, o_map: true,
+       range: (function () { try { return localStorage.getItem("g:range") !== "0"; } catch (e) { return true; } })() },   // Jan 2: RANGE meter, on by default, remembered
   heat: { mode: "field", contrast: "med", cut: 8, pal: "tp" },
   wallMode: "full", olMode: "all",
   lock: { auto: true, side: "C", k: 0, px: null, t: 0 }
@@ -243,6 +251,28 @@ const COL = {
 const DASH = { vwap: [], poc: [6, 4], flip: [10, 5], cw: [8, 3, 2, 3], pw: [8, 3, 2, 3], mag: [1.5, 3.5], piv: [1, 3], va: [4, 4], hl: [2, 6], map: [14, 4], price: [2, 2] };
 const WID = { vwap: 2.6, poc: 1.5, flip: 1.5, cw: 2.2, pw: 2.2, mag: 2, piv: 1, va: 1, hl: 1.2, map: 1, price: 1 };
 const PAL = { tp: [[25, 195, 177], [232, 69, 124]], bo: [[40, 140, 230], [235, 150, 20]] };
+/* RANGE meter constants. Fitted Jan 2 2027 by /tmp/meterfit/fit.py (not in the repo) on every saved day in market-dash/history
+   (SIP 1-min, bad-print wicks clipped) + data/<day>/am chain CSVs (calls/puts matched by minute, straddle mid interpolated to spot).
+   Target = the 6:30-9:00 PT high-low. Dollar-miss (MAE) fits unless noted.
+   k      : geometric mean of range / 6:31 straddle, n=57 days Oct 8-Dec 31 (Nov 27, Dec 2 have no 6:31 row). Tune-only k 1.52 -> test
+            (Nov 23-Dec 31, 25 days) miss $2.48. Median ratio 1.46.
+   b68/b95: empirical 16-84% / 2.5-97.5% of range / straddle on the same 57 days (held 68% / 93%).
+   vix    : geometric mean of range / (VIX prior close / 100 / sqrt252 x 6:30 open), same 57 days (all 110 VIX days: 0.99). Cross-check only.
+   pre    : geometric mean of range / EWMA(half-life 2.5 days) of the last 10 full-day SIP ranges, n=117 days Jul-Dec (miss $2.78;
+            the 0.87 morning/full-day median ratio gives $3.06). Half days and Nov 26 skipped.
+   share  : clock share, left = share x expected, fitted at each knot on 57 days (tune-only: 6:45 .58 / 7:00 .48 / 7:30 .29;
+            test-only .43 / .21 / .14 -> unstable, re-check). Linear by minute between knots.
+   bc     : live rule, left = max(0, b x live straddle - c x distance to the nearer edge), fitted at each knot on 57 days
+            (7:30 tune-only .75/1.25 -> test miss $1.64 vs clock $2.16). Linear by minute; held after 8:45.
+   floor  : after 7:15 at a fresh morning high/low (within $0.10, set in the last 5 min) left >= 0.8 x live straddle.
+            First touches 7:15-8:00 (n=34): rule said $3.57, with floor $4.40, came $4.38. After 8:00 (n=38) the floor over-calls
+            ($3.27 vs $1.60 came): set floorEnd to 480 to stop it at 8:00. */
+const RNG = {
+  k: 1.49, b68: [1.07, 2.10], b95: [0.80, 2.55], vix: 1.09, pre: 0.76, hl: 2.5, preN: 10,
+  share: [[391, 0.775], [395, 0.69], [400, 0.61], [405, 0.525], [410, 0.395], [420, 0.305], [435, 0.275], [450, 0.16]],
+  bc: [[450, 0.80, 1.60], [465, 0.85, 2.40], [480, 0.50, 1.35], [495, 0.35, 1.20], [510, 0.40, 1.60], [525, 0.20, 1.90]],
+  floor: 0.8, floorFrom: 435, floorEnd: 540, fresh: 0.10, freshMin: 5, small: 0.50
+};
 
 /* =====================================================================================================
    HELPERS
@@ -495,6 +525,88 @@ function chopMeter(c) {
   const s = (d < 1 ? 3 : d < 2 ? 2 : d < 3.5 ? 1 : 0) + (x >= 4 ? 2 : x >= 2 ? 1 : 0) + q;
   return { n, s, d, x, q, atr, rng, usual: D.rng30 ? D.rng30[th] : null, label: s >= 4 ? "CHOP" : s === 3 ? "MIXED" : "TRENDING", odds: s >= 4 ? "about 1 in 2" : s === 3 ? "about 3 in 10" : "about 1 in 8" };
 }
+/* RANGE METER (Jan 2): morning size (6:30-9:00) from the 6:31 0DTE straddle, used so far, left, likely reach. Completed bars only;
+   chain snapshots only from minutes at or before the replay / live minute; never the 6:25-6:29 rows (stale prior-day quotes). */
+const RS = new WeakMap();
+function rngStraddle(ch) {   // ATM straddle mid interpolated to the snapshot's spot (K rows: k, cb, ca, civ, cvol, pb, pa, piv, pvol)
+  if (!ch) return null; if (RS.has(ch)) return RS.get(ch);
+  const s = ch.s, mid = r => r[2] > 0 && r[6] > 0 && r[1] >= 0 && r[5] >= 0 && r[2] >= r[1] && r[6] >= r[5] ? (r[1] + r[2]) / 2 + (r[5] + r[6]) / 2 : null;
+  let a = null, b = null;
+  (ch.K || []).forEach(r => { const m = mid(r); if (m == null) return; if (r[0] <= s && (!a || r[0] > a[0])) a = [r[0], m]; if (r[0] >= s && (!b || r[0] < b[0])) b = [r[0], m]; });
+  const v = s > 0 && a && b ? (a[0] === b[0] ? a[1] : a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0])) : null;
+  RS.set(ch, v); return v;
+}
+function rngMade(bars, endM, offS) {   // high-low of bars 6:30..endM; a wick > $3 past the body AND both neighbours is clipped to the body
+  const M = bars.filter(b => b.m >= 390 && b.m < endM); let hi = -1e9, lo = 1e9, hiM = null, loM = null, clipped = 0;
+  M.forEach((b, i) => { let h = b.h, l = b.l; const p = M[i - 1], q = M[i + 1], top = Math.max(b.o, b.c), bot = Math.min(b.o, b.c);
+    // the newest bar has no next neighbour yet: checked against the one before only (a real spike shows again on the next bar)
+    if (p && h - top > 3 && h - p.h > 3 && (!q || h - q.h > 3)) { h = top; clipped++; }
+    if (p && bot - l > 3 && p.l - l > 3 && (!q || q.l - l > 3)) { l = bot; clipped++; }
+    if (h >= hi) { hi = h; hiM = b.m; } if (l <= lo) { lo = l; loM = b.m; } });
+  return M.length ? { hi, lo, hiM, loM, n: M.length, clipped } : null;
+}
+const PRE = {};   // day -> pre-open ruler { st: "loading" | "ok" | "none", v, ew, n, from, to }
+function preRuler(day) {   // EWMA (half-life 2.5 days) of the last 10 full-day SIP ranges x RNG.pre, from history/<day>.json (no nightly job needed)
+  if (PRE[day]) return PRE[day];
+  const c = D.LS.get("g3:preR:" + day); if (c && c.st === "ok" && c.v > 0) return (PRE[day] = c);
+  PRE[day] = { st: "loading" };
+  const cand = (D.histDays || []).filter(d => /^\d{4}-\d\d-\d\d$/.test(d) && d < day && D.isSession(d) && !D.early[d]).slice(-(RNG.preN + 3));
+  Promise.all(cand.map(d => fetch("history/" + d + ".json").then(r => r.ok ? r.json() : null).catch(() => null))).then(js => {
+    const rows = [];
+    js.forEach((j, i) => { if (!j || !Array.isArray(j.candles)) return; const off = D.ptOff(cand[i]), seen = {};
+      const bars = j.candles.map(c => ({ m: Math.floor(((c.time - off) % 86400 + 86400) % 86400 / 60), o: +c.open, h: +c.high, l: +c.low, c: +c.close }))
+        .filter(b => b.m >= 390 && b.m < 780 && isFinite(b.h) && isFinite(b.l) && !seen[b.m] && (seen[b.m] = 1)).sort((a, b) => a.m - b.m);
+      if (bars.length < 380) return;   // closed / flat-frame days (Nov 26) and half days never count
+      const r = rngMade(bars, 780); if (r && r.hi > r.lo) rows.push([cand[i], r.hi - r.lo]); });
+    const use = rows.slice(-RNG.preN);
+    if (use.length < 3) PRE[day] = { st: "none" };
+    else { let sw = 0, sv = 0; use.forEach((x, i) => { const w = Math.pow(0.5, (use.length - 1 - i) / RNG.hl); sw += w; sv += w * x[1]; });
+      PRE[day] = { st: "ok", v: RNG.pre * sv / sw, ew: sv / sw, n: use.length, from: use[0][0], to: use[use.length - 1][0] };
+      D.LS.keys().forEach(k => { if (k && k.indexOf("g3:preR:") === 0 && k !== "g3:preR:" + day) D.LS.del(k); }); D.LS.set("g3:preR:" + day, PRE[day]); }
+    if (S.day === day) { if (S.live) scheduleRender("rng"); else render(); }
+  });
+  return PRE[day];
+}
+function knot(tab, t, col) { if (t <= tab[0][0]) return tab[0][col]; for (let i = 1; i < tab.length; i++) if (t <= tab[i][0]) { const a = tab[i - 1], b = tab[i]; return a[col] + (b[col] - a[col]) * (t - a[0]) / (b[0] - a[0]); } return tab[tab.length - 1][col]; }
+function rangeMeter(dm, T, B) {
+  const ch = dm.chain, lim = Math.min(T, 395);
+  let s0i = -1, lsi = -1;   // the ruler: first snapshot in 6:31 (else 6:32-6:35) with a straddle, never later than T; live: newest in T-3..T
+  for (let i = 0; i < ch.length; i++) { const m = ptMin(ch[i].t); if (m > lim) break; if (m >= 391 && rngStraddle(ch[i]) != null) { s0i = i; break; } }
+  for (let i = ch.length - 1; i >= 0; i--) { const m = ptMin(ch[i].t); if (m > T) continue; if (m < Math.max(391, T - 3)) break; if (rngStraddle(ch[i]) != null) { lsi = i; break; } }
+  const last = B[B.length - 1], R = dm.R, vix = R.outlook && R.outlook.range ? R.outlook.range.vix : null;
+  const pre = s0i < 0 ? preRuler(dm.day) : null;
+  const key = [B.length, last ? [last.m, last.h, last.l, last.c].join(",") : "", s0i, lsi, lsi >= 0 ? ch[lsi].t : 0, pre ? pre.st + pre.v : "", vix].join("|");
+  if (dm.rngC && dm.rngC.key === key) return dm.rngC.v;   // recompute only on a new completed bar / chain snapshot
+  const o = { tm: last ? last.m + 1 : Math.max(390, T) };
+  if (s0i >= 0) { o.S0 = rngStraddle(ch[s0i]); o.S0m = ptMin(ch[s0i].t); o.E = RNG.k * o.S0; o.b68 = RNG.b68.map(x => x * o.S0); o.b95 = RNG.b95.map(x => x * o.S0); }
+  else if (pre && pre.st === "ok") { o.E = pre.v; o.pre = pre; }
+  else o.wait = pre ? pre.st : "none";
+  const px0 = dm.open != null ? dm.open : (R.outlook && R.outlook.range ? R.outlook.range.anchor : null);
+  if (vix > 0 && px0 > 0) o.vixChk = vix / 100 / Math.sqrt(252) * px0 * RNG.vix;
+  const mr = last ? rngMade(B, 540) : null;
+  if (mr && o.E > 0) {
+    const tm = o.tm, px = last.c; o.made = mr.hi - mr.lo; o.used = o.made / o.E; o.clipped = mr.clipped; o.hi = mr.hi; o.lo = mr.lo;
+    if (tm >= 540) o.over = true;
+    else {
+      const St = lsi >= 0 ? rngStraddle(ch[lsi]) : null, clk = knot(RNG.share, tm, 1) * o.E; o.St = St;
+      let left = clk, how = "usual clock";
+      if (tm >= 435 && St != null) { const b = knot(RNG.bc, tm, 1), c = knot(RNG.bc, tm, 2), dist = Math.max(0, Math.min(mr.hi - px, px - mr.lo)), lv = Math.max(0, b * St - c * dist);
+        if (tm >= 450) { left = lv; how = "live straddle + edge"; } else { left = clk + (lv - clk) * (tm - 435) / 15; how = "clock → live"; } }
+      else if (tm >= 435) how = "usual clock · no live straddle";
+      const frH = mr.hi - px <= RNG.fresh && mr.hiM >= tm - RNG.freshMin, frL = px - mr.lo <= RNG.fresh && mr.loM >= tm - RNG.freshMin;
+      o.fresh = tm >= 435 && (frH || frL) ? (frH ? "high" : "low") : null;
+      if (o.fresh && St != null && tm < RNG.floorEnd && left < RNG.floor * St) { left = RNG.floor * St; how = "fresh " + o.fresh + " floor"; }
+      o.left = left; o.how = how; o.small = left < RNG.small;
+      if (!o.small) o.reach = { up: mr.hi + left / 2, dn: mr.lo - left / 2 };   // no tick when little is left (it would sit on the extreme)
+      const w = mr.hi - mr.lo, near = (mr.hi - px <= 0.15 * w && mr.hiM >= tm - 5) || (px - mr.lo <= 0.15 * w && mr.loM >= tm - 5);
+      o.line = o.used >= 1 && tm < 420 ? "Fast day: about half of these stretched to 150%."
+        : o.used >= 0.9 && near ? "Fresh high/low on a big morning. Fading it while it's still pushing has mostly lost for you (Sep–Nov, small sample). If it's stalled 5+ min, that's a different trade."
+        : o.fresh ? "Late pops run bigger than the meter says."
+        : o.used < 0.5 && tm < 420 ? "Quiet start — most of the morning's move is usually still ahead." : null;
+    }
+  }
+  dm.rngC = { key, v: o }; return o;
+}
 function WT() { return G.wEff || S.weight; }   // effective GEX weighting (Volume falls back to OI while the frame has no volume gamma)
 function nowE(dm) { return S.live && S.follow ? Date.now() / 1000 : dm.ep(S.T); }   // "now" for staleness: the real clock live, the replay minute otherwise
 function chainAt(dm, m) { const i = dm.cAt[Math.min(m, 799)]; return i < 0 ? null : dm.chain[i]; }
@@ -549,6 +661,7 @@ function state() {
   if (st.exit) { st.exit.doneM = s2m(dm, st.exit.bar) + 2; st.exit.age = T - st.exit.doneM; }
   st.pin = pinClock(B.map(b => ({ m: b.m - 390, h: b.h, l: b.l, c: b.c, v: b.v })), T - 390);
   st.chop = chopMeter(B.map(b => ({ m: b.m - 390, h: b.h, l: b.l, c: b.c, v: b.v })));
+  st.rng = S.L.range ? rangeMeter(dm, T, B) : null;
   st.events = dm.events[WT()].filter(e => e.t <= dm.ep(T) + 5);
   st.fills = S.live ? [] : dm.fills.filter(f => f.m <= T);
   return st;
@@ -799,6 +912,12 @@ function drawMain(st, sc) {
     c.fillStyle = COL.bracket; c.font = "600 9px Inter, sans-serif"; const ya = clamp(a, 2, G.H - 2), yb = clamp(b, 2, G.H - 2), ypx = Y(st.price);
     const ym = (ypx - ya > yb - ypx) ? (ya + ypx) / 2 : (ypx + yb) / 2; c.save(); c.translate(x - 3, ym); c.rotate(-Math.PI / 2); c.textAlign = "center"; c.fillText("to close 68% ±" + f2(st.bracket.h), 0, 0); c.restore();
     if (a < 2) c.fillText("▲", x - 3, 8); if (b > G.H - 2) c.fillText("▼", x - 3, G.H - 6); c.restore(); }
+  // RANGE meter: faint "likely reach" ticks on the axis (running high + left/2, running low - left/2); the words live in the tooltip only
+  G.reach = null;
+  if (S.L.range && st.rng && st.rng.reach) { const q = st.rng.reach; G.reach = [];
+    [[q.up, "high"], [q.dn, "low"]].forEach(([p, side]) => { const y = Y(p); if (y < 3 || y > G.H - 3) return;
+      c.save(); c.strokeStyle = "rgba(205,195,255,.7)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(AX + 15, Math.round(y) + 0.5); c.lineTo(AX + 25, Math.round(y) + 0.5); c.stroke(); c.restore();   // clear of the close bracket and its label
+      G.reach.push({ y, p, side }); }); }
   const yp = Y(st.livePx); c.fillStyle = COL.price; rr(c, AX + 3, yp - 9, G.AW - 5, 18, 3); c.fill();
   c.fillStyle = "#0a0d12"; c.font = "800 11px Inter, 'Segoe UI', sans-serif"; c.textAlign = "center"; c.fillText(f2(st.livePx), AX + 2 + G.AW / 2, yp + 0.5);
   c.textAlign = "left";
@@ -1002,7 +1121,35 @@ function updDOM(st) {
     chh += '<div class="n" style="color:#aab3c2" title="30-min range ' + (C.rng != null ? f2(C.rng) + " vs usual " + f2(C.usual) : "n/a before 7:00") + '">' + C.d.toFixed(1) + " ATR off VWAP · " + C.x + "× cross" + (C.q ? " · tight" : "") + "</div>";
   }
   el("chopCard").innerHTML = chh;
+  updRange(st);
   updLock(st); updFills(st); updEvents(st);
+}
+const RNG_INFO = ["Ruler = 1.5× the 0DTE straddle at 6:31 (the market's price for the day).", "VIX = cross-check.",
+  "Before 7:15 'left' uses the usual clock share; from 7:30 the live straddle + distance to the edge.",
+  "Tested Oct–Dec 2026 (25 test days) — re-check after ~40 more mornings."];
+function updRange(st) {   // RANGE readout (sidebar card): plain text, no signal light
+  const card = el("rangeCard"); card.style.display = S.L.range ? "" : "none"; if (!S.L.range) return;
+  const r = st.rng || {}, d$ = v => "$" + f2(v), tsub = t => '<span class="tsub">' + t + "</span>";
+  let tip = RNG_INFO.join("\n");
+  if (r.pre) tip += "\nPre-open est. = EWMA (half-life 2.5 days) of the last " + r.pre.n + " full-day ranges (" + r.pre.from + " to " + r.pre.to + ") × " + RNG.pre + ".";
+  if (r.S0) tip += "\nNow: " + hm(r.S0m) + " straddle " + "$" + f2(r.S0) + " × " + RNG.k + " = $" + f2(r.E) + (r.St != null ? " · live straddle $" + f2(r.St) : "") + ".";
+  if (r.clipped) tip += "\n" + r.clipped + " bad-print wick" + (r.clipped > 1 ? "s" : "") + " clipped to the bar body.";
+  let h = '<h3>Range · 6:30–9:00 <span class="ri" title="' + tip.replace(/"/g, "&quot;") + '">i</span></h3>';
+  if (r.E > 0) {
+    h += '<div class="row"><span class="rbig n">' + d$(r.E) + "</span>" +
+      tsub(r.pre ? "morning size (pre-open est.)" + (r.tm >= 392 ? " · no 6:31 straddle" : "") : "morning size · 68% " + d$(r.b68[0]) + "–" + f2(r.b68[1])) + "</div>";
+    if (r.made != null) {
+      const u = d$(r.made) + " used (" + Math.round(r.used * 100) + "%)";
+      if (r.over) h += '<div class="n">' + u + " " + tsub("· 6:30–9:00 window over") + "</div>";
+      else h += '<div class="n">' + u + " · " + (r.small ? "little left by the usual clock — late pops still happen" : "<b>~" + d$(r.left) + " left</b> " + tsub(r.how)) + "</div>";
+    }
+    h += '<div class="tsub n">' + (r.S0 ? "95% " + d$(r.b95[0]) + "–" + f2(r.b95[1]) + " · " : "") + (r.vixChk ? "VIX check " + d$(r.vixChk) : "VIX check —") + "</div>";
+  } else {
+    h += '<div class="n">' + (r.wait === "loading" ? "morning size (pre-open est.) · loading…" : "waiting for 6:31") + "</div>";
+    h += '<div class="tsub n">' + (r.vixChk ? "VIX check " + d$(r.vixChk) : "VIX check —") + "</div>";
+  }
+  if (r.line) h += '<div class="rtx">' + r.line + "</div>";
+  if (card.innerHTML !== h) card.innerHTML = h;
 }
 function updAsof(st) {
   const dm = st.dm, T = S.T, last = st.last;
@@ -1115,7 +1262,7 @@ function updLock(st) {
 const LAYERS = [
   ["On chart"],
   ["heat", "Heatmap (G1)", "heat"], ["walls", "Walls (G2 G6)", "cw"], ["mag", "OI magnet (G3)", "mag"], ["flip", "Zero γ flip (G4)", "flip"], ["tint", "Regime tint (G4)", "tint"],
-  ["vwap", "VWAP (T1)", "vwap"], ["poc", "POC zone (H3)", "poc"], ["band", "Next-30 (C1)", "band"], ["bracket", "Close 68% (C2)", "bracket"],
+  ["vwap", "VWAP (T1)", "vwap"], ["poc", "POC zone (H3)", "poc"], ["band", "Next-30 (C1)", "band"], ["bracket", "Close 68% (C2)", "bracket"], ["range", "Range meter", "range"],
   ["outlook", "Outlook (T4)", "piv"], ["story", "Story chip (T2)", "story"], ["exits", "Exit marks (T3)", "exit"], ["rebuy", "Re-buy (H1)", "rebuy"], ["drive", "Drive (H2)", "drive"], ["fills", "My fills", "fills"],
   ["Profiles · lower pane"], ["gexp", "GEX profile", "heat"], ["hgex", "H-GEX", "hg"], ["cpoi", "C/P OI", "cp"], ["mm", "MM pressure", "mm"]
 ];
@@ -1135,6 +1282,7 @@ function swatch(kind) {
     case "fills": return svg('<path d="M5 2 L9 9 L1 9Z" fill="#56b4e9"/><path d="M13 1 L21 1 L17 8Z" fill="none" stroke="#e69f00" stroke-width="1.4"/>');
     case "hg": return svg('<path d="M2 1 Q16 5 2 9" stroke="#19c3b1" fill="none" stroke-width="1.5"/>');
     case "cp": return svg('<rect x="11" y="1" width="10" height="3" fill="#19c3b1"/><rect x="3" y="6" width="8" height="3" fill="#e8457c"/>');
+    case "range": return svg('<path d="M2 2 H9 M2 8 H9" stroke="rgba(205,195,255,.8)" stroke-width="1.5"/><path d="M13 5 H21" stroke="#8a93a3" stroke-width="1.2"/>');
     case "mm": return svg('<path d="M0 7 L5 3 L9 6 L14 1 L18 8 L22 5" stroke="#19c3b1" fill="none" stroke-width="1.4"/>');
     default: return COL[kind] ? ln(COL[kind], DASH[kind] || [], Math.min(2.6, WID[kind] || 1.5)) : svg("");
   }
@@ -1155,7 +1303,7 @@ function buildLayers() {
     '<div class="sub2" style="margin-left:0;align-items:center"><span class="tsub">outlook</span><span class="seg" data-g="ol"><button data-v="all">all levels</button><button data-v="near">nearest 1 up + 1 down</button></span></div>' +
     '<div class="sub2" style="margin-left:0">' + [["o_piv", "pivots", "piv"], ["o_va", "prior value", "va"], ["o_hl", "prior/ON H-L", "hl"], ["o_map", "all-exp map", "map"]].map(o => '<span class="ly ' + (S.L[o[0]] ? "on" : "off") + '" data-k="' + o[0] + '" style="font-size:11px;padding:0 6px 0 0">' + swatch(o[2]) + o[1] + "</span>").join("") + "</div></details>";
   el("layers").innerHTML = h; el("lyOpt").ontoggle = e => { S.optOpen = e.target.open; };
-  el("layers").querySelectorAll(".ly").forEach(d => d.onclick = () => { S.L[d.dataset.k] = !S.L[d.dataset.k]; buildLayers(); render(true); });
+  el("layers").querySelectorAll(".ly").forEach(d => d.onclick = () => { S.L[d.dataset.k] = !S.L[d.dataset.k]; if (d.dataset.k === "range") try { localStorage.setItem("g:range", S.L.range ? "1" : "0"); } catch (e) {} buildLayers(); render(true); });
   el("layers").querySelectorAll(".seg").forEach(sg => { const g = sg.dataset.g, cur = g === "wall" ? S.wallMode : g === "ol" ? S.olMode : S.heat[g];
     sg.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === cur); b.onclick = () => { if (g === "wall") S.wallMode = b.dataset.v; else if (g === "ol") S.olMode = b.dataset.v; else S.heat[g] = b.dataset.v; buildLayers(); render(true); }; }); });
   el("cut").oninput = e => { S.heat.cut = +e.target.value; el("cutV").textContent = S.heat.cut + "%"; render(true); };
@@ -1215,6 +1363,9 @@ function hover(e) {
   const cv = el("cvOver"), r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, c = G.cO, st = lastST, sc = G.sc; c.clearRect(0, 0, G.W, G.H);
   if (st && x > G.plotR && x < G.plotR + G.LW && G.more) { const hit = G.more.find(q => Math.abs(q.y - y) < 9);
     if (hit) { const tp = el("tip"); tp.innerHTML = hit.list.join("<br>"); tp.style.display = "block"; tp.style.left = (e.clientX - 200) + "px"; tp.style.top = (e.clientY + 12) + "px"; return; } }
+  if (st && st.rng && G.reach && x > G.plotR + G.LW) { const hit = G.reach.find(q => Math.abs(q.y - y) < 7);
+    if (hit) { const tp = el("tip"), r = st.rng; tp.innerHTML = "<b>likely reach " + f2(hit.p) + "</b><br>running " + hit.side + " " + f2(hit.side === "high" ? r.hi : r.lo) + (hit.side === "high" ? " + " : " − ") + "half of ~$" + f2(r.left) + " left (" + r.how + ")";
+      tp.style.display = "block"; tp.style.left = (e.clientX - 290) + "px"; tp.style.top = (e.clientY + 12) + "px"; return; } }
   if (!st || x < 0 || x > G.plotR || y < 0 || y > G.H) { el("tip").style.display = "none"; return; }
   c.strokeStyle = "rgba(200,210,225,.35)"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(Math.round(x) + 0.5, 0); c.lineTo(Math.round(x) + 0.5, G.H); c.moveTo(0, Math.round(y) + 0.5); c.lineTo(G.plotR, Math.round(y) + 0.5); c.stroke(); c.setLineDash([]);
   const m = Math.floor(sc.x0 + x / G.plotR * (sc.x1 - sc.x0)), p = sc.P(y), b = st.B.find(q => q.m === m);
