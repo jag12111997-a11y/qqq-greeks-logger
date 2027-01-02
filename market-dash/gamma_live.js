@@ -122,7 +122,7 @@
           // keyed by the exact second they became two half snapshots and mergeChain kept only one). First run of the minute per side.
           var mk = Math.floor(t / 60), sn = snaps[mk] || (snaps[mk] = { t: t, s: s, K: {}, rt: [null, null] });
           if (sn.rt[ix] == null) sn.rt[ix] = t; else if (sn.rt[ix] !== t) continue;
-          if (t < sn.t) sn.t = t;
+          if (t > sn.t) sn.t = t;   // snapshot time = the later of the call/put stamps (never earlier than its data)
           var v = sn.K[k] || (sn.K[k] = [null, null, null, null, null, null, null, null]);
           v[ix * 4] = b; v[ix * 4 + 1] = ak; v[ix * 4 + 2] = iv; v[ix * 4 + 3] = Math.round(+a[col.volume] || 0);
           (oi[String(k)] || (oi[String(k)] = [0, 0]))[ix] = Math.round(+a[col.open_interest] || 0);

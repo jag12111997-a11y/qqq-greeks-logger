@@ -599,9 +599,11 @@ function rangeMeter(dm, T, B) {
       o.left = left; o.how = how; o.small = left < RNG.small;
       if (!o.small) o.reach = { up: mr.hi + left / 2, dn: mr.lo - left / 2 };   // no tick when little is left (it would sit on the extreme)
       const w = mr.hi - mr.lo, near = (mr.hi - px <= 0.15 * w && mr.hiM >= tm - 5) || (px - mr.lo <= 0.15 * w && mr.loM >= tm - 5);
-      o.line = o.used >= 1 && tm < 420 ? "Fast day: about half of these stretched to 150%."
+      o.line = o.used >= 1 && o.used < 1.5 && tm < 420 ? "Fast day: about half of these stretched to 150%."
+        : o.used >= 1.5 && tm < 420 ? "Fast day: already past 150% of the usual morning."
         : o.used >= 0.9 && near ? "Fresh high/low on a big morning. Fading it while it's still pushing has mostly lost for you (Sep–Nov, small sample). If it's stalled 5+ min, that's a different trade."
-        : o.fresh ? "Late pops run bigger than the meter says."
+        : o.fresh && tm < RNG.floorEnd && St != null ? "Fresh high/low: 'left' already allows for a late pop — after a new extreme 7:15–8:00 they've run ~$3–4."
+        : o.fresh && tm >= RNG.floorEnd ? "Fresh high/low after 8:00: pops from here have usually been small (~$1–1.50)."
         : o.used < 0.5 && tm < 420 ? "Quiet start — most of the morning's move is usually still ahead." : null;
     }
   }
@@ -1141,7 +1143,7 @@ function updRange(st) {   // RANGE readout (sidebar card): plain text, no signal
     if (r.made != null) {
       const u = d$(r.made) + " used (" + Math.round(r.used * 100) + "%)";
       if (r.over) h += '<div class="n">' + u + " " + tsub("· 6:30–9:00 window over") + "</div>";
-      else h += '<div class="n">' + u + " · " + (r.small ? "little left by the usual clock — late pops still happen" : "<b>~" + d$(r.left) + " left</b> " + tsub(r.how)) + "</div>";
+      else h += '<div class="n">' + u + " · " + (r.small ? "little left — late pops still happen" : "<b>~" + d$(r.left) + " left</b> " + tsub(r.how)) + "</div>";
     }
     h += '<div class="tsub n">' + (r.S0 ? "95% " + d$(r.b95[0]) + "–" + f2(r.b95[1]) + " · " : "") + (r.vixChk ? "VIX check " + d$(r.vixChk) : "VIX check —") + "</div>";
   } else {
