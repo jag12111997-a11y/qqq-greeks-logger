@@ -266,12 +266,12 @@ const PAL = { tp: [[25, 195, 177], [232, 69, 124]], bo: [[40, 140, 230], [235, 1
             (7:30 tune-only .75/1.25 -> test miss $1.64 vs clock $2.16). Linear by minute; held after 8:45.
    floor  : after 7:15 at a fresh morning high/low (within $0.10, set in the last 5 min) left >= 0.8 x live straddle.
             First touches 7:15-8:00 (n=34): rule said $3.57, with floor $4.40, came $4.38. After 8:00 (n=38) the floor over-calls
-            ($3.27 vs $1.60 came): set floorEnd to 480 to stop it at 8:00. */
+            ($3.27 vs $1.60 came) -> floorEnd set to 480 (8:00) on Jan 2. */
 const RNG = {
   k: 1.49, b68: [1.07, 2.10], b95: [0.80, 2.55], vix: 1.09, pre: 0.76, hl: 2.5, preN: 10,
   share: [[391, 0.775], [395, 0.69], [400, 0.61], [405, 0.525], [410, 0.395], [420, 0.305], [435, 0.275], [450, 0.16]],
   bc: [[450, 0.80, 1.60], [465, 0.85, 2.40], [480, 0.50, 1.35], [495, 0.35, 1.20], [510, 0.40, 1.60], [525, 0.20, 1.90]],
-  floor: 0.8, floorFrom: 435, floorEnd: 540, fresh: 0.10, freshMin: 5, small: 0.50
+  floor: 0.8, floorFrom: 435, floorEnd: 480, fresh: 0.10, freshMin: 5, small: 0.50
 };
 
 /* =====================================================================================================
